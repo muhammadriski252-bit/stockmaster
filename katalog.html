@@ -1,0 +1,15 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Katalog Publik STOCKMASTER PRO</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:12px;background:#f3f4f6;color:#111}input,select,button{font:inherit;padding:10px;border:1px solid #ccc;border-radius:8px;width:100%;box-sizing:border-box;margin-bottom:8px;background:#fff;color:#111}.c{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px}img{width:88px;height:88px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0}small{color:#555;display:block}b.n{color:#b45309;font-size:12px}</style>
+<h2>Katalog Publik STOCKMASTER PRO</h2><input id="q" placeholder="Cari nama atau kode"><select id="sup"></select><select id="cat"></select><p id="st"></p><div id="list"></div><button id="more" hidden>Muat lagi</button>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let page=0,seq=0,t;
+async function load(add){const n=++seq;page=add?page+1:0;$("st").textContent="Memuat…";$("more").hidden=true;if(!add)$("list").innerHTML="";
+try{const r=await fetch("https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/public-share",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",token:location.hash.slice(1),q:$("q").value,sup:$("sup").value,cat:$("cat").value,page})}),d=await r.json();
+if(n!==seq)return;if(!d.ok)throw Error(d.message);
+for(const[k,l,a]of[["sup",d.suppliers,"Semua supplier"],["cat",d.cats,"Semua kategori"]])if($(k).options.length<2)$(k).innerHTML=`<option value="">${a}</option>`+l.map(x=>`<option value="${E(x.id)}">${E(x.nama)}</option>`).join("");
+$("list").insertAdjacentHTML("beforeend",d.items.map(i=>`<div class="c">${i.foto.map(f=>`<a href="${E(f.ph)}" target="_blank" rel="noreferrer"><img loading="lazy" src="${E(f.th)}" alt="Foto ${E(i.nama)}"></a>`).join("")}<div><strong>${E(i.nama)}</strong> ${i.nonaktif?'<b class="n">NONAKTIF</b>':""}</div><small>Kode: ${E(i.kode)}</small><small>Supplier: ${E(i.supplier||"-")}</small><div>${E(i.deskripsi)}</div></div>`).join(""));
+$("st").textContent=d.total.toLocaleString("id-ID")+" barang";$("more").hidden=(d.page+1)*50>=d.total}
+catch(e){if(n===seq){$("st").textContent=e.message||"Gagal memuat";if(add)page--,$("more").hidden=false}}}
+$("q").oninput=()=>{clearTimeout(t);t=setTimeout(load,400)};$("sup").onchange=$("cat").onchange=()=>load();$("more").onclick=()=>load(true);onhashchange=()=>load();load();
+</script></html>
