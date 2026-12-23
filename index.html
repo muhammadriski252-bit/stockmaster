@@ -956,7 +956,6 @@ function rekonsiliasiStatus(l){
 function rekonsiliasiBox(i,j){
  const so=S.sos[i],l=so&&so.lines[j],p=$("pal");if(!so||!so.done||!l||l.batal)return;
  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat melakukan rekonsiliasi.");
- if(soIsLocked(so))return alert("Hasil SO sudah terkunci. Lakukan Koreksi Resmi terlebih dahulu bila angka perlu diubah.");
  const fisik=phys(l),system=l.sys??null;if(fisik==null||system==null||Number(fisik)===Number(system))return alert("Barang ini tidak memiliki selisih yang perlu direkonsiliasi.");
  const last=rekonsiliasiTerakhir(l);
  p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Rekonsiliasi Selisih Stok</b><p class="mu">${esc(l.nama)} · ${esc(so.no)}. Pencatatan ini tidak mengubah fisik, saldo sistem, Snapshot, atau hasil SO.</p><div class="dash-mini"><div><b>${system}</b><span>Saldo sistem</span></div><div><b>${fisik}</b><span>Hasil fisik</span></div><div><b>${(fisik-system)>0?"+":""}${(fisik-system).toFixed(3)}</b><span>Selisih</span></div></div><label style="display:block;margin:8px 0">Hasil rekonsiliasi<br><select id="rk_status" style="width:100%"><option>Terverifikasi</option><option>Perlu Investigasi</option><option>Menunggu Bukti Tambahan</option></select></label><label style="display:block;margin:8px 0">Catatan / dasar pemeriksaan (wajib)<br><textarea id="rk_note" rows="3" style="width:100%" placeholder="Contoh: sudah dicocokkan dengan bukti penerimaan dan pemeriksaan fisik"></textarea></label><div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Batal</button><button onclick="saveRekonsiliasi(${i},${j})">Simpan Rekonsiliasi</button></div>${(l.rekonsiliasiRiwayat||[]).length?`<b>Riwayat rekonsiliasi</b>${l.rekonsiliasiRiwayat.slice().reverse().map(x=>`<div class="mu" style="font-size:12px;margin-top:6px">${new Date(x.at).toLocaleString("id-ID")} · ${esc(x.status)} · ${esc(x.who||"Admin")}<br>${esc(x.catatan||"")}<br>Fisik ${x.fisik} · Sistem ${x.system}</div>`).join("")}`:''}</div>`;
@@ -964,7 +963,6 @@ function rekonsiliasiBox(i,j){
 function saveRekonsiliasi(i,j){
  const so=S.sos[i],l=so&&so.lines[j],p=$("pal");if(!so||!so.done||!l||l.batal||p.hidden)return;
  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat melakukan rekonsiliasi.");
- if(soIsLocked(so))return alert("Hasil SO sudah terkunci.");
  const fisik=phys(l),system=l.sys??null,status=$("rk_status").value,catatan=$("rk_note").value.trim();
  if(fisik==null||system==null||Number(fisik)===Number(system))return alert("Selisih sudah tidak ada. Perbarui hasil rekonsiliasi berdasarkan hasil SO terbaru.");
  if(!catatan)return alert("Catatan atau dasar pemeriksaan wajib diisi.");
