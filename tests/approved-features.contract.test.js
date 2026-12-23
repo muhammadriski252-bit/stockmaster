@@ -206,6 +206,14 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
   
+  it('foto bukti berkualitas rendah memberi pilihan simpan untuk pemeriksaan manual atau ambil ulang', () => {
+    const body = fn('addPhoto');
+    expect(body).toContain('quality.status!=="Layak"&&!confirm(');
+    expect(body).toContain('tetap simpan foto untuk pemeriksaan manual');
+    expect(body).toContain('Foto tidak disimpan. Silakan ambil ulang jika diperlukan.');
+    expect(body).toContain('quality,...(putaran?{putaran}:{})');
+  });
+
   it('kandidat scanner hanya memakai foto referensi katalog, bukan foto kondisi atau dokumentasi', () => {
     const ref = fn('referenceThumb');
     expect(ref).toContain('photos(id).filter(r=>PT.includes(r.type))');
