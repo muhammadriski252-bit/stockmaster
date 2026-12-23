@@ -131,4 +131,22 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(archive).toContain('l.accessoryCheck.status');
   });
 
+  it('laporan final hanya memuat sesi yang sudah disahkan dan menyertakan keputusan serta rekonsiliasi Admin', () => {
+    const body = fn('lpData');
+    expect(body).toContain('finalOnly=LP.j==="final"');
+    expect(body).toContain('if(finalOnly&&!soIsLocked(s))return');
+    expect(body).toContain('decision?.status||"Belum diputuskan"');
+    expect(body).toContain('"Status Rekonsiliasi"');
+  });
+  it('pusat kontrol Admin merangkum tahap persetujuan, keputusan, rekonsiliasi, dan validasi', () => {
+    const body = fn('soAdminControlPanel');
+    expect(body).toContain('stats.pending');
+    expect(body).toContain('stats.reviewed');
+    expect(body).toContain('stats.final');
+    expect(body).toContain('stats.undecided');
+    expect(body).toContain('stats.recon');
+    expect(body).toContain('stats.blocked');
+    expect(source).toContain('${soAdminControlPanel()}');
+  });
+
 });
