@@ -891,14 +891,14 @@ function saveLocationCount(i,j){
  const loc=live("locs").find(x=>x.id===locId&&(x.status||"Aktif")==="Aktif");if(!loc)return alert("Lokasi tidak aktif atau tidak ditemukan.");
  if(!Array.isArray(l.locationCounts))l.locationCounts=[];
  if(!l.locationCounts.length&&phys(l)!=null&&!confirm("Jumlah total manual sebelumnya akan diganti dengan penjumlahan jumlah per lokasi. Lanjutkan?"))return;
- const at=new Date().toISOString(),existing=l.locationCounts.find(x=>x.locationId===locId),before=existing?Number(existing.quantity):null,quantity=Number(raw);
+ const at=new Date().toISOString(),totalBefore=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3)),existing=l.locationCounts.find(x=>x.locationId===locId),before=existing?Number(existing.quantity):null,quantity=Number(raw);
  if(existing){existing.quantity=quantity;existing.locationCode=loc.kode;existing.locationName=loc.kode+" "+loc.nama;existing.updatedAt=at}
  else l.locationCounts.push({locationId:locId,locationCode:loc.kode,locationName:loc.kode+" "+loc.nama,quantity,countedAt:at});
  const total=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3));
  l.rounds.push({n:l.rounds.length+1,v:total,at,locationBreakdown:l.locationCounts.map(x=>({...x}))});
  l.final=l.rounds.length-1;l.auto=false;l.recount=false;l.temu=locId;
  l.temuNama=l.locationCounts.length>1?l.locationCounts.map(x=>x.locationName).join(", "):loc.kode+" "+loc.nama;
- audit("hitung fisik per lokasi","sos",soKey(s,j),{lokasi:loc.kode,jumlahSebelumnya:before,totalSebelumnya:before==null?null:l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0)-quantity},{lokasi:loc.kode,jumlah:quantity,total,putaran:l.rounds.length});
+ audit("hitung fisik per lokasi","sos",soKey(s,j),{lokasi:loc.kode,jumlahSebelumnya:before,totalSebelumnya:totalBefore},{lokasi:loc.kode,jumlah:quantity,total,putaran:l.rounds.length});
  save("hitung_lokasi_so");render();buktiBox(i,j);toast("Jumlah lokasi tersimpan. Total fisik gabungan: "+total+".");
 }
 function saveBukti(i,j){const s=S.sos[i],l=s.lines[j];if(s.done||$("pal").hidden)return;const note=$("bk_note").value.trim(),rc=$("bk_rc").checked,loc=$("bk_loc").value,serialNumbers=[...new Set(($("bk_serials")?.value||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean))],accStatus=$("bk_acc")?.value||"",accNotes=$("bk_acc_note")?.value.trim()||"",accessoryCheck=accStatus?{status:accStatus,notes:accNotes,checkedAt:new Date().toISOString()}:null;pal(0);const sameSerial=JSON.stringify(serialNumbers)===JSON.stringify(l.serialNumbers||[]),sameAcc=(accessoryCheck?.status||"")===(l.accessoryCheck?.status||"")&&(accessoryCheck?.notes||"")===(l.accessoryCheck?.notes||"");if(note===(l.note||"")&&rc===!!l.recount&&loc===(l.temu||"")&&sameSerial&&sameAcc)return;const nm=loc===(l.temu||"")?l.temuNama||"":locName(loc);audit("edit","sos",soKey(s,j),{catatan:l.note||"",recount:l.recount?"Ya":"Tidak",lokasi:l.temuNama||"",nomorSeri:l.serialNumbers||[],aksesori:l.accessoryCheck||null},{catatan:note,recount:rc?"Ya":"Tidak",lokasi:nm,nomorSeri:serialNumbers,aksesori:accessoryCheck});l.temu=loc;l.temuNama=(l.locationCounts||[]).length>1?l.locationCounts.map(x=>x.locationName).join(", "):nm;l.note=note;l.recount=rc;l.serialNumbers=serialNumbers;l.accessoryCheck=accessoryCheck;save("catatan_so");render()}
