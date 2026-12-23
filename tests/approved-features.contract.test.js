@@ -503,6 +503,44 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(saves).toContain('selesai_posisi_so');
   });
 
+
+  it('sinkronisasi SO menggabungkan progres posisi, jumlah per lokasi, dan antrean barcode tanpa duplikasi', () => {
+    const at1 = '2026-12-23T10:00:00.000Z', at2 = '2026-12-23T10:05:00.000Z';
+    const server = {
+      done: false, lines: [{
+        itemId: 'item-1', rounds: [], final: null, recount: false,
+        locationCounts: [{ locationId: 'loc-a', locationName: 'R1-S1-T1', quantity: 2, complete: true, updatedAt: at1 }]
+      }],
+      positionChecks: [{ locationId: 'loc-a', status: 'Sedang diperiksa', updatedAt: at1, history: [{ at: at1, status: 'Sedang diperiksa' }] }],
+      currentLocationId: 'loc-a', currentLocationAt: at1,
+      scanReviewQueue: [{ id: 'q1', code: 'ABC-1', attempts: 2, status: 'Menunggu Pemeriksaan', firstSeen: at1, lastSeen: at1, history: [] }]
+    };
+    const local = {
+      done: false, lines: [{
+        itemId: 'item-1', rounds: [], final: null, recount: false,
+        locationCounts: [
+          { locationId: 'loc-a', locationName: 'R1-S1-T1', quantity: 4, complete: true, updatedAt: at2 },
+          { locationId: 'loc-b', locationName: 'R1-S2-T1', quantity: 1, complete: false, countedAt: at2 }
+        ]
+      }],
+      positionChecks: [{ locationId: 'loc-a', status: 'Selesai diperiksa', updatedAt: at2, completedAt: at2, history: [{ at: at2, status: 'Selesai diperiksa' }] }],
+      currentLocationId: 'loc-b', currentLocationAt: at2,
+      scanReviewQueue: [{ id: 'q1', code: 'abc-1', attempts: 3, status: 'Menunggu Pemeriksaan', firstSeen: at1, lastSeen: at2, history: [] }]
+    };
+    const merged = invoke('mergeSO', {
+      lkey: l => String(l.itemId || l.kode), rkey: r => r ? [r.at, r.v, !!r.nf].join('|') : '',
+      skey: x => String(x || '').trim().toLowerCase(),
+      S: { photos: [] }, SY: { rev: {} }
+    })('so-sync', local, server);
+    expect(merged.lines[0].locationCounts).toHaveLength(2);
+    expect(merged.lines[0].locationCounts.find(x => x.locationId === 'loc-a').quantity).toBe(4);
+    expect(merged.lines[0].locationCounts.find(x => x.locationId === 'loc-b').complete).toBe(false);
+    expect(merged.positionChecks[0].status).toBe('Selesai diperiksa');
+    expect(merged.currentLocationId).toBe('loc-b');
+    expect(merged.scanReviewQueue).toHaveLength(1);
+    expect(merged.scanReviewQueue[0].attempts).toBe(3);
+  });
+
   it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
     const session = { id: 'so-5', done: false, scanReviewQueue: [] };
     const logs = [], saves = [];
