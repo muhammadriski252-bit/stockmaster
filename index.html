@@ -1130,7 +1130,9 @@ async function readCartonText(file){
 async function scanFile(k,inp){const f=inp.files[0];inp.value="";if(!f||scanBusy)return;scanBusy=true;toast("Memeriksa kualitas foto dan membaca barcode…");
  try{
   const quality=await inspectPhotoFile(f);
-  if(quality.status!=="Layak")toast("Kualitas foto: "+quality.status+" ("+quality.issues.join(", ")+"). Tetap bisa lanjut manual.");
+  if(quality.status!=="Layak"&&!confirm("Kualitas foto: "+quality.status+" ("+quality.issues.join(", ")+"). OK: tetap gunakan foto dan lanjutkan pemeriksaan (termasuk manual). Batal: ambil foto ulang.")){
+   toast("Silakan ambil foto ulang dengan pencahayaan dan fokus lebih baik.");return;
+  }
   const code=(await readCode(f)).trim();
   if(code){useCode(k,code);return}
   if(k==="so"){
