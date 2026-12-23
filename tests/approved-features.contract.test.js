@@ -369,7 +369,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(line.locationCounts).toHaveLength(3);
     expect(line.locationCounts[2].complete).toBe(false);
     expect(line.rounds[2].v).toBe(6);
-    const eligibility = invoke('soEligibility', { aktif: s => s.lines, phys: l => l.rounds[l.final]?.v ?? null })(session);
+    const eligibility = invoke('soEligibility', { aktif: s => s.lines, S: { locs: locations }, phys: l => l.rounds[l.final]?.v ?? null })(session);
     expect(eligibility.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
     expect(fn('buktiBox')).toContain('Simpan jumlah lokasi');
     expect(fn('buktiBox')).toContain('Scan ulang akan menampilkan jumlah tersimpan');
