@@ -875,8 +875,47 @@ const hit=live("items").filter(x=>{const codes=itemBarcodes(x),keys=[x.sku,x.kod
 const exact=x=>[x.sku,x.kode,...itemBarcodes(x)].some(v=>skey(v)===skey(q));return hit.sort((a,b)=>exact(b)-exact(a))}
 function outRows(i){const q=(ui.lq||"").trim();if(q.length<2)return"";const H=outFind(S.sos[i]);if(!H.length)return'<p class="mu" style="margin:8px 0 0">Tidak ada. Barang mungkin sudah di daftar sesi, atau belum ada di Data Barang.</p>';
 return H.slice(0,10).map(x=>`<div class="row" style="margin:8px 0 0;justify-content:space-between;flex-wrap:nowrap"><span style="min-width:0">${esc(x.nama)} <span class="mu">${esc(x.sku||x.kode)}${x.status==="Nonaktif"?" · Nonaktif":""}</span></span><button class="g" onclick="addOut(${i},'${esc(x.id)}')">Tambah</button></div>`).join("")+(H.length>10?`<p class="mu" style="margin:8px 0 0">${(H.length-10).toLocaleString("id-ID")} lainnya. Ketik lebih lengkap.</p>`:"")}
+/* Barcode yang belum dikenali tidak dibuang: masuk antrean pemeriksaan Admin per sesi SO. */
+function recordUnknownScan(s,code){
+ if(!s||s.done||!String(code||"").trim())return;
+ const value=String(code).trim(),key=skey(value);if(!key)return;
+ if(!Array.isArray(s.scanReviewQueue))s.scanReviewQueue=[];
+ let q=s.scanReviewQueue.find(x=>skey(x.code)===key);
+ const now=new Date().toISOString();
+ if(q){q.attempts=(q.attempts||1)+1;q.lastSeen=now;if(q.status!=="Menunggu Pemeriksaan"){q.previousStatus=q.status;q.status="Menunggu Pemeriksaan"}}
+ else{q={id:uid(),code:value,status:"Menunggu Pemeriksaan",attempts:1,firstSeen:now,lastSeen:now,history:[]};s.scanReviewQueue.push(q)}
+ audit("barcode belum teridentifikasi","sos",s.id,{},{kode:value,status:q.status,percobaan:q.attempts});
+ save("barcode_belum_teridentifikasi");
+ toast("Barcode "+value+" masuk antrean Belum Teridentifikasi untuk pemeriksaan Admin.");
+}
+function unknownScanBox(i){
+ const s=S.sos[i],Q=(s.scanReviewQueue||[]).slice().sort((a,b)=>String(b.lastSeen||b.firstSeen||"").localeCompare(String(a.lastSeen||a.firstSeen||"")));
+ if(!Q.length)return"";
+ const pending=Q.filter(x=>x.status==="Menunggu Pemeriksaan").length;
+ return '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div><b>Belum Teridentifikasi</b><div class="mu">Barcode terbaca tetapi belum cocok dengan katalog atau daftar SO.</div></div><span class="tg '+(pending?"wa":"ok")+'">'+pending+' menunggu Admin</span></div>'+
+ table(["Barcode","Pertama / terakhir terbaca","Percobaan","Status",""],Q.slice(0,20).map(x=>'<tr><td><b>'+esc(x.code)+'</b></td><td>'+tglF(x.firstSeen)+'<div class="mu">'+tglF(x.lastSeen)+'</div></td><td>'+Number(x.attempts||1)+'</td><td>'+esc(x.status||"Menunggu Pemeriksaan")+(x.note?'<div class="mu">'+esc(x.note)+'</div>':"")+'</td><td>'+(AU&&AU.role==="admin"?'<button class="g" onclick="reviewUnknownScan('+i+',\''+esc(x.id)+'\')">Tinjau</button>':'<span class="mu">Menunggu Admin</span>')+'</td></tr>').join(""))+
+ (Q.length>20?'<p class="mu">Menampilkan 20 kode terbaru.</p>':"")+'</div>';
+}
+function reviewUnknownScan(i,id){
+ const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id);if(!s||!q||!AU||AU.role!=="admin")return;
+ const p=$("pal");p.hidden=false;p.onclick=null;
+ p.innerHTML='<div class="pb"><b>Tinjau barcode belum teridentifikasi</b><p class="mu">Kode: <b>'+esc(q.code)+'</b> · terbaca '+Number(q.attempts||1)+' kali.</p>'+
+ '<label>Status pemeriksaan<select id="uq_status" style="width:100%"><option value="Belum dapat dikenali">Belum dapat dikenali</option><option value="Identitas ditemukan">Identitas ditemukan — perlu pembaruan katalog</option><option value="Bukan barcode barang">Bukan barcode barang</option></select></label>'+
+ '<label>Catatan Admin (wajib)<textarea id="uq_note" rows="3" style="width:100%" placeholder="Tuliskan hasil pemeriksaan dan tindak lanjut"></textarea></label>'+
+ '<div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Batal</button><button onclick="saveUnknownScanReview('+i+',\''+esc(q.id)+'\')">Simpan hasil tinjauan</button></div></div>';
+}
+function saveUnknownScanReview(i,id){
+ const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id);if(!s||!q||!AU||AU.role!=="admin")return;
+ const status=$("uq_status").value,note=$("uq_note").value.trim();if(!note)return alert("Catatan Admin wajib diisi.");
+ const at=new Date().toISOString(),entry={status,note,at,admin:AU.email||AU.role};
+ if(!Array.isArray(q.history))q.history=[];
+ q.history.push(entry);q.status=status;q.note=note;q.reviewedAt=at;q.reviewedBy=entry.admin;
+ audit("tinjau barcode belum teridentifikasi","sos",s.id,{kode:q.code,status:q.previousStatus||"Menunggu Pemeriksaan"},{kode:q.code,status,note});
+ pal(0);save("tinjau_barcode_belum_teridentifikasi");render();
+ toast("Hasil tinjauan barcode tersimpan. Data katalog dan Snapshot tidak diubah.");
+}
 function addBox(i){const s=S.sos[i];if(s.done)return"";if(ui.lsid!==s.id){ui.lsid=s.id;ui.lq=""}
-return `<div class="card"><b>Tambah barang luar daftar</b><p class="mu" style="margin:4px 0 8px">Barang tambahan tidak mengubah Snapshot awal. Jika tidak tercantum pada Snapshot, saldo pembanding otomatis 0; jika ada pada Snapshot tetapi di luar cakupan, saldo Snapshot aslinya tetap digunakan.</p><input id="lq" placeholder="Cari barang terdaftar: nama, SKU, atau barcode" value="${esc(ui.lq)}" style="width:100%" oninput="ui.lq=this.value;$('lres').innerHTML=outRows(${i})" onkeydown="if(event.key==='Enter')outEnter(${i})"><div id="lres">${outRows(i)}</div><details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Barang ditemukan tetapi belum terdaftar di katalog</summary><div class="row" style="margin-top:8px"><input id="tmp_name" placeholder="Nama barang temuan" style="flex:2"><input id="tmp_brand" placeholder="Merek (opsional)"></div><div class="row"><input id="tmp_supplier" placeholder="Supplier asal (opsional)"><button class="g" onclick="addTempOut(${i})">Catat barang sementara</button></div><small class="mu">Saldo pembanding barang sementara otomatis 0. Admin dapat mendaftarkannya ke katalog setelah identitasnya dipastikan.</small></details></div>`}
+return `<div class="card"><b>Tambah barang luar daftar</b><p class="mu" style="margin:4px 0 8px">Barang tambahan tidak mengubah Snapshot awal. Jika tidak tercantum pada Snapshot, saldo pembanding otomatis 0; jika ada pada Snapshot tetapi di luar cakupan, saldo Snapshot aslinya tetap digunakan.</p><input id="lq" placeholder="Cari barang terdaftar: nama, SKU, atau barcode" value="${esc(ui.lq)}" style="width:100%" oninput="ui.lq=this.value;$('lres').innerHTML=outRows(${i})" onkeydown="if(event.key==='Enter')outEnter(${i})"><div id="lres">${outRows(i)}</div><details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Barang ditemukan tetapi belum terdaftar di katalog</summary><div class="row" style="margin-top:8px"><input id="tmp_name" placeholder="Nama barang temuan" style="flex:2"><input id="tmp_brand" placeholder="Merek (opsional)"></div><div class="row"><input id="tmp_supplier" placeholder="Supplier asal (opsional)"><button class="g" onclick="addTempOut(${i})">Catat barang sementara</button></div><small class="mu">Saldo pembanding barang sementara otomatis 0. Admin dapat mendaftarkannya ke katalog setelah identitasnya dipastikan.</small></details></div>`+unknownScanBox(i)}
 /* Enter (juga dari scanner keyboard): hanya bila cocok persis satu, atau hasil cuma satu */
 function outEnter(i){const q=skey(ui.lq),H=outFind(S.sos[i]),E=H.filter(x=>[x.barcode,x.sku,x.kode].some(v=>skey(v)===q)),P=E.length?E:H;if(P.length===1)addOut(i,P[0].id)}
 function addOut(i,id){const s=S.sos[i],it=S.items.find(x=>x.id===id&&!x.del);if(!s||s.done||!it)return;const k=skey(it.sku||it.kode),codes=itemBarcodes(it).map(skey).filter(Boolean),same=l=>l.itemId===id||!!(k&&skey(l.sku||l.kode)===k)||codes.some(c=>[l.barcode,...(Array.isArray(l.barcodes)?l.barcodes:[])].some(v=>skey(v)===c));
@@ -1069,7 +1108,7 @@ function useCode(k,code){if(k==="loc"||k==="lokpage"){const q=skey(code),x=live(
  const s=S.sos[ui.so];if(!s||s.done)return;const IM=new Map(S.items.map(x=>[x.id,x]));
  if(aktif(s).some(l=>same(l)||same(IM.get(l.itemId)))){ui.sq=code;ui.sp=0;ui.sb=false;ui.ssup=null;ui.skat=null;ui.lq="";render();toast("Ada di daftar. Isi hitungannya.")}
  else if(live("items").some(same)){ui.lsid=s.id;ui.lq=code;ui.sq="";render();toast("Di luar daftar. Tekan Tambah.")}
- else alert("Kode "+code+" belum terdaftar di Data Barang.")}
+ else{recordUnknownScan(s,code);alert("Kode "+code+" belum terdaftar. Sudah dimasukkan ke antrean Belum Teridentifikasi untuk pemeriksaan Admin.")}}
 /* ---- Penanganan Barang: alur kerja per jenis, audit status; tidak mengubah stok/Snapshot ---- */
 const JT={
  "Selisih barang":[["alasan","Alasan selisih"]],
