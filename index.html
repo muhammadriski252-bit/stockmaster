@@ -987,7 +987,7 @@ function soReportCheck(so){
   if(v==null||!Number.isFinite(Number(v))||Number(v)<0)blocking.push(name+": jumlah fisik final tidak valid");
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(name+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(name+": saldo sistem tidak tersedia");
-  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys)){diff++;const rs=rekonsiliasiStatus(l);if(rs==="Terverifikasi")reconciled++;else pendingRecon++;if(rs!=="Terverifikasi")pendingRecon++;}
+  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys)){diff++;const rs=rekonsiliasiStatus(l);if(rs==="Terverifikasi")reconciled++;else pendingRecon++;}
   const d=keputusanAdminTerakhir(l);if(d){decided++;if(d.status==="Perlu Tindak Lanjut")follow++}else undecided++;
  });
  if(pendingRecon)warnings.push(pendingRecon+" selisih belum direkonsiliasi atau perlu ditinjau.");if(undecided)warnings.push(undecided+" barang belum memiliki keputusan akhir Admin.");
