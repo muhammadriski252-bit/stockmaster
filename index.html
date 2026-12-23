@@ -1329,15 +1329,23 @@ if(cur==="Analitik"||cur==="Data Barang")render();
 </script>
 <script>
 /* ---- Tahap 5: Laporan PDF, Excel, CSV (hanya baca) ---- */
-const LJ={so:"Hasil SO",selisih:"Selisih",nf:"Tidak ditemukan (belum diverifikasi)",rusak:"Barang rusak",tangan:"Penanganan barang"};
+const LJ={so:"Hasil SO",final:"Laporan Final SO (Disahkan)",selisih:"Selisih",nf:"Tidak ditemukan (belum diverifikasi)",rusak:"Barang rusak",tangan:"Penanganan barang"};
 const LP={j:"so",sup:"",brand:"",from:"",to:"",busy:false};
 const lpBrand=l=>String(l?.merek||S.items.find(x=>x.id===l?.itemId)?.merek||"").trim();
 const lpIn=(d,sp,l=null)=>(!LP.from||d>=LP.from)&&(!LP.to||d<=LP.to)&&(!LP.sup||sp===LP.sup)&&(!LP.brand||!l||lpBrand(l).toLowerCase()===LP.brand.toLowerCase());
-function lpData(){if(LP.j==="rusak"||LP.j==="tangan")return{h:["Tanggal","Jenis","SKU","Barang","Supplier","Jumlah","Status","Catatan"],r:(S.notes||[]).filter(x=>!x.del&&(LP.j==="tangan"||x.jenis==="Barang rusak")&&lpIn(x.tanggal||day(x.at),x.supplier||"",null)).map(x=>[x.tanggal||"",x.jenis,x.sku||"",x.nama,x.supplier||"",Number(x.jumlah),x.status||"",[x.kerusakan,x.deskripsi,x.catatan].filter(Boolean).join("; ")])};
- const r=[];doneList().forEach(s=>s.lines.forEach(l=>{if(l.batal)return;const sp=supOf(s,l),d=day(ended(s));if(!lpIn(d,sp,l))return;const p=phys(l),sel=p==null||l.sys==null?"":+(p-l.sys).toFixed(3),nf=!!eff(l)?.nf;
+function lpData(){if(LP.j==="rusak"||LP.j==="tangan")return{h:["Tanggal","Jenis","SKU","Barang","Supplier","Jumlah","Status","Catatan"],r:(S.notes||[]).filter(x=>!x.del&&(LP.j==="tangan"||x.jenis==="Barang rusak")&&lpIn(x.tanggal||day(x.at),x.supplier||"",null)).map(x=>[x.tanggal||"",x.jenis,x.sku||"",x.nama,x.supplier||"",Number(x.jumlah),x.status||"",[x.kerusakan,x.deskripsi,x.catatan].filter(Boolean).join("; ")] )};
+ const finalOnly=LP.j==="final",r=[];
+ doneList().forEach(s=>{if(finalOnly&&!soIsLocked(s))return;s.lines.forEach(l=>{if(l.batal)return;const sp=supOf(s,l),d=day(ended(s));if(!lpIn(d,sp,l))return;const p=phys(l),sel=p==null||l.sys==null?"":+(p-l.sys).toFixed(3),nf=!!eff(l)?.nf;
   if(LP.j==="selisih"&&!sel)return;if(LP.j==="nf"&&!nf)return;
-  r.push([d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp, l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||""])}));
- return{h:["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan"],r}}
+  const decision=keputusanAdminTerakhir(l),recon=rekonsiliasiStatus(l);
+  const row=[d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp,l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||""];
+  if(finalOnly)row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",decision?.catatan||"",recon);
+  else if(LP.j==="so")row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",recon);
+  r.push(row);
+ })});
+ const h=["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan"];
+ if(finalOnly)h.push("Persetujuan SO","Keputusan Admin","Catatan Keputusan","Status Rekonsiliasi");else if(LP.j==="so")h.push("Persetujuan SO","Keputusan Admin","Status Rekonsiliasi");
+ return{h,r}}
 const LIB={};
 const lib=u=>LIB[u]||(LIB[u]=new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdnjs.cloudflare.com/ajax/libs/"+u;e.onload=ok;e.onerror=()=>{delete LIB[u];e.remove();no(Error("net"))};document.head.appendChild(e)}));
 async function lpOut(fmt){if(LP.busy)return;if(LP.from&&LP.to&&LP.from>LP.to)return toast("Tanggal Dari tidak boleh melewati tanggal Sampai.");const {h,r}=lpData();if(!r.length)return toast("Tidak ada data untuk filter ini.");
@@ -1356,7 +1364,7 @@ function lpView(){const {h,r}=lpData(),selisih=h.indexOf("Selisih"),neg=selisih>
 function lpSet(k,v){const next={...LP,[k]:v};if((k==="from"||k==="to")&&next.from&&next.to&&next.from>next.to){render();return toast("Tanggal Dari tidak boleh melewati tanggal Sampai.");}LP[k]=v;$("lpv").innerHTML=lpView()}
 function lpReset(){LP.sup="";LP.brand="";LP.from="";LP.to="";LP.j="so";render()}
 function lpPage(){const sups=[...new Set([...live("suppliers").map(x=>x.nama),...doneList().flatMap(s=>s.lines.map(l=>supOf(s,l)))].filter(Boolean))].sort();const brands=[...new Set([...live("items").map(x=>x.merek),...doneList().flatMap(s=>s.lines.map(l=>lpBrand(l)))].filter(Boolean))].sort();
- return `<div class="card"><div class="row"><select aria-label="Jenis laporan" onchange="lpSet('j',this.value)">${Object.entries(LJ).map(([k,v])=>`<option value="${k}"${k===LP.j?" selected":""}>${v}</option>`).join("")}</select>
+ return `<div class="card"><div class="dash-hero" style="margin-bottom:12px"><div class="dash-hero-copy"><div class="dash-eyebrow">LAPORAN · AUDITABLE</div><h2>Laporan Stock Opname</h2><p>Ekspor hasil pemeriksaan, keputusan Admin, status rekonsiliasi, dan laporan final yang sudah disahkan. Laporan hanya membaca arsip.</p></div><div class="dash-hero-mark">${ico("file")}</div></div><div class="row"><select aria-label="Jenis laporan" onchange="lpSet('j',this.value)">${Object.entries(LJ).map(([k,v])=>`<option value="${k}"${k===LP.j?" selected":""}>${v}</option>`).join("")}</select>
  <select aria-label="Supplier" onchange="lpSet('sup',this.value)"><option value="">Semua supplier</option>${sups.map(x=>`<option value="${esc(x)}"${x===LP.sup?" selected":""}>${esc(x)}</option>`).join("")}</select><select aria-label="Merek" onchange="lpSet('brand',this.value)"><option value="">Semua merek</option>${brands.map(x=>`<option value="${esc(x)}"${x===LP.brand?" selected":""}>${esc(x)}</option>`).join("")}</select></div>
  <div class="row"><label>Dari <input type="date" value="${LP.from}" max="${LP.to||""}" onchange="lpSet('from',this.value)"></label><label>Sampai <input type="date" value="${LP.to}" min="${LP.from||""}" onchange="lpSet('to',this.value)"></label><button class="g" onclick="lpReset()">Reset filter</button></div>
  <div class="row"><button onclick="lpOut('pdf')" ${LP.busy?"disabled":""}>PDF</button><button onclick="lpOut('xlsx')" ${LP.busy?"disabled":""}>Excel</button><button onclick="lpOut('csv')" ${LP.busy?"disabled":""}>CSV</button></div><div id="lpv">${lpView()}</div></div>`}
