@@ -151,4 +151,25 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Progres hitung');
   });
 
+  it('barcode yang tidak dikenali masuk antrean SO dan pemindaian berulang tidak menggandakan kode', () => {
+    const record = fn('recordUnknownScan');
+    const scan = fn('useCode');
+    expect(record).toContain('s.scanReviewQueue');
+    expect(record).toContain('skey(x.code)===key');
+    expect(record).toContain('q.attempts=(q.attempts||1)+1');
+    expect(record).toContain('audit("barcode belum teridentifikasi"');
+    expect(scan).toContain('recordUnknownScan(s,code)');
+    expect(fn('unknownScanBox')).toContain('Menunggu Admin');
+  });
+  it('hasil tinjauan barcode hanya dapat disimpan Admin dengan catatan dan jejak audit', () => {
+    const review = fn('reviewUnknownScan');
+    const saveReview = fn('saveUnknownScanReview');
+    expect(review).toContain('AU.role!=="admin"');
+    expect(saveReview).toContain('AU.role!=="admin"');
+    expect(saveReview).toContain('if(!note)');
+    expect(saveReview).toContain('q.history.push(entry)');
+    expect(saveReview).toContain('audit("tinjau barcode belum teridentifikasi"');
+    expect(saveReview).toContain('Data katalog dan Snapshot tidak diubah.');
+  });
+
 });
