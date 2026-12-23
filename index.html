@@ -1507,11 +1507,22 @@ function soAdminControlPanel(){
  return '<section class="dash-panel" style="margin:14px 0"><div class="dash-panel-head"><div><b>Pusat Kontrol Admin · Stock Opname</b><small>Pemantauan persetujuan, keputusan, rekonsiliasi, dan masalah laporan</small></div><button class="g" onclick="go(\'Laporan\')">Buka laporan</button></div><div class="dash-stats">'+cards+'</div>'+(rows.length?table(["Sesi SO","Tanggal","Tahap","Progres hitung","Selisih","Belum diputuskan","Rekonsiliasi tertunda","Validasi",""],body):'<div class="em">Belum ada arsip SO untuk dipantau.</div>')+'</section>';
 }
 function soAdminOpen(id){const i=S.sos.findIndex(x=>x.id===id&&x.done);if(i<0)return toast("Arsip SO tidak ditemukan.");go("Arsip Opname");ui.arc=id;ui.ap=0;render()}
-const LJ={so:"Hasil SO",final:"Laporan Final SO (Disahkan)",selisih:"Selisih",nf:"Tidak ditemukan (belum diverifikasi)",rusak:"Barang rusak",tangan:"Penanganan barang"};
+const LJ={so:"Hasil SO",final:"Laporan Final SO (Disahkan)",scanner:"Rincian Scanner per Lokasi",selisih:"Selisih",nf:"Tidak ditemukan (belum diverifikasi)",rusak:"Barang rusak",tangan:"Penanganan barang"};
 const LP={j:"so",sup:"",brand:"",from:"",to:"",busy:false};
 const lpBrand=l=>String(l?.merek||S.items.find(x=>x.id===l?.itemId)?.merek||"").trim();
 const lpIn=(d,sp,l=null)=>(!LP.from||d>=LP.from)&&(!LP.to||d<=LP.to)&&(!LP.sup||sp===LP.sup)&&(!LP.brand||!l||lpBrand(l).toLowerCase()===LP.brand.toLowerCase());
 function lpData(){if(LP.j==="rusak"||LP.j==="tangan")return{h:["Tanggal","Jenis","SKU","Barang","Supplier","Jumlah","Status","Catatan"],r:(S.notes||[]).filter(x=>!x.del&&(LP.j==="tangan"||x.jenis==="Barang rusak")&&lpIn(x.tanggal||day(x.at),x.supplier||"",null)).map(x=>[x.tanggal||"",x.jenis,x.sku||"",x.nama,x.supplier||"",Number(x.jumlah),x.status||"",[x.kerusakan,x.deskripsi,x.catatan].filter(Boolean).join("; ")] )};
+ if(LP.j==="scanner"){
+  const rows=[];
+  doneList().forEach(s=>{const d=day(ended(s));s.lines.forEach((l,j)=>{if(l.batal)return;const sp=supOf(s,l);if(!lpIn(d,sp,l))return;
+   const counts=Array.isArray(l.locationCounts)&&l.locationCounts.length?l.locationCounts:[{locationId:l.temu||"",locationName:l.temuNama||"Lokasi belum dicatat",quantity:phys(l),complete:true,legacy:true}];
+   const photoCount=(S.photos||[]).filter(p=>p.item===soKey(s,j)&&!p.del).length;
+   counts.forEach(x=>{const loc=(S.locs||[]).find(z=>z.id===x.locationId),position=(s.positionChecks||[]).find(z=>z.locationId===x.locationId),status=x.complete===false?"Belum selesai dihitung":position?.status||"Belum diperiksa";
+    rows.push([d,s.no,sp,l.sku||l.kode||"",l.nama,x.locationCode||loc?.kode||x.locationName||l.temuNama||"Lokasi belum dicatat",x.quantity??"",status,photoCount,l.luar?"Barang tambahan SO":l.unregistered?"Belum terdaftar":"Katalog/Snapshot",l.note||""]);
+   });
+  })});
+  return{h:["Tanggal","No SO","Supplier","SKU","Barang","Lokasi","Jumlah fisik lokasi","Status posisi","Foto bukti","Sumber barang","Catatan"],r:rows};
+ }
  const finalOnly=LP.j==="final",r=[];
  doneList().forEach(s=>{if(finalOnly&&!soIsLocked(s))return;s.lines.forEach(l=>{if(l.batal)return;const sp=supOf(s,l),d=day(ended(s));if(!lpIn(d,sp,l))return;const p=phys(l),sel=p==null||l.sys==null?"":+(p-l.sys).toFixed(3),nf=!!eff(l)?.nf;
   if(LP.j==="selisih"&&!sel)return;if(LP.j==="nf"&&!nf)return;
