@@ -942,7 +942,7 @@ function soReportCheck(so){
   if(!Array.isArray(l.rounds))blocking.push(name+": riwayat putaran tidak valid");
   if(l.recount)blocking.push(name+": masih memerlukan Recount");
   if(!l.auto&&(l.final==null||!rounds[l.final]||rounds[l.final].void))blocking.push(name+": hasil final belum tersedia atau tidak sah");
-  const v=phys(l);
+  const v=Array.isArray(l.rounds)||l.auto?phys(l):null;
   if(v==null||!Number.isFinite(Number(v))||Number(v)<0)blocking.push(name+": jumlah fisik final tidak valid");
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(name+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(name+": saldo sistem tidak tersedia");
@@ -967,6 +967,7 @@ function setSOApproval(i,next){
  const current=soApprovalStage(so),allowed=next==="Diperiksa Admin"?["Menunggu Pemeriksaan"]:["Diperiksa Admin"];
  if(!allowed.includes(current))return alert("Tahap persetujuan tidak sesuai. Tahap saat ini: "+current+".");
  const check=soReportCheck(so);
+ if(!check.counts.barang)check.blocking.push("Sesi tidak memiliki barang aktif untuk disahkan.");
  if(check.blocking.length)return alert("Pengesahan ditahan karena validasi laporan menemukan masalah:\\n\\n"+check.blocking.slice(0,10).join("\\n"));
  const at=new Date().toISOString(),who=AU.email||"Admin";
  so.approval=so.approval||{history:[]};so.approval.stage=next;so.approval.locked=next==="Disahkan Final";
