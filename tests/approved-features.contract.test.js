@@ -328,11 +328,12 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('jumlah barang yang sama dicatat per lokasi, dijumlahkan, dan scan ulang tidak menggandakan', () => {
     const locations = [
       { id: 'loc-a', kode: 'R1-S1-T1', nama: 'Rak 1 Sekat 1 Tingkat 1', status: 'Aktif' },
-      { id: 'loc-b', kode: 'R1-S2-T1', nama: 'Rak 1 Sekat 2 Tingkat 1', status: 'Aktif' }
+      { id: 'loc-b', kode: 'R1-S2-T1', nama: 'Rak 1 Sekat 2 Tingkat 1', status: 'Aktif' },
+      { id: 'loc-c', kode: 'R1-S3-T1', nama: 'Rak 1 Sekat 3 Tingkat 1', status: 'Aktif' }
     ];
     const line = { rounds: [], locationCounts: [], final: null, auto: false, recount: false };
     const session = { id: 'so-7', done: false, lines: [line] };
-    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '3' } };
+    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '3' }, bk_loc_partial: { checked: false } };
     const logs = [];
     const bindings = {
       S: { sos: [session] }, $: id => fields[id] || null,
@@ -360,6 +361,15 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(line.temuNama).toContain('R1-S1-T1');
     expect(line.temuNama).toContain('R1-S2-T1');
     expect(logs[2][3].totalSebelumnya).toBe(3);
+    fields.bk_loc.value = 'loc-c';
+    fields.bk_loc_qty.value = '1';
+    fields.bk_loc_partial.checked = true;
+    saveCount(0, 0);
+    expect(line.locationCounts).toHaveLength(3);
+    expect(line.locationCounts[2].complete).toBe(false);
+    expect(line.rounds[3].v).toBe(6);
+    const eligibility = invoke('soEligibility', { aktif: s => s.lines, phys: l => l.rounds[l.final]?.v ?? null })(session);
+    expect(eligibility.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
     expect(fn('buktiBox')).toContain('Simpan jumlah lokasi');
     expect(fn('buktiBox')).toContain('Scan ulang akan menampilkan jumlah tersimpan');
   });
