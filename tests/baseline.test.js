@@ -46,4 +46,22 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
     expect(worker).toContain('if (u.hostname.endsWith("supabase.co")) return');
   });
+  it('cache lokal dipisahkan berdasarkan UID dan peran yang diverifikasi', () => {
+    const html = read('index.html');
+    expect(html).toContain('const storageKey=k=>k==="auth"?k:storageScope+":"+k;');
+    expect(html).toContain('storageScope="u:"+user.id+":"+role;');
+    expect(html).toContain('async function migrateLegacyForAdmin(uid)');
+    expect(html).toContain('if(role==="admin")await migrateLegacyForAdmin(user.id);');
+    expect(html).toContain('const soScheduleStorageKey=()=>SO_SCHEDULE_KEY+":"+storageScope;');
+    expect(html).toContain('async function bootStorage()');
+    expect(html).not.toContain('open().then(load).then(()=>{nav();render()});');
+  });
+
+  it('cache legacy tidak dimuat ke sesi guest dan tidak dimigrasikan ke Pendamping', () => {
+    const html = read('index.html');
+    expect(html).toContain('storageScope="guest";');
+    expect(html).toContain('if(role==="admin")await migrateLegacyForAdmin(user.id);');
+    expect(html).toContain('if(saved?.access&&saved?.uid&&["admin","pendamping"].includes(saved.role))');
+    expect(html).toContain('storageScope="u:"+saved.uid+":"+saved.role;');
+  });
 });
