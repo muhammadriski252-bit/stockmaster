@@ -765,15 +765,31 @@ const PT=["Utama","Depan kemasan","Belakang kemasan","Label / merek","Tambahan"]
 const photos=id=>(S.photos||(S.photos=[])).filter(x=>x.item===id&&!x.del);
 /* label jenis foto; foto lama "Bukti" tidak diubah, hanya namanya di layar */
 const putaranTxt=r=>"Putaran "+r.n+" · "+(r.nf?"tidak ada":"fisik "+r.v);
-function jenisFoto(x){if(PT.includes(x.type))return"Katalog · "+x.type;if(x.type==="Bukti")return"Bukti pemeriksaan";if(x.type!=="Recount")return x.type;
+function jenisFoto(x){if(PT.includes(x.type))return"Katalog · "+x.type;if(x.type==="Bukti")return"Bukti pemeriksaan";if(x.type==="Identifikasi")return"Foto identifikasi";if(x.type==="Dokumentasi")return"Dokumentasi posisi";if(x.type==="Kondisi")return"Bukti kondisi";if(x.type!=="Recount")return x.type;
  const a=x.item.split(":"),s=S.sos.find(s=>s.id===a[1]),r=s&&s.lines[a[2]]?.rounds.find(r=>rkey(r)===x.putaran);return r?"Recount · "+putaranTxt(r):"Recount · putaran tidak ditemukan"}
 const capFoto=x=>`<div class="mu" style="font-size:12px">${esc(jenisFoto(x))} · ${new Date(x.at).toLocaleString("id-ID")}</div>`;
 let getK=k=>new Promise(r=>{if(!db)return r(null);try{const q=db.transaction("kv").objectStore("kv").get(storageKey(k));q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}});
 function shrink(img,max){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.75)}
 function loadImgs(){document.querySelectorAll("img[data-k]:not([src])").forEach(async e=>{const key=e.dataset.k;let v=await getK(key);const valid=x=>typeof x==="string"&&/^data:image\//i.test(x);if(!valid(v)&&key.startsWith("ph:")){v=await getK("th:"+key.slice(3));}if(valid(v)){e.src=v;e.onerror=async()=>{if(e.dataset.fallbackDone==="1")return;e.dataset.fallbackDone="1";if(key.startsWith("ph:")){const th=await getK("th:"+key.slice(3));if(valid(th)){e.src=th;return;}}e.removeAttribute("src");e.alt="Foto rusak atau tidak tersedia di penyimpanan perangkat";e.style.objectFit="contain";};}else{e.alt="Foto belum tersedia di penyimpanan perangkat";e.style.objectFit="contain";}})}
+/* Pemeriksaan kualitas foto lokal: tidak mengunggah foto dan tidak pernah memblokir pemeriksaan manual. */
+function assessPhotoQuality(img){
+ const max=160,scale=Math.min(1,max/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale)),c=document.createElement("canvas");
+ c.width=w;c.height=h;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+ const data=ctx.getImageData(0,0,w,h).data,gray=new Float32Array(w*h);let sum=0,sum2=0;
+ for(let p=0,i=0;p<data.length;p+=4,i++){const y=.299*data[p]+.587*data[p+1]+.114*data[p+2];gray[i]=y;sum+=y;sum2+=y*y}
+ const n=gray.length,mean=sum/n,contrast=Math.sqrt(Math.max(0,sum2/n-mean*mean));let lap=0,lap2=0,count=0;
+ for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=y*w+x,v=gray[i-1]+gray[i+1]+gray[i-w]+gray[i+w]-4*gray[i];lap+=v;lap2+=v*v;count++}
+ const sharpness=count?Math.sqrt(Math.max(0,lap2/count-(lap/count)**2)):0,issues=[];
+ if(mean<48)issues.push("terlalu gelap");else if(mean>218)issues.push("terlalu terang");
+ if(sharpness<10)issues.push("kurang tajam");
+ if(contrast<22)issues.push("kontras rendah");
+ const status=issues.length>=2?"Perlu foto ulang":issues.length?"Perlu ditinjau":"Layak";
+ return{status,issues,brightness:Math.round(mean),contrast:Math.round(contrast),sharpness:Math.round(sharpness),checkedAt:new Date().toISOString(),reviewRequired:true};
+}
+async function inspectPhotoFile(file){const u=URL.createObjectURL(file);try{const img=new Image();img.src=u;await img.decode();return assessPhotoQuality(img)}finally{URL.revokeObjectURL(u)}}
 let phBusy=false;
 async function addPhoto(id,inp){const f=inp.files[0];if(!f||phBusy)return;if(!db||lock)return alert("Penyimpanan tidak aktif. Foto tidak disimpan.");const type=id.startsWith("so:")?$("pt_so").value:id.startsWith("nt:")?(S.notes.find(r=>r.id===id.slice(3))?.jenis==="Barang rusak"?"Rusak":"Penanganan"):id.startsWith("pr:")?"Penanganan":$("pt").value,putaran=type==="Recount"?$("pt_rd").value:"";phBusy=true;const u=URL.createObjectURL(f);
-try{const img=new Image();img.src=u;await img.decode();const pid=uid();if(!(await put("ph:"+pid,shrink(img,1280))&&await put("th:"+pid,shrink(img,120))))throw new Error("penyimpanan penuh atau ditolak");photos(id);const m={id:pid,item:id,type,at:new Date().toISOString(),...(putaran?{putaran}:{})};S.photos.push(m);audit("tambah foto",photoKind(id),id,{},{foto:jenisFoto(m)});save("tambah_foto");render();reopen(id)}
+try{const img=new Image();img.src=u;await img.decode();const quality=assessPhotoQuality(img),pid=uid();if(!(await put("ph:"+pid,shrink(img,1280))&&await put("th:"+pid,shrink(img,120))))throw new Error("penyimpanan penuh atau ditolak");photos(id);const m={id:pid,item:id,type,at:new Date().toISOString(),quality,...(putaran?{putaran}:{})};S.photos.push(m);audit("tambah foto",photoKind(id),id,{},{foto:jenisFoto(m)});save("tambah_foto");render();reopen(id)}
 catch(e){alert("Foto gagal disimpan: "+(e.message||"file tidak bisa dibaca"))}finally{URL.revokeObjectURL(u);phBusy=false}}
 function delPhoto(pid,on){const x=S.photos.find(r=>r.id===pid);if(!x)return;if(on)x.del=new Date().toISOString();else delete x.del;audit(on?"hapus foto":"pulihkan foto",photoKind(x.item),x.item,{},{foto:jenisFoto(x)});save(on?"hapus_foto":"pulihkan_foto");render();reopen(x.item)}
 function askPhoto(pid){const x=S.photos.find(r=>r.id===pid);ask("Hapus foto ini? Bisa dipulihkan.",()=>delPhoto(pid,true));$("pal").querySelector("button.g").onclick=()=>reopen(x.item)}
@@ -809,7 +825,7 @@ function soBar(s){const x=soPage(s);return `<div class="card"><div class="row" s
 const soKey=(s,j)=>"so:"+s.id+":"+j;
 const photoKind=k=>k.startsWith("so:")?"sos":k.startsWith("nt:")?"notes":k.startsWith("pr:")?"pairs":"items";
 function reopen(k){if(k.startsWith("nt:"))return notePhotos(k.slice(3));if(k.startsWith("pr:"))return pairPhotos(k.slice(3));if(!k.startsWith("so:"))return fotoBox(k);const a=k.split(":"),i=S.sos.findIndex(s=>s.id===a[1]),d=bkDraft;if(i<0)return;buktiBox(i,Number(a[2]));if(d&&d.key===k&&!S.sos[i].done){$("bk_note").value=d.note;$("bk_rc").checked=d.rc;$("bk_loc").value=d.loc;bkDraft=d}}
-function pilihJenis(l){const n=l.rounds.length;return `<label style="display:block;margin-top:8px">Jenis foto<br><select id="pt_so" style="width:100%" onchange="$('pt_rdw').hidden=this.value!=='Recount'"><option value="Bukti">Bukti pemeriksaan</option><option value="Recount"${n?"":" disabled"}>Recount${n?"":" (isi hitungan dulu)"}</option><option value="Rusak">Rusak</option><option value="Lokasi">Lokasi</option></select></label><label id="pt_rdw" style="display:block;margin-top:8px" hidden>Putaran<br><select id="pt_rd" style="width:100%">${l.rounds.map((r,k)=>`<option value="${esc(rkey(r))}"${k===n-1?" selected":""}>${esc(putaranTxt(r))}</option>`).join("")}</select></label>`}
+function pilihJenis(l){const n=l.rounds.length;return `<label style="display:block;margin-top:8px">Jenis foto<br><select id="pt_so" style="width:100%" onchange="$('pt_rdw').hidden=this.value!=='Recount'"><option value="Bukti">Bukti pemeriksaan</option><option value="Identifikasi">Identifikasi barang</option><option value="Dokumentasi">Dokumentasi posisi</option><option value="Kondisi">Bukti kondisi</option><option value="Recount"${n?"":" disabled"}>Recount${n?"":" (isi hitungan dulu)"}</option><option value="Rusak">Rusak</option><option value="Lokasi">Lokasi</option></select></label><label id="pt_rdw" style="display:block;margin-top:8px" hidden>Putaran<br><select id="pt_rd" style="width:100%">${l.rounds.map((r,k)=>`<option value="${esc(rkey(r))}"${k===n-1?" selected":""}>${esc(putaranTxt(r))}</option>`).join("")}</select></label>`}
 /* isian dialog Bukti yang belum disimpan: dipasang lagi setelah tambah/hapus/pulihkan foto */
 let bkDraft=null;
 const bkIngat=key=>{bkDraft={key,note:$("bk_note").value,rc:$("bk_rc").checked,loc:$("bk_loc").value}};
@@ -876,8 +892,8 @@ async function readCode(f){const u=URL.createObjectURL(f);try{const img=new Imag
   if(window.BarcodeDetector){try{const r=await new BarcodeDetector().detect(c);if(r.length)return r[0].rawValue}catch(e){}}
   await loadZX();try{return(await new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]])).decodeFromImageUrl(c.toDataURL("image/png"))).getText()}catch(e){}}
  return""}finally{URL.revokeObjectURL(u)}}
-async function scanFile(k,inp){const f=inp.files[0];inp.value="";if(!f||scanBusy)return;scanBusy=true;toast("Membaca barcode…");
- try{const code=(await readCode(f)).trim();if(!code)return alert("Barcode tidak terbaca. Foto lebih dekat, terang, dan lurus. Atau ketik angkanya.");useCode(k,code)}
+async function scanFile(k,inp){const f=inp.files[0];inp.value="";if(!f||scanBusy)return;scanBusy=true;toast("Memeriksa kualitas foto dan membaca barcode…");
+ try{const quality=await inspectPhotoFile(f);if(quality.status!=="Layak")toast("Kualitas foto: "+quality.status+" ("+quality.issues.join(", ")+"). Tetap bisa lanjut manual.");const code=(await readCode(f)).trim();if(!code)return alert("Barcode belum terbaca. "+(quality.issues.length?"Kualitas foto: "+quality.issues.join(", ")+". ":"")+"Foto tetap dapat dipakai untuk pemeriksaan manual; ketik kode atau cari barang.");useCode(k,code)}
  catch(e){alert(e.message==="lib"?"Pembaca barcode belum bisa dimuat (butuh internet). Ketik angkanya.":"Foto tidak bisa dibaca.")}finally{scanBusy=false}}
 function useCode(k,code){if(k==="loc"||k==="lokpage"){const q=skey(code),x=live("locs").find(l=>skey(l.kode)===q&&(l.status||"Aktif")==="Aktif");
  if(!x)return alert("Kode "+code+" bukan kode lokasi yang terdaftar. Tambah dulu di Lokasi dan Rak.");
