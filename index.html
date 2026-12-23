@@ -918,10 +918,13 @@ function mapUnknownBarcode(i,id,itemId){
  if(!s||!q||!it||!AU||AU.role!=="admin")return;
  const owner=barcodeOwner(q.code,it.id);if(owner)return alert("Barcode ini sudah digunakan barang lain: "+owner.nama);
  if(skey(it.sku)===skey(q.code)||skey(it.kode)===skey(q.code)||itemBarcodes(it).some(v=>skey(v)===skey(q.code)))return alert("Barcode sudah terhubung ke barang ini.");
+ if(!confirm("Pastikan foto, nama, dan SKU cocok. Hubungkan barcode "+q.code+" ke "+it.nama+"?"))return;
+ const note=prompt("Catatan Admin untuk keputusan pencocokan barcode (wajib):","Identitas diverifikasi dari label/foto barang.");
+ if(!note||!note.trim())return alert("Catatan Admin wajib diisi. Barcode belum diubah.");
  const before=itemBarcodes(it);if(!Array.isArray(it.barcodes))it.barcodes=[];it.barcodes.push(q.code);
  const at=new Date().toISOString(),admin=AU.email||AU.role;
- q.mappedItemId=it.id;q.mappedItemName=it.nama;q.status="Identitas ditemukan";q.reviewedAt=at;q.reviewedBy=admin;
- if(!Array.isArray(q.history))q.history=[];q.history.push({status:q.status,note:"Barcode ditautkan ke katalog oleh Admin.",at,admin,itemId:it.id});
+ q.mappedItemId=it.id;q.mappedItemName=it.nama;q.status="Identitas ditemukan";q.reviewedAt=at;q.reviewedBy=admin;q.note=note.trim();
+ if(!Array.isArray(q.history))q.history=[];q.history.push({status:q.status,note:note.trim(),at,admin,itemId:it.id});
  audit("hubungkan barcode ke barang","items",it.id,{barcodeAlias:before},{barcodeAlias:itemBarcodes(it),kodeBelumDikenali:q.code,so:s.id});
  save("hubungkan_barcode_barang");pal(0);render();
  toast("Barcode berhasil ditambahkan sebagai alias barang "+it.nama+". Snapshot dan hasil fisik SO tidak berubah.");
