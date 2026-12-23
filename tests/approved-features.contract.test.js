@@ -198,6 +198,8 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(map).toContain('AU.role!=="admin"');
     expect(map).toContain('barcodeOwner(q.code,it.id)');
     expect(map).toContain('it.barcodes.push(q.code)');
+    expect(map).toContain('if(!confirm(');
+    expect(map).toContain('Catatan Admin untuk keputusan pencocokan barcode (wajib)');
     expect(map).toContain('Snapshot dan hasil fisik SO tidak berubah.');
   });
 
