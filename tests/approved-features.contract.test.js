@@ -351,28 +351,48 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     fields.bk_loc_qty.value = '3';
     saveCount(0, 0);
     expect(line.locationCounts).toHaveLength(1);
-    expect(line.rounds[1].v).toBe(3);
+    expect(line.rounds).toHaveLength(1);
     fields.bk_loc.value = 'loc-b';
     fields.bk_loc_qty.value = '2';
     saveCount(0, 0);
     expect(line.locationCounts).toHaveLength(2);
-    expect(line.rounds[2].v).toBe(5);
-    expect(line.final).toBe(2);
+    expect(line.rounds[1].v).toBe(5);
+    expect(line.final).toBe(1);
     expect(line.temuNama).toContain('R1-S1-T1');
     expect(line.temuNama).toContain('R1-S2-T1');
-    expect(logs[2][3].totalSebelumnya).toBe(3);
+    expect(logs[1][3].totalSebelumnya).toBe(3);
     fields.bk_loc.value = 'loc-c';
     fields.bk_loc_qty.value = '1';
     fields.bk_loc_partial.checked = true;
     saveCount(0, 0);
     expect(line.locationCounts).toHaveLength(3);
     expect(line.locationCounts[2].complete).toBe(false);
-    expect(line.rounds[3].v).toBe(6);
+    expect(line.rounds[2].v).toBe(6);
     const eligibility = invoke('soEligibility', { aktif: s => s.lines, phys: l => l.rounds[l.final]?.v ?? null })(session);
     expect(eligibility.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
     expect(fn('buktiBox')).toContain('Simpan jumlah lokasi');
     expect(fn('buktiBox')).toContain('Scan ulang akan menampilkan jumlah tersimpan');
     expect(fn('buktiBox')).toContain('locCountHistory');
+  });
+
+
+  it('perubahan jumlah lokasi membuka ulang status posisi yang sebelumnya selesai', () => {
+    const line = { rounds: [{ v: 3 }], final: 0, auto: false, recount: false,
+      locationCounts: [{ locationId: 'loc-a', locationCode: 'R1-S1-T1', locationName: 'R1-S1-T1', quantity: 3, complete: true }] };
+    const session = { id: 'so-reopen', done: false, lines: [line],
+      positionChecks: [{ locationId: 'loc-a', status: 'Selesai diperiksa', completedAt: '2026-12-23T10:00:00.000Z', history: [] }] };
+    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '4' }, bk_loc_partial: { checked: false } };
+    const logs = [];
+    invoke('saveLocationCount', {
+      S: { sos: [session] }, $: id => fields[id] || null,
+      live: () => [{ id: 'loc-a', kode: 'R1-S1-T1', nama: 'Rak 1', status: 'Aktif' }],
+      phys: l => l.rounds[l.final]?.v ?? null, confirm: () => true, soKey: () => 'so-reopen:0',
+      audit: (...x) => logs.push(x), save: () => {}, render: () => {}, buktiBox: () => {}, toast: () => {}, alert: () => {}
+    })(0, 0);
+    expect(session.positionChecks[0].status).toBe('Sedang diperiksa');
+    expect(session.positionChecks[0].completedAt).toBeNull();
+    expect(line.rounds[1].v).toBe(4);
+    expect(logs.some(x => x[0] === 'buka ulang posisi setelah perubahan hitungan')).toBe(true);
   });
 
   it('scan ulang lokasi mengisi kembali jumlah yang sudah tersimpan, bukan menambahnya', () => {
