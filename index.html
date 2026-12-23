@@ -4121,3 +4121,51 @@ body:has(.neon) #bn a.on{background:linear-gradient(135deg,#0ea5e9,#8b5cf6);box-
 .sok td.em{order:0}
 }
 </style>
+
+
+<script>
+<!-- STOCKMASTER PRO: Jadwal SO supplier (preview) -->
+const SO_SCHEDULE_KEY="stockmaster_so_schedule_v1";
+function soScheduleRead(){try{const x=JSON.parse(localStorage.getItem(SO_SCHEDULE_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
+function soScheduleWrite(x){localStorage.setItem(SO_SCHEDULE_KEY,JSON.stringify(x))}
+function soScheduleAdd(){
+ const sp=$("so_sched_supplier")?.value||"",dt=$("so_sched_date")?.value||"",nt=$("so_sched_note")?.value||"";
+ if(!sp){toast("Pilih supplier terlebih dahulu.");return}
+ if(!dt){toast("Tentukan tanggal target SO.");return}
+ const L=soScheduleRead();
+ L.push({id:"sch_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),supplier:sp,targetDate:dt,note:nt,createdAt:new Date().toISOString()});
+ soScheduleWrite(L);toast("Jadwal SO supplier tersimpan.");anBody();
+}
+function soScheduleEdit(id){
+ const L=soScheduleRead(),x=L.find(a=>a.id===id);if(!x)return;
+ const v=prompt("Ubah tanggal target (YYYY-MM-DD):",x.targetDate);if(v===null)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v)){toast("Format tanggal harus YYYY-MM-DD.");return}
+ x.targetDate=v;soScheduleWrite(L);anBody();
+}
+function soScheduleDelete(id){
+ if(!confirm("Hapus jadwal ini? Riwayat dan hasil Stock Opname tidak akan dihapus."))return;
+ soScheduleWrite(soScheduleRead().filter(x=>x.id!==id));anBody();
+}
+function soScheduleOpen(id){
+ const x=soScheduleRead().find(a=>a.id===id);if(!x)return;
+ const open=live("sos").filter(s=>!s.done).map(s=>({s,n:s.lines.filter(l=>!l.batal&&supOf(s,l)===x.supplier).length,d:s.lines.filter(l=>!l.batal&&supOf(s,l)===x.supplier&&phys(l)!=null).length})).filter(a=>a.n);
+ if(open.length){const a=open.sort((p,q)=>String(q.s.at||"").localeCompare(String(p.s.at||"")))[0];ui.so=S.sos.findIndex(z=>z.id===a.s.id);go("Stock Opname");return}
+ go("Stock Opname");
+}
+function soScheduleProgress(x){
+ const open=live("sos").filter(s=>!s.done).map(s=>({s,n:s.lines.filter(l=>!l.batal&&supOf(s,l)===x.supplier).length,d:s.lines.filter(l=>!l.batal&&supOf(s,l)===x.supplier&&phys(l)!=null).length})).filter(a=>a.n);
+ const done=doneList().filter(s=>s.lines.some(l=>!l.batal&&supOf(s,l)===x.supplier));
+ if(open.length){const a=open.sort((p,q)=>String(q.s.at||"").localeCompare(String(p.s.at||"")))[0];return{status:"Berjalan",n:a.n,d:a.d,session:a.s}}
+ if(done.length){const a=done.sort((p,q)=>String(ended(q)||"").localeCompare(String(ended(p)||"")))[0];const ls=a.lines.filter(l=>!l.batal&&supOf(a,l)===x.supplier);return{status:"Selesai",n:ls.length,d:ls.filter(l=>phys(l)!=null).length,session:a}}
+ return{status:"Belum dimulai",n:0,d:0,session:null}
+}
+function anJadwal(){
+ const L=soScheduleRead().filter(x=>(!AN.sup||x.supplier===AN.sup)&&(!AN.bln||String(x.targetDate||"").slice(0,7)===AN.bln)).sort((a,b)=>String(a.targetDate).localeCompare(String(b.targetDate))||a.supplier.localeCompare(b.supplier));
+ const sups=[...new Set(live("suppliers").map(x=>x.nama).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id"));
+ const rows=L.map(x=>{const p=soScheduleProgress(x),pct=p.n?Math.round(p.d/p.n*100):0,cls=p.status==="Selesai"?"ok":p.status==="Berjalan"?"wa":"mu";
+ return `<tr><td><b>${esc(x.supplier)}</b>${x.note?`<br><span class="mu">${esc(x.note)}</span>`:""}</td><td>${esc(x.targetDate||"-")}</td><td><span class="tg ${cls}">${p.status}</span></td><td>${p.n?`${p.d}/${p.n} barang · ${pct}%<div class="trk" style="margin-top:6px"><i class="${cls}" style="width:${pct}%"></i></div>`:"Belum ada sesi terkait"}</td><td><div class="row" style="margin:0;gap:5px"><button class="g" onclick="soScheduleOpen('${esc(x.id)}')">${p.status==="Berjalan"?"Lanjutkan SO":"Buka Stock Opname"}</button><button class="g" onclick="soScheduleEdit('${esc(x.id)}')">Ubah tanggal</button><button class="g" onclick="soScheduleDelete('${esc(x.id)}')">Hapus jadwal</button></div></td></tr>`}).join("");
+ return `<section class="card" style="margin-bottom:14px"><b>Tambah jadwal pemeriksaan supplier</b><p class="mu" style="font-size:12px">Buat target terpisah untuk setiap supplier. Jadwal disimpan di perangkat ini; progres dibaca dari sesi Stock Opname yang sudah tersimpan. Jadwal yang belum selesai dapat dilanjutkan tanpa membuat jadwal baru.</p><div class="row"><select id="so_sched_supplier" aria-label="Supplier jadwal"><option value="">Pilih supplier…</option>${sups.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><input id="so_sched_date" type="date" aria-label="Tanggal target"><input id="so_sched_note" placeholder="Catatan (opsional)" aria-label="Catatan jadwal"><button onclick="soScheduleAdd()">＋ Simpan Jadwal</button></div></section>
+ ${L.length?table(["Supplier","Tanggal Target","Status","Progres","Tindakan"],rows):`<div class="em">Belum ada jadwal pada filter ini. Pilih supplier dan tanggal target untuk mulai menyusun jadwal SO.</div>`}
+ <p class="mu" style="font-size:11px;margin-top:10px">Catatan: jadwal ini tidak mengunci stok dan tidak menghentikan transaksi toko. Perhitungan perubahan stok selama pemeriksaan tetap memerlukan data pergerakan transaksi dari sistem toko.</p>`;
+}
+</script>
