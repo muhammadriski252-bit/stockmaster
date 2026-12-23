@@ -103,4 +103,16 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(source).toContain('Periksa label/objek tidak terpotong');
   });
 
+  it('SO dapat mencatat nomor seri dan kelengkapan aksesori secara opsional dengan jejak audit', () => {
+    const body = fn('buktiBox');
+    const saveBody = fn('saveBukti');
+    expect(body).toContain('id="bk_serials"');
+    expect(body).toContain('id="bk_acc"');
+    expect(body).toContain('Lengkap');
+    expect(body).toContain('Tidak lengkap');
+    expect(saveBody).toContain('serialNumbers');
+    expect(saveBody).toContain('accessoryCheck');
+    expect(saveBody).toContain('nomorSeri:l.serialNumbers||[]');
+  });
+
 });
