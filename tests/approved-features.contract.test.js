@@ -181,4 +181,12 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
 
+  it('hasil pencarian teks kardus menampilkan foto referensi katalog untuk konfirmasi manusia', () => {
+    const body = fn('outRows');
+    expect(body).toContain('thumb(x.id)');
+    expect(body).toContain('Foto?');
+    expect(body).toContain('Pilih');
+  });
+
+
 });
