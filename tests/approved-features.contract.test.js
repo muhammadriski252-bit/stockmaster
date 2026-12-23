@@ -206,6 +206,16 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
   
+  it('foto bukti SO mencatat konfirmasi visual objek/label dan menandai yang belum terkonfirmasi', () => {
+    const body = fn('addPhoto');
+    expect(body).toContain('if(id.startsWith("so:"))');
+    expect(body).toContain('apakah barang/label utama terlihat utuh dan tidak terpotong atau tertutup?');
+    expect(body).toContain('quality.visualStatus=visualOK?"Layak":"Perlu ditinjau"');
+    expect(body).toContain('label/objek belum dikonfirmasi secara visual');
+    expect(source).toContain('Pemeriksaan visual: ');
+    expect(source).toContain('Pemeriksaan visual belum tercatat');
+  });
+
   it('foto bukti berkualitas rendah memberi pilihan simpan untuk pemeriksaan manual atau ambil ulang', () => {
     const body = fn('addPhoto');
     expect(body).toContain('quality.status!=="Layak"&&!confirm(');
