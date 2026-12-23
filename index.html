@@ -229,6 +229,7 @@ const GUIDE={"Pusat Berbagi":"Bagikan Katalog Foto, Stock Opname, Penanganan Bar
 const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',chart:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',tag:'<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',pin:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',camera:'<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/>',swap:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4"/>',archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',file:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h7"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',cloud:'<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',play:'<path d="M7 4l13 8-13 8z"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'};
 const ico=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||""}</svg>`;
 const MI={"Pusat Berbagi":"cloud","Dashboard":"home","Analitik":"chart","Data Barang":"box","Katalog Foto":"camera","Supplier":"truck","Kategori":"tag","Lokasi dan Rak":"pin","Snapshot Stok":"camera","Penanganan Barang":"swap","Stock Opname":"clip","Arsip Opname":"archive","Laporan":"file","Cadangan Data":"db","Akun dan Pengaturan":"user","Audit Aktivitas":"clip","Panduan Menu":"help"};
+const DEMO_MODE=new URLSearchParams(location.search).get("demo")==="1";
 let S={items:[],suppliers:[],cats:[],snaps:[],sos:[],queue:[],hist:[],imports:[],pairs:[],meta:{backups:[],map:{}}},cur="Dashboard",ui={q:"",pg:0,so:null,cp:0,tq:"",tp:0};
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let db,persist="gagal",perr="IndexedDB belum dibuka",lock=false,pre=null,storageScope="guest";
@@ -656,7 +657,7 @@ function neonRing(open){const L=open.flatMap(s=>aktif(s)),n=L.length;
  for(const l of L){const f=phys(l);if(f==null)bl++;else if(l.sys==null)ln++;else{const d=rnd(f-l.sys);d===0?ok++:d<0?kr++:lb++}}
  const a=ok/n*100,b=a+kr/n*100,c=b+lb/n*100,d=c+ln/n*100,id=x=>x.toLocaleString("id-ID");
  return `<section class="dash-panel nr"><div class="nr-ring" style="background:conic-gradient(#22d3ee 0 ${a}%,#fb7185 0 ${b}%,#8b5cf6 0 ${c}%,#f0a928 0 ${d}%,#1b2850 0)"><div><strong>${Math.floor(a)}%</strong><small>cocok</small></div></div><div class="nr-info"><b>Progres opname berjalan</b><small>${id(n)} barang dalam ${id(open.length)} sesi</small><ul>${[["#22d3ee","Cocok",ok],["#fb7185","Kurang",kr],["#8b5cf6","Lebih",lb],["#f0a928","Tanpa saldo",ln],["#1b2850","Belum ada hasil",bl]].map(x=>`<li><i style="background:${x[0]}"></i>${x[1]}<em>${id(x[2])}</em></li>`).join("")}</ul></div></section>`}
-function render(){snapLookupCache=null;const m=cur;let h=head(m);
+function render(){snapLookupCache=null;const m=cur;let h=(DEMO_MODE?`<section class="card" style="border:1px solid #f0a928;background:linear-gradient(120deg,rgba(240,169,40,.16),rgba(20,30,55,.92));margin-bottom:14px"><b>MODE DEMO LOKAL · DATA CONTOH</b><p class="mu" style="margin:6px 0 0">Terisolasi di browser ini. Login, sinkronisasi, dan semua panggilan Supabase dinonaktifkan. Perubahan hanya tersimpan di penyimpanan demo perangkat ini.</p></section>`:"")+head(m);
 if(m==="Dashboard"){h+=`<div class="neon">${dashboardPro()}</div>`}
 else if(m==="Data Barang"){const q=ui.q.toLowerCase(),fl=ui.f||"",CM=new Map(S.cats.map(x=>[x.id,x.nama])),SM=new Map(S.suppliers.map(x=>[x.id,x.nama])),all=live("items"),missing=noPhoto(),needs=all.filter(i=>i.cek),photoQueue=all.filter(i=>!photos(i.id).length||i.statusFotoKatalog==="Perlu diperbarui"),f=(ui.pq?photoQueue:ui.nf?missing:all).filter(i=>(!ui.vs||i.cek)&&(!q||[i.nama,i.alias,i.merek,i.sku,i.kode,...itemBarcodes(i),CM.get(i.kategoriId)||i.kategori,SM.get(i.supplierId)].some(x=>(x||"").toLowerCase().includes(q)))&&(!fl||ovr(i.hd)===fl)),P=50,pg=f.slice(ui.pg*P,ui.pg*P+P),pages=Math.max(1,Math.ceil(f.length/P));
 h+=`<section class="dash-hero" style="margin-bottom:14px"><div class="dash-hero-copy"><div class="dash-eyebrow">MASTER DATA · INVENTARIS</div><h2>Data Barang</h2><p>Kelola identitas, supplier, kategori, lokasi, harga, dan foto barang dalam satu katalog. Antrean Foto mengumpulkan barang yang perlu dilengkapi atau diperbarui fotonya.</p></div><div class="dash-hero-mark">${ico("box")}</div></section>
@@ -1569,7 +1570,7 @@ const KINDS=["items","suppliers","cats","locs","snaps","sos","notes","pairs","ph
 let AU=null,SY={rev:{},cur:"",up:{},conf:{}},syBusy=false,syMsg="Belum sinkron",syState="",syAt="";
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(n=>[n,v[n]])):v);
 const rid=x=>String(x.id||"h"+hsh(canon(x)));
-async function api(path,opt={},auth=true){if(auth&&Date.now()>AU.exp-6e4)await token("refresh_token",{refresh_token:AU.refresh});
+async function api(path,opt={},auth=true){if(DEMO_MODE)throw new Error("Mode demo lokal: koneksi Supabase dinonaktifkan.");if(auth&&Date.now()>AU.exp-6e4)await token("refresh_token",{refresh_token:AU.refresh});
  const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,...(auth?{Authorization:"Bearer "+AU.access}:{}),...(typeof opt.body==="string"?{"Content-Type":"application/json"}:{}),...opt.headers}});
  if(!r.ok){const e=Error(await r.text());e.status=r.status;throw e}return r}
 async function token(type,body){const d=await(await api("/auth/v1/token?grant_type="+type,{method:"POST",body:JSON.stringify(body)},false)).json();AU={uid:d.user.id,role:AU&&AU.uid===d.user.id?AU.role:null,access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000,email:d.user.email};await put("auth",AU)}
@@ -1612,8 +1613,8 @@ async function activateAccount(candidate){
  if(role==="admin")await migrateLegacyForAdmin(user.id);
  SY=freshSync();await load();SY=await getK("sync")||freshSync();
 }
-async function login(){const email=$("lg_e").value.trim(),password=$("lg_p").value;if(!email||!password)return toast("Isi email dan sandi.");try{await token("password",{email,password});await activateAccount(AU);render();sync()}catch(e){AU=null;storageScope="guest";await put("auth",null);SY=freshSync();await load();render();const h=$("login_help");if(h)h.textContent=e.status===400?"Email atau sandi salah. Periksa kembali atau gunakan Lupa sandi.":"Gagal masuk atau peran akun tidak dapat diverifikasi. Periksa koneksi dan hak akses.";toast(e.status===400?"Email atau sandi salah.":"Login/verifikasi akun gagal.")}}
-async function resetPass(){const email=$("lg_e")?.value.trim();const h=$("login_help");if(!email){if(h)h.textContent="Masukkan email akun terlebih dahulu.";return toast("Isi email akun terlebih dahulu.")}if(!navigator.onLine)return toast("Reset sandi membutuhkan koneksi internet.");try{await api("/auth/v1/recover",{method:"POST",body:JSON.stringify({email})},false);if(h)h.textContent="Jika email terdaftar dan layanan email Supabase aktif, instruksi reset sandi akan dikirim. Periksa kotak masuk dan folder spam.";toast("Permintaan reset sandi dikirim.")}catch(e){if(h)h.textContent="Permintaan reset gagal. Periksa konfigurasi email Supabase atau coba lagi nanti.";toast("Gagal mengirim permintaan reset sandi.")}}
+async function login(){if(DEMO_MODE)return toast("Mode demo lokal: login Supabase dinonaktifkan.");const email=$("lg_e").value.trim(),password=$("lg_p").value;if(!email||!password)return toast("Isi email dan sandi.");try{await token("password",{email,password});await activateAccount(AU);render();sync()}catch(e){AU=null;storageScope="guest";await put("auth",null);SY=freshSync();await load();render();const h=$("login_help");if(h)h.textContent=e.status===400?"Email atau sandi salah. Periksa kembali atau gunakan Lupa sandi.":"Gagal masuk atau peran akun tidak dapat diverifikasi. Periksa koneksi dan hak akses.";toast(e.status===400?"Email atau sandi salah.":"Login/verifikasi akun gagal.")}}
+async function resetPass(){if(DEMO_MODE)return toast("Mode demo lokal: reset sandi dinonaktifkan.");const email=$("lg_e")?.value.trim();const h=$("login_help");if(!email){if(h)h.textContent="Masukkan email akun terlebih dahulu.";return toast("Isi email akun terlebih dahulu.")}if(!navigator.onLine)return toast("Reset sandi membutuhkan koneksi internet.");try{await api("/auth/v1/recover",{method:"POST",body:JSON.stringify({email})},false);if(h)h.textContent="Jika email terdaftar dan layanan email Supabase aktif, instruksi reset sandi akan dikirim. Periksa kotak masuk dan folder spam.";toast("Permintaan reset sandi dikirim.")}catch(e){if(h)h.textContent="Permintaan reset gagal. Periksa konfigurasi email Supabase atau coba lagi nanti.";toast("Gagal mengirim permintaan reset sandi.")}}
 async function logout(){AU=null;syState="";syMsg="Belum sinkron";await put("auth",null);storageScope="guest";SY=freshSync();await load();render()}
 async function testPublicShare(){
  const out=$("ps_test");if(!AU){if(out)out.textContent="Silakan masuk sebagai Admin terlebih dahulu.";return}
@@ -4623,6 +4624,30 @@ function anJadwal(){
 
 async function bootStorage(){
  await open();
+ if(DEMO_MODE){
+  AU=null;storageScope="demo";SY=freshSync();await load();
+  if(!S.items.length){
+   const supplierA={id:"demo-sup-a",nama:"NUSANTARA ELEKTRONIK",kode:"SUP-001",status:"Aktif"};
+   const supplierB={id:"demo-sup-b",nama:"MAKMUR HOME APPLIANCE",kode:"SUP-002",status:"Aktif"};
+   const catA={id:"demo-cat-tv",nama:"TELEVISI"},catB={id:"demo-cat-home",nama:"PERALATAN RUMAH"};
+   const locs=[{id:"demo-loc-r1",kode:"R1-S1-T1",nama:"Rak 1 Sekat 1 Tingkat 1",barcode:"LOC-R1-S1-T1"},{id:"demo-loc-r1b",kode:"R1-S1-T2",nama:"Rak 1 Sekat 1 Tingkat 2",barcode:"LOC-R1-S1-T2"},{id:"demo-loc-floor",kode:"LANTAI-K1",nama:"Lantai Kulkas 1",barcode:"LOC-LANTAI-K1"}];
+   const specs=[
+    ["TV-001","TV LED 32 inci","880100000001",12, supplierA,catA,locs[0]],
+    ["TV-002","TV LED 43 inci","880100000002",5,supplierA,catA,locs[1]],
+    ["TV-003","Smart TV 50 inci","880100000003",3,supplierA,catA,locs[0]],
+    ["AC-001","AC Split 1 PK","880200000001",7,supplierB,catB,locs[1]],
+    ["KUL-001","Kulkas 2 pintu","880200000002",4,supplierB,catB,locs[2]],
+    ["MW-001","Mesin Cuci 1 Tabung","880200000003",6,supplierB,catB,locs[2]],
+    ["SP-001","Speaker Aktif","880200000004",9,supplierA,catB,locs[1]],
+    ["FAN-001","Kipas Angin Berdiri","880200000005",10,supplierB,catB,locs[0]]
+   ];
+   S.suppliers=[supplierA,supplierB];S.cats=[catA,catB];S.locs=locs;
+   S.items=specs.map(([sku,nama,barcode,stok,sup,cat,loc])=>({id:"demo-"+sku.toLowerCase(),sku,kode:sku,barcode,barcodes:[],nama,stok,supplierId:sup.id,kategoriId:cat.id,lokasiId:loc.id,status:"Aktif"}));
+   S.snaps=[{id:"demo-snapshot-001",nomor:"SNP-DEMO-001",at:new Date().toISOString(),file:"Data contoh demo",fmt:2,hasil:{valid:S.items.length,ditolak:0,tidakAda:0},lines:S.items.map(it=>({itemId:it.id,sku:it.sku,kode:it.kode,nama:it.nama,stok:it.stok,supplierId:it.supplierId,kategoriId:it.kategoriId}))}];
+   S.meta=S.meta||{backups:[],map:{}};S.meta.demoSeed="v1";await put("s",S);
+  }
+  nav();render();return;
+ }
  const saved=await getK("auth");
  if(saved?.access&&navigator.onLine){
   try{await activateAccount(saved)}
