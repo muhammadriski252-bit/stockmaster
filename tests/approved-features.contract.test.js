@@ -28,7 +28,7 @@ const fn = name => {
 
 const invoke = (name, bindings = {}) => {
   const sandbox = { ...bindings };
-  new Script(`${fn(name)}\\nglobalThis.__fn = ${name};`, { filename: 'runtime-' + name }).runInNewContext(sandbox);
+  new Script(fn(name) + '\n' + 'globalThis.__fn = ' + name + ';', { filename: 'runtime-' + name }).runInNewContext(sandbox);
   return sandbox.__fn;
 };
 
@@ -324,8 +324,9 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
   it('bukti kondisi barang rusak dipisahkan dari hasil jumlah fisik', () => {
-    const bukti = fn('buktiBox'), photo = fn('addPhoto');
-    expect(bukti).toContain('<option value="Kondisi">Bukti kondisi</option>');
+    const bukti = fn('buktiBox'), jenis = fn('pilihJenis'), photo = fn('addPhoto');
+    expect(bukti).toContain('pilihJenis(l)');
+    expect(jenis).toContain('value="Kondisi"');
     expect(photo).toContain('type,at:new Date().toISOString(),quality');
     expect(photo).toContain('S.photos.push(m)');
     expect(photo).not.toContain('rounds.push');
