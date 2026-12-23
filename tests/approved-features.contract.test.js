@@ -373,6 +373,20 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(fields.bk_loc_saved.textContent).toContain('mengganti angka lokasi ini');
   });
 
+
+  it('posisi yang baru dihitung sebagian diberi status belum selesai dan menghalangi pengesahan', () => {
+    const session = { lines: [{
+      nama: 'Kulkas', sys: 2, rounds: [{ v: 2 }], final: 0,
+      locationCounts: [{ locationName: 'R1-S1-T1', quantity: 2, complete: false }]
+    }] };
+    const result = invoke('soEligibility', {
+      aktif: s => s.lines,
+      phys: l => l.rounds[l.final]?.v ?? null
+    })(session);
+    expect(result.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
+    expect(source).toContain('Belum selesai dihitung</span>');
+  });
+
   it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
     const session = { id: 'so-5', done: false, scanReviewQueue: [] };
     const logs = [], saves = [];
