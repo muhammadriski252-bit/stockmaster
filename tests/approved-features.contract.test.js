@@ -111,6 +111,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Lengkap');
     expect(body).toContain('Tidak lengkap');
     expect(saveBody).toContain('serialNumbers');
+    expect(saveBody).toContain('split(/\\r?\\n/)');
     expect(saveBody).toContain('accessoryCheck');
     expect(saveBody).toContain('nomorSeri:l.serialNumbers||[]');
   });
