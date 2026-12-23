@@ -107,7 +107,9 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('scanner memeriksa kualitas foto tanpa memblokir pemeriksaan manual dan membedakan jenis bukti', () => {
     expect(source).toContain('function assessPhotoQuality(img)');
     expect(source).toContain('Perlu foto ulang');
-    expect(source).toContain('Tetap bisa lanjut manual');
+    expect(source).toContain('OK: tetap gunakan foto dan lanjutkan pemeriksaan (termasuk manual). Batal: ambil foto ulang.');
+    expect(fn('scanFile')).toContain('quality.status!=="Layak"&&!confirm(');
+    expect(fn('scanFile')).toContain('Silakan ambil foto ulang');
     expect(source).toContain('value="Identifikasi"');
     expect(source).toContain('value="Dokumentasi"');
     expect(source).toContain('value="Kondisi"');
