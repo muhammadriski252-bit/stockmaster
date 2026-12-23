@@ -73,7 +73,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(check).toContain('hasil final belum sah dipilih');
     expect(check).toContain('jumlah fisik final tidak valid');
     expect(check).toContain('Nomor seri/IMEI');
-    expect(check).toContain('aksesori tidak lengkap');
+    expect(check).toContain('aksesoriTidakLengkap');
     expect(finish).toContain('Pemeriksaan kelayakan gagal');
     expect(finish).toContain('pemeriksaan kelayakan SO');
     expect(finish).toContain('PERINGATAN (tidak memblokir)');
