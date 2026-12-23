@@ -869,7 +869,7 @@ function soSetCurrentLocation(i,locationId){
  const s=S.sos[i],loc=(S.locs||[]).find(x=>x.id===locationId&&(x.status||"Aktif")==="Aktif");
  if(!s||s.done||!loc)return alert("Lokasi aktif tidak ditemukan.");
  const r=soPositionRecord(s,locationId),before=r.status,at=new Date().toISOString();
- s.currentLocationId=locationId;
+ s.currentLocationId=locationId;s.currentLocationAt=at;
  if(r.status!=="Selesai diperiksa"){r.status="Sedang diperiksa";r.startedAt=r.startedAt||at;r.updatedAt=at;r.history.push({at,status:r.status})}
  audit("mulai pemeriksaan posisi","sos",s.id,{lokasi:loc.kode,status:before},{lokasi:loc.kode,status:r.status});
  save("mulai_posisi_so");render();toast("Lokasi aktif: "+loc.kode+" "+loc.nama);
@@ -880,7 +880,7 @@ function soFinishLocation(i,locationId){
  const partial=aktif(s).filter(l=>(l.locationCounts||[]).some(x=>x.locationId===locationId&&x.complete===false));
  if(partial.length)return alert("Posisi belum bisa diselesaikan. Masih ada hitungan sebagian: "+partial.map(l=>l.nama).slice(0,6).join(", "));
  if(!confirm("Pastikan semua barang untuk supplier/cakupan SO ini di "+loc.kode+" sudah diperiksa. Tandai posisi selesai?"))return;
- const before=r.status,at=new Date().toISOString();r.status="Selesai diperiksa";r.completedAt=at;r.updatedAt=at;r.history.push({at,status:r.status});s.currentLocationId=locationId;
+ const before=r.status,at=new Date().toISOString();r.status="Selesai diperiksa";r.completedAt=at;r.updatedAt=at;r.history.push({at,status:r.status});s.currentLocationId=locationId;s.currentLocationAt=at;
  audit("selesaikan pemeriksaan posisi","sos",s.id,{lokasi:loc.kode,status:before},{lokasi:loc.kode,status:r.status});
  save("selesai_posisi_so");render();toast("Posisi "+loc.kode+" ditandai selesai diperiksa.");
 }
@@ -938,7 +938,7 @@ function saveLocationCount(i,j){
  else l.locationCounts.push({locationId:locId,locationCode:loc.kode,locationName:loc.kode+" "+loc.nama,quantity,complete,countedAt:at});
  const total=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3));
  l.rounds.push({n:l.rounds.length+1,v:total,at,locationBreakdown:l.locationCounts.map(x=>({...x}))});
- l.final=l.rounds.length-1;l.auto=false;l.recount=false;l.temu=locId;
+ l.final=l.rounds.length-1;l.auto=false;l.recount=false;l.temu=locId;s.currentLocationId=locId;s.currentLocationAt=at;
  l.temuNama=l.locationCounts.length>1?l.locationCounts.map(x=>x.locationName).join(", "):loc.kode+" "+loc.nama;
  audit("hitung fisik per lokasi","sos",soKey(s,j),{lokasi:loc.kode,jumlahSebelumnya:before,totalSebelumnya:totalBefore},{lokasi:loc.kode,jumlah:quantity,total,status:complete?"Selesai":"Belum selesai dihitung",putaran:l.rounds.length});
  save("hitung_lokasi_so");render();buktiBox(i,j);toast("Jumlah lokasi tersimpan. Total fisik gabungan: "+total+".");
@@ -1696,7 +1696,36 @@ function mergeSO(sid,lokal,server){
   b.auto=!!(a.auto||b.auto)&&!b.rounds.length;
   const x=a.note||"",y=b.note||"";b.note=!x?y:!y||x.includes(y)?x:y.includes(x)?y:y+" | "+x;
   if(a.temu&&!b.temu){b.temu=a.temu;b.temuNama=a.temuNama}
+  if(Array.isArray(a.locationCounts)&&a.locationCounts.length){
+   if(!Array.isArray(b.locationCounts))b.locationCounts=[];
+   const lm=new Map(b.locationCounts.map(x=>[x.locationId,x]));
+   a.locationCounts.forEach(x=>{const y=lm.get(x.locationId),xt=String(x.updatedAt||x.countedAt||""),yt=String(y?.updatedAt||y?.countedAt||"");if(!y){const z={...x};b.locationCounts.push(z);lm.set(z.locationId,z)}else if(xt>=yt)Object.assign(y,x)});
+   b.temuNama=b.locationCounts.map(x=>x.locationName||x.locationCode||x.locationId).join(", ");
+  }
   if(a.batal)b.batal=a.batal});
+ /* Gabungkan progres posisi agar pekerjaan di perangkat lain tetap dapat dilanjutkan. */
+ if(Array.isArray(lokal.positionChecks)&&lokal.positionChecks.length){
+  if(!Array.isArray(out.positionChecks))out.positionChecks=[];
+  const pm=new Map(out.positionChecks.map(x=>[x.locationId,x]));
+  lokal.positionChecks.forEach(x=>{const y=pm.get(x.locationId);if(!y){const z=JSON.parse(JSON.stringify(x));out.positionChecks.push(z);pm.set(z.locationId,z);return}
+   const xt=String(x.updatedAt||x.completedAt||x.startedAt||""),yt=String(y.updatedAt||y.completedAt||y.startedAt||"");
+   const history=[...(y.history||[]),...(x.history||[])],seen=new Set();y.history=history.filter(h=>{const k=[h.at,h.status].join("|");if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+   if(xt>yt)Object.assign(y,x,{history:y.history});
+  });
+ }
+ const localCurrent=String(lokal.currentLocationAt||""),serverCurrent=String(out.currentLocationAt||"");
+ if(lokal.currentLocationId&&localCurrent>serverCurrent){out.currentLocationId=lokal.currentLocationId;out.currentLocationAt=lokal.currentLocationAt}
+ /* Gabungkan antrean barcode asing berdasarkan kode normalisasi. */
+ if(Array.isArray(lokal.scanReviewQueue)&&lokal.scanReviewQueue.length){
+  if(!Array.isArray(out.scanReviewQueue))out.scanReviewQueue=[];
+  const qm=new Map(out.scanReviewQueue.map(x=>[skey(x.code),x]));
+  lokal.scanReviewQueue.forEach(x=>{const k=skey(x.code),y=qm.get(k);if(!y){const z=JSON.parse(JSON.stringify(x));out.scanReviewQueue.push(z);qm.set(k,z);return}
+   const xt=String(x.reviewedAt||x.lastSeen||x.firstSeen||""),yt=String(y.reviewedAt||y.lastSeen||y.firstSeen||"");
+   y.attempts=Math.max(Number(y.attempts||1),Number(x.attempts||1));y.firstSeen=[y.firstSeen,x.firstSeen].filter(Boolean).sort()[0]||y.firstSeen;y.lastSeen=[y.lastSeen,x.lastSeen].filter(Boolean).sort().at(-1)||y.lastSeen;
+   const hist=[...(y.history||[]),...(x.history||[])],seen=new Set();y.history=hist.filter(h=>{const key=[h.at,h.status,h.note].join("|");if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+   if(xt>yt)Object.assign(y,x,{attempts:y.attempts,firstSeen:y.firstSeen,lastSeen:y.lastSeen,history:y.history});
+  });
+ }
  /* foto bukti memakai nomor baris: ikutkan bila baris lokal pindah */
  const peta=new Map(pindah.map(([i,j])=>["so:"+sid+":"+i,"so:"+sid+":"+j]));
  if(peta.size)(S.photos||[]).forEach(p=>{if(peta.has(p.item)&&!SY.rev["photos|"+p.id])p.item=peta.get(p.item)});
