@@ -690,4 +690,25 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(fn('thumb')).toContain('L[0]');
   });
 
+
+  it('mode demo hanya aktif lewat parameter eksplisit dan menampilkan peringatan isolasi', () => {
+    expect(source).toContain('new URLSearchParams(location.search).get("demo")==="1"');
+    expect(source).toContain('MODE DEMO LOKAL · DATA CONTOH');
+    expect(source).toContain('Perubahan hanya tersimpan di penyimpanan demo perangkat ini.');
+  });
+
+  it('mode demo memblokir semua panggilan Supabase termasuk login dan reset sandi', () => {
+    expect(fn('api')).toContain('if(DEMO_MODE)throw new Error("Mode demo lokal: koneksi Supabase dinonaktifkan.")');
+    expect(fn('login')).toContain('if(DEMO_MODE)return toast("Mode demo lokal: login Supabase dinonaktifkan.")');
+    expect(fn('resetPass')).toContain('if(DEMO_MODE)return toast("Mode demo lokal: reset sandi dinonaktifkan.")');
+  });
+
+  it('mode demo memakai scope penyimpanan terpisah dan menyiapkan katalog serta Snapshot contoh', () => {
+    expect(source).toContain('storageScope="demo"');
+    expect(source).toContain('if(!S.items.length)');
+    expect(source).toContain('S.snaps=[{id:"demo-snapshot-001"');
+    expect(source).toContain('S.meta.demoSeed="v1"');
+    expect(source).toContain('nav();render();return;');
+  });
+
 });
