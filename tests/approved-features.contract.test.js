@@ -398,6 +398,84 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(source).toContain('Belum selesai dihitung</span>');
   });
 
+
+  it('scan barcode lokasi SO menetapkan posisi aktif dan memulai progres posisi', () => {
+    const session = { id: 'so-pos-1', done: false, lines: [] };
+    const location = { id: 'loc-1', kode: 'R1-S1-T1', nama: 'Rak 1 Sekat 1 Tingkat 1', status: 'Aktif' };
+    const logs = [], saves = [];
+    const bindings = {
+      S: { sos: [session], locs: [location] },
+      live: key => key === 'locs' ? [location] : [],
+      skey: x => String(x || '').trim().toLowerCase(),
+      ui: { so: 0 }, audit: (...x) => logs.push(x), save: x => saves.push(x),
+      render: () => {}, toast: () => {}, alert: () => {}
+    };
+    invoke('useCode', bindings)('soLoc', 'r1-s1-t1');
+    expect(session.currentLocationId).toBe('loc-1');
+    expect(session.positionChecks[0].status).toBe('Sedang diperiksa');
+    expect(logs[0][0]).toBe('mulai pemeriksaan posisi');
+    expect(saves).toContain('mulai_posisi_so');
+  });
+
+  it('peta progres posisi menghitung status dan jumlah fisik per lokasi', () => {
+    const session = {
+      lines: [
+        { locationCounts: [{ locationId: 'loc-1', quantity: 3, complete: true }] },
+        { locationCounts: [{ locationId: 'loc-1', quantity: 2, complete: true }] },
+        { locationCounts: [{ locationId: 'loc-2', quantity: 1, complete: false }] }
+      ],
+      positionChecks: [{ locationId: 'loc-1', status: 'Selesai diperiksa' }]
+    };
+    const bindings = {
+      S: { locs: [
+        { id: 'loc-1', kode: 'R1-S1-T1', nama: 'Rak 1', status: 'Aktif' },
+        { id: 'loc-2', kode: 'R1-S2-T1', nama: 'Rak 1', status: 'Aktif' }
+      ] },
+      aktif: s => s.lines,
+      esc: x => String(x ?? ''),
+      table: (heads, rows) => '<table>' + rows + '</table>'
+    };
+    const html = invoke('soLocationProgress', bindings)(0, session);
+    expect(html).toContain('50% selesai');
+    expect(html).toContain('Selesai diperiksa');
+    expect(html).toContain('Belum selesai dihitung');
+    expect(html).toContain('5 unit');
+    expect(html).toContain('1 unit');
+  });
+
+  it('posisi tidak dapat diselesaikan selama ada hitungan sebagian', () => {
+    const session = {
+      done: false, lines: [{ nama: 'Kulkas', locationCounts: [{ locationId: 'loc-1', complete: false }] }],
+      positionChecks: [{ locationId: 'loc-1', status: 'Sedang diperiksa', history: [] }]
+    };
+    const alerts = [];
+    invoke('soFinishLocation', {
+      S: { sos: [session], locs: [{ id: 'loc-1', kode: 'R1-S1-T1' }] },
+      aktif: s => s.lines, alert: x => alerts.push(x), confirm: () => true,
+      audit: () => {}, save: () => {}, render: () => {}, toast: () => {}
+    })(0, 'loc-1');
+    expect(alerts[0]).toContain('Posisi belum bisa diselesaikan');
+    expect(session.positionChecks[0].status).toBe('Sedang diperiksa');
+  });
+
+  it('posisi selesai setelah konfirmasi dan tersimpan dalam riwayat audit', () => {
+    const session = {
+      id: 'so-pos-2', done: false, lines: [],
+      positionChecks: [{ locationId: 'loc-1', status: 'Sedang diperiksa', history: [] }]
+    };
+    const logs = [], saves = [];
+    invoke('soFinishLocation', {
+      S: { sos: [session], locs: [{ id: 'loc-1', kode: 'R1-S1-T1' }] },
+      aktif: s => s.lines, alert: () => {}, confirm: () => true,
+      audit: (...x) => logs.push(x), save: x => saves.push(x),
+      render: () => {}, toast: () => {}
+    })(0, 'loc-1');
+    expect(session.positionChecks[0].status).toBe('Selesai diperiksa');
+    expect(session.positionChecks[0].completedAt).toBeTruthy();
+    expect(logs[0][0]).toBe('selesaikan pemeriksaan posisi');
+    expect(saves).toContain('selesai_posisi_so');
+  });
+
   it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
     const session = { id: 'so-5', done: false, scanReviewQueue: [] };
     const logs = [], saves = [];
