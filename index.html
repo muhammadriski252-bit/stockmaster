@@ -231,10 +231,13 @@ const ico=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">$
 const MI={"Pusat Berbagi":"cloud","Dashboard":"home","Analitik":"chart","Data Barang":"box","Katalog Foto":"camera","Supplier":"truck","Kategori":"tag","Lokasi dan Rak":"pin","Snapshot Stok":"camera","Penanganan Barang":"swap","Stock Opname":"clip","Arsip Opname":"archive","Laporan":"file","Cadangan Data":"db","Akun dan Pengaturan":"user","Audit Aktivitas":"clip","Panduan Menu":"help"};
 let S={items:[],suppliers:[],cats:[],snaps:[],sos:[],queue:[],hist:[],imports:[],pairs:[],meta:{backups:[],map:{}}},cur="Dashboard",ui={q:"",pg:0,so:null,cp:0,tq:"",tp:0};
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let db,persist="gagal",perr="IndexedDB belum dibuka",lock=false,pre=null;
-function open(){return new Promise(r=>{try{const q=indexedDB.open("stockmaster",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>{db=q.result;persist="ok";perr="";r()};q.onerror=()=>{perr="IndexedDB ditolak browser";r()};q.onblocked=()=>{perr="IndexedDB terblokir";r()}}catch(e){perr="IndexedDB tidak tersedia di halaman ini";r()}})}
-function load(){return new Promise(r=>{if(!db)return r();const fail=()=>{lock=true;persist="gagal";perr="Data tersimpan gagal dibaca; penyimpanan dihentikan agar data lama tidak tertimpa";r()};try{const t=db.transaction("kv"),o=t.objectStore("kv"),g=o.get("s"),p=o.get("prerestore");g.onsuccess=()=>{if(g.result)S=Object.assign(S,g.result)};p.onsuccess=()=>{pre=p.result||null};t.oncomplete=()=>{S.meta=S.meta||{backups:[]};S.meta.backups=S.meta.backups||[];S.meta.map=S.meta.map||{};S.hist=S.hist||[];S.imports=S.imports||[];r()};t.onerror=t.onabort=fail}catch(e){fail()}})}
-function put(k,v){return new Promise(r=>{if(!db)return r(false);try{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}
+let db,persist="gagal",perr="IndexedDB belum dibuka",lock=false,pre=null,storageScope="guest";
+const freshState=()=>({items:[],suppliers:[],cats:[],locs:[],snaps:[],sos:[],notes:[],pairs:[],photos:[],hist:[],imports:[],audit:[],queue:[],purged:[],meta:{backups:[],map:{}}});
+const freshSync=()=>({rev:{},cur:"",up:{},conf:{}});
+const storageKey=k=>k==="auth"?k:storageScope+":"+k;
+function open(){return new Promise(r=>{if(db)return r();try{const q=indexedDB.open("stockmaster",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>{db=q.result;persist="ok";perr="";r()};q.onerror=()=>{perr="IndexedDB ditolak browser";r()};q.onblocked=()=>{perr="IndexedDB terblokir";r()}}catch(e){perr="IndexedDB tidak tersedia di halaman ini";r()}})}
+function load(){return new Promise(r=>{S=freshState();pre=null;if(!db)return r();const fail=()=>{lock=true;persist="gagal";perr="Data tersimpan gagal dibaca; penyimpanan dihentikan agar data lama tidak tertimpa";r()};try{const t=db.transaction("kv"),o=t.objectStore("kv"),g=o.get(storageKey("s")),p=o.get(storageKey("prerestore"));g.onsuccess=()=>{if(g.result)S=Object.assign(freshState(),g.result)};p.onsuccess=()=>{pre=p.result||null};t.oncomplete=()=>{S.meta=S.meta||{backups:[]};S.meta.backups=S.meta.backups||[];S.meta.map=S.meta.map||{};S.hist=S.hist||[];S.imports=S.imports||[];r()};t.onerror=t.onabort=fail}catch(e){fail()}})}
+function put(k,v){return new Promise(r=>{if(!db)return r(false);try{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,storageKey(k));t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}
 function save(type){if(type)S.queue.push({id:uid(),type,at:new Date().toISOString(),status:"Menunggu Sinkronisasi"});if(lock)return;put("s",S).then(ok=>{const n=ok?"ok":"gagal";if(!ok)perr=db?"Gagal menulis ke IndexedDB (penyimpanan penuh atau ditolak)":perr;if(n!==persist){persist=n;render()}})}
 const pend=()=>S.queue.filter(q=>q.status!=="Tersinkronisasi").length;
 /* status sinkron yang jujur: "Tersinkronisasi" hanya setelah server benar-benar menjawab */
@@ -765,7 +768,7 @@ const putaranTxt=r=>"Putaran "+r.n+" · "+(r.nf?"tidak ada":"fisik "+r.v);
 function jenisFoto(x){if(PT.includes(x.type))return"Katalog · "+x.type;if(x.type==="Bukti")return"Bukti pemeriksaan";if(x.type!=="Recount")return x.type;
  const a=x.item.split(":"),s=S.sos.find(s=>s.id===a[1]),r=s&&s.lines[a[2]]?.rounds.find(r=>rkey(r)===x.putaran);return r?"Recount · "+putaranTxt(r):"Recount · putaran tidak ditemukan"}
 const capFoto=x=>`<div class="mu" style="font-size:12px">${esc(jenisFoto(x))} · ${new Date(x.at).toLocaleString("id-ID")}</div>`;
-let getK=k=>new Promise(r=>{if(!db)return r(null);try{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}});
+let getK=k=>new Promise(r=>{if(!db)return r(null);try{const q=db.transaction("kv").objectStore("kv").get(storageKey(k));q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}});
 function shrink(img,max){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.75)}
 function loadImgs(){document.querySelectorAll("img[data-k]:not([src])").forEach(async e=>{const key=e.dataset.k;let v=await getK(key);const valid=x=>typeof x==="string"&&/^data:image\//i.test(x);if(!valid(v)&&key.startsWith("ph:")){v=await getK("th:"+key.slice(3));}if(valid(v)){e.src=v;e.onerror=async()=>{if(e.dataset.fallbackDone==="1")return;e.dataset.fallbackDone="1";if(key.startsWith("ph:")){const th=await getK("th:"+key.slice(3));if(valid(th)){e.src=th;return;}}e.removeAttribute("src");e.alt="Foto rusak atau tidak tersedia di penyimpanan perangkat";e.style.objectFit="contain";};}else{e.alt="Foto belum tersedia di penyimpanan perangkat";e.style.objectFit="contain";}})}
 let phBusy=false;
@@ -1071,7 +1074,7 @@ card=(f,d)=>`<div style="margin-bottom:10px"><img data-k="ph:${f.id}" alt="${esc
  if(!x)return;const L=photos(key),D=S.photos.filter(f=>f.item===key&&f.del);p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Foto bukti: ${x.no}</b>${pick("Ambil dari kamera",'capture="environment"')}${pick("Pilih dari galeri","")}${L.map(f=>card(f,0)).join("")||'<p class="mu">Belum ada foto.</p>'}${D.length?"<b>Foto terhapus</b>"+D.map(f=>card(f,1)).join(""):""}<div class="row" style="justify-content:flex-end;margin:0"><button class="g" onclick="pairView('${x.id}')">Kembali</button><button class="g" onclick="pal(0)">Tutup</button></div></div>`;loadImgs()}
 function pairFrom(i,j){const s=S.sos[i];if(!s||!s.done)return;go("Penanganan Barang");ui.nt="pasangan";render();pairBox();pairAdd(soKey(s,j))}
 window.addEventListener("online",render);window.addEventListener("offline",render);
-open().then(load).then(()=>{nav();render()});
+$("main").innerHTML='<div class="card">Menyiapkan penyimpanan dan memeriksa sesi akun…</div>';
 </script>
 <script>
 /* ---- Tahap 5: riwayat per barang, perubahan antarperiode, jadwal SO (hanya baca) ---- */
@@ -1191,10 +1194,49 @@ const rid=x=>String(x.id||"h"+hsh(canon(x)));
 async function api(path,opt={},auth=true){if(auth&&Date.now()>AU.exp-6e4)await token("refresh_token",{refresh_token:AU.refresh});
  const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,...(auth?{Authorization:"Bearer "+AU.access}:{}),...(typeof opt.body==="string"?{"Content-Type":"application/json"}:{}),...opt.headers}});
  if(!r.ok){const e=Error(await r.text());e.status=r.status;throw e}return r}
-async function token(type,body){const d=await(await api("/auth/v1/token?grant_type="+type,{method:"POST",body:JSON.stringify(body)},false)).json();AU={role:AU&&AU.email===d.user.email?AU.role:null,access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000,email:d.user.email};await put("auth",AU)}
-async function login(){const email=$("lg_e").value.trim(),password=$("lg_p").value;if(!email||!password)return toast("Isi email dan sandi.");try{await token("password",{email,password});render();sync()}catch(e){const h=$("login_help");if(h)h.textContent=e.status===400?"Email atau sandi salah. Periksa kembali atau gunakan Lupa sandi.":"Gagal masuk. Periksa koneksi internet dan coba lagi.";toast(e.status===400?"Email atau sandi salah.":"Gagal masuk. Cek internet.")}}
+async function token(type,body){const d=await(await api("/auth/v1/token?grant_type="+type,{method:"POST",body:JSON.stringify(body)},false)).json();AU={uid:d.user.id,role:AU&&AU.uid===d.user.id?AU.role:null,access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000,email:d.user.email};await put("auth",AU)}
+async function rawGet(k){return new Promise(r=>{if(!db)return r(null);try{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function migrateLegacyForAdmin(uid){
+ const owner=await rawGet("legacy_owner_uid");
+ if(owner&&owner!==uid)return false;
+ const targetScope="u:"+uid+":admin",hasScoped=await rawGet(targetScope+":s"),legacy=await rawGet("s");
+ let schedule="";try{schedule=localStorage.getItem("stockmaster_so_schedule_v1")||""}catch(e){}
+ if(hasScoped||(!legacy&&!schedule))return false;
+ await new Promise((resolve,reject)=>{
+  let tx;try{tx=db.transaction("kv","readwrite")}catch(e){reject(e);return}
+  const store=tx.objectStore("kv"),keys=store.getAllKeys();
+  keys.onsuccess=()=>{
+   const list=keys.result.filter(k=>typeof k==="string"&&k!=="auth"&&k!=="legacy_owner_uid");
+   for(const k of list){
+    const src=store.get(k);
+    src.onsuccess=()=>{
+     const dest=targetScope+":"+k,check=store.get(dest);
+     check.onsuccess=()=>{if(check.result===undefined)store.put(src.result,dest)};
+    };
+   }
+   store.put(uid,"legacy_owner_uid");
+  };
+  keys.onerror=()=>{try{tx.abort()}catch(e){}};
+  tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error||new Error("Migrasi cache lama gagal"));
+ });
+ try{const old=localStorage.getItem("stockmaster_so_schedule_v1"),dest="stockmaster_so_schedule_v1:"+targetScope;if(old!==null&&localStorage.getItem(dest)===null)localStorage.setItem(dest,old)}catch(e){}
+ return true;
+}
+async function activateAccount(candidate){
+ AU=candidate;
+ const user=await(await api("/auth/v1/user")).json();
+ if(!user?.id)throw new Error("Identitas Supabase tidak dapat diverifikasi.");
+ const role=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();
+ if(!["admin","pendamping"].includes(role))throw new Error("Peran akun tidak valid atau belum diberikan.");
+ AU={...AU,uid:user.id,email:user.email||AU.email,role};
+ storageScope="u:"+user.id+":"+role;
+ await put("auth",AU);
+ if(role==="admin")await migrateLegacyForAdmin(user.id);
+ SY=freshSync();await load();SY=await getK("sync")||freshSync();
+}
+async function login(){const email=$("lg_e").value.trim(),password=$("lg_p").value;if(!email||!password)return toast("Isi email dan sandi.");try{await token("password",{email,password});await activateAccount(AU);render();sync()}catch(e){AU=null;storageScope="guest";await put("auth",null);SY=freshSync();await load();render();const h=$("login_help");if(h)h.textContent=e.status===400?"Email atau sandi salah. Periksa kembali atau gunakan Lupa sandi.":"Gagal masuk atau peran akun tidak dapat diverifikasi. Periksa koneksi dan hak akses.";toast(e.status===400?"Email atau sandi salah.":"Login/verifikasi akun gagal.")}}
 async function resetPass(){const email=$("lg_e")?.value.trim();const h=$("login_help");if(!email){if(h)h.textContent="Masukkan email akun terlebih dahulu.";return toast("Isi email akun terlebih dahulu.")}if(!navigator.onLine)return toast("Reset sandi membutuhkan koneksi internet.");try{await api("/auth/v1/recover",{method:"POST",body:JSON.stringify({email})},false);if(h)h.textContent="Jika email terdaftar dan layanan email Supabase aktif, instruksi reset sandi akan dikirim. Periksa kotak masuk dan folder spam.";toast("Permintaan reset sandi dikirim.")}catch(e){if(h)h.textContent="Permintaan reset gagal. Periksa konfigurasi email Supabase atau coba lagi nanti.";toast("Gagal mengirim permintaan reset sandi.")}}
-async function logout(){AU=null;syState="";syMsg="Belum sinkron";await put("auth",null);render()}
+async function logout(){AU=null;syState="";syMsg="Belum sinkron";await put("auth",null);storageScope="guest";SY=freshSync();await load();render()}
 async function testPublicShare(){
  const out=$("ps_test");if(!AU){if(out)out.textContent="Silakan masuk sebagai Admin terlebih dahulu.";return}
  if(out)out.textContent="Menguji sesi login dan hak akses ke public-share…";
@@ -1236,7 +1278,9 @@ async function photoSync(){let bad=0;for(const m of S.photos||[]){for(const p of
    else if(!v){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}}catch(e){bad++}}}return bad}
 async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syMsg="Offline. Menunggu internet.";return syShow()}
  syBusy=true;syMsg="Sedang disinkronisasi…";syShow();
- try{betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));AU.role=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();await put("auth",AU);if(!["admin","pendamping"].includes(AU.role)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
+ try{const verifiedRole=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();if(!["admin","pendamping"].includes(verifiedRole)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
+  const nextScope="u:"+AU.uid+":"+verifiedRole;if(nextScope!==storageScope){AU.role=verifiedRole;storageScope=nextScope;await put("auth",AU);if(verifiedRole==="admin")await migrateLegacyForAdmin(AU.uid);SY=freshSync();await load();SY=await getK("sync")||freshSync();render()}else{AU.role=verifiedRole;await put("auth",AU)}
+  betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
   if(cur==="Akun dan Pengaturan")render();let ch=await pull();ch=!!gabungKonflik()||ch;let bad=await push();if(gabungKonflik()){ch=true;bad+=await push()}const x0=0,pb=await photoSync(),nc=Object.keys(SY.conf).length;
   if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
@@ -1260,7 +1304,7 @@ function accPage(){if(!AU)return `<div class="card"><b>Masuk ke STOCKMASTER PRO<
  +`<div class="card wa"><b>Verifikasi keamanan server belum selesai</b><p class="mu">Pembatasan tombol Admin/Pendamping yang terlihat di aplikasi adalah pengaman antarmuka, bukan pengganti Row Level Security (RLS) dan pemeriksaan hak akses pada fungsi database. File HTML ini tidak memuat definisi tabel, kebijakan RLS, atau isi fungsi RPC secara lengkap, sehingga belum cukup untuk memastikan bahwa Pendamping benar-benar ditolak saat mencoba mengubah data langsung ke API.</p><p class="mu" style="margin-bottom:0">Sebelum dipakai dengan data produksi, periksa kebijakan RLS untuk tabel records dan Storage photos, serta validasi peran di fungsi push_records. Jangan menaruh service_role key di HTML.</p></div>`
  +(C.length?(()=>{const pages=Math.max(1,Math.ceil(C.length/50));ui.cp=Math.min(ui.cp,pages-1);const rows=C.slice(ui.cp*50,(ui.cp+1)*50).map(([k,c])=>`<tr><td>${esc(c.kind)}</td><td>${brief(M.get(k)?.x||{})}</td><td>${brief(c.data)}</td><td><button data-k3="${esc(k)}" onclick="settleAman(this.dataset.k3,true)">Perangkat</button> <button class="g" data-k3="${esc(k)}" onclick="settleAman(this.dataset.k3,false)">Server</button></td></tr>`).join("");return `<div class="card wa"><b>Konflik (${C.length})</b>${table(["Jenis","Di perangkat ini","Di server","Pakai yang mana"],rows)}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="g" ${ui.cp<=0?"disabled":""} onclick="ui.cp=Math.max(0,ui.cp-1);render()">Sebelumnya</button><span class="mu">Halaman ${ui.cp+1} dari ${pages} · ${Math.min(50,C.length-ui.cp*50)} data</span><button class="g" ${ui.cp>=pages-1?"disabled":""} onclick="if(ui.cp+1<${pages}){ui.cp++;render()}">Berikutnya</button></div></div>`})():"")}
 const renderS=render;render=function(){renderS();if(cur==="Akun dan Pengaturan"){const c=$("main").querySelector(".card.cta");if(c)c.outerHTML=accPage()}};
-(async()=>{for(let i=0;i<100&&!db;i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,500));AU=await getK("auth");SY=await getK("sync")||SY;render();sync()})();
+
 /* ===== Pendamping, salah lokasi, verifikasi hilang, laporan, Snapshot, scan kamera, panduan ===== */
 /* Akun yang sudah login tetapi belum memiliki peran Admin yang dikenal diperlakukan sebagai non-Admin. Mode lokal tanpa login tetap dapat bekerja offline. */
 const pendamping=()=>!!AU&&AU.role!=="admin";
@@ -4126,8 +4170,9 @@ body:has(.neon) #bn a.on{background:linear-gradient(135deg,#0ea5e9,#8b5cf6);box-
 <script>
 <!-- STOCKMASTER PRO: Jadwal SO supplier (preview) -->
 const SO_SCHEDULE_KEY="stockmaster_so_schedule_v1";
-function soScheduleRead(){try{const x=JSON.parse(localStorage.getItem(SO_SCHEDULE_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
-function soScheduleWrite(x){localStorage.setItem(SO_SCHEDULE_KEY,JSON.stringify(x))}
+const soScheduleStorageKey=()=>SO_SCHEDULE_KEY+":"+storageScope;
+function soScheduleRead(){try{const x=JSON.parse(localStorage.getItem(soScheduleStorageKey())||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
+function soScheduleWrite(x){localStorage.setItem(soScheduleStorageKey(),JSON.stringify(x))}
 function soScheduleAdd(){
  const sp=$("so_sched_supplier")?.value||"",dt=$("so_sched_date")?.value||"",nt=$("so_sched_note")?.value||"";
  if(!sp){toast("Pilih supplier terlebih dahulu.");return}
@@ -4168,4 +4213,20 @@ function anJadwal(){
  ${L.length?table(["Supplier","Tanggal Target","Status","Progres","Tindakan"],rows):`<div class="em">Belum ada jadwal pada filter ini. Pilih supplier dan tanggal target untuk mulai menyusun jadwal SO.</div>`}
  <p class="mu" style="font-size:11px;margin-top:10px">Catatan: jadwal ini tidak mengunci stok dan tidak menghentikan transaksi toko. Perhitungan perubahan stok selama pemeriksaan tetap memerlukan data pergerakan transaksi dari sistem toko.</p>`;
 }
+
+async function bootStorage(){
+ await open();
+ const saved=await getK("auth");
+ if(saved?.access&&navigator.onLine){
+  try{await activateAccount(saved)}
+  catch(e){AU=null;storageScope="guest";SY=freshSync();await load();syMsg="Sesi lama tidak dapat diverifikasi. Masuk kembali untuk membuka data akun."}
+ }else if(saved?.access&&saved?.uid&&["admin","pendamping"].includes(saved.role)){
+  AU=saved;storageScope="u:"+saved.uid+":"+saved.role;SY=freshSync();await load();SY=await getK("sync")||freshSync();syMsg="Offline. Cache akun terpisah dimuat; verifikasi server menunggu internet."
+ }else{
+  AU=null;storageScope="guest";SY=freshSync();await load();SY=await getK("sync")||freshSync();
+ }
+ nav();render();
+ if(AU&&navigator.onLine)sync();
+}
+bootStorage();
 </script>
