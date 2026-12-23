@@ -977,7 +977,7 @@ function soApprovalStage(so){return so&&so.approval&&so.approval.stage||"Menungg
 function soIsLocked(so){return soApprovalStage(so)==="Disahkan Final"||!!(so&&so.approval&&so.approval.locked)}
 function soApprovalHistory(so){return so&&so.approval&&Array.isArray(so.approval.history)?so.approval.history:[]}
 function soReportCheck(so){
- const blocking=[],warnings=[],lines=aktif(so);let diff=0,decided=0,follow=0,reconciled=0,pendingRecon=0;
+ const blocking=[],warnings=[],lines=aktif(so);let diff=0,decided=0,follow=0,reconciled=0,pendingRecon=0,undecided=0;
  lines.forEach((l,j)=>{
   const name=l.nama||l.kode||("Baris "+(j+1)),rounds=Array.isArray(l.rounds)?l.rounds:[];
   if(!Array.isArray(l.rounds))blocking.push(name+": riwayat putaran tidak valid");
@@ -987,10 +987,11 @@ function soReportCheck(so){
   if(v==null||!Number.isFinite(Number(v))||Number(v)<0)blocking.push(name+": jumlah fisik final tidak valid");
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(name+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(name+": saldo sistem tidak tersedia");
-  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys)){diff++;const rs=rekonsiliasiStatus(l);if(rs==="Terverifikasi")reconciled++;else pendingRecon++;if(rs!=="Terverifikasi")warnings.push(name+": selisih stok "+rs.toLowerCase());}
-  const d=keputusanAdminTerakhir(l);if(d){decided++;if(d.status==="Perlu Tindak Lanjut")follow++}else warnings.push(name+": belum memiliki keputusan akhir Admin");
+  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys)){diff++;const rs=rekonsiliasiStatus(l);if(rs==="Terverifikasi")reconciled++;else pendingRecon++;if(rs!=="Terverifikasi")pendingRecon++;}
+  const d=keputusanAdminTerakhir(l);if(d){decided++;if(d.status==="Perlu Tindak Lanjut")follow++}else undecided++;
  });
- return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:lines.length,selisih:diff,keputusan:decided,belumDiputuskan:lines.length-decided,perluTindakLanjut:follow,rekonsiliasiTerverifikasi:reconciled,rekonsiliasiBelumSelesai:pendingRecon}};
+ if(pendingRecon)warnings.push(pendingRecon+" selisih belum direkonsiliasi atau perlu ditinjau.");if(undecided)warnings.push(undecided+" barang belum memiliki keputusan akhir Admin.");
+ return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:lines.length,selisih:diff,keputusan:decided,belumDiputuskan:undecided,perluTindakLanjut:follow,rekonsiliasiTerverifikasi:reconciled,rekonsiliasiBelumSelesai:pendingRecon}};
 }
 function soReportCheckBox(i){
  const so=S.sos[i];if(!so||!so.done)return;
