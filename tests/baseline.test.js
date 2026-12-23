@@ -4,7 +4,7 @@ import { Script } from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const read = file => readFileSync(file, 'utf8');
-const inlineScripts = html => [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const inlineScripts = html => [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 
 describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
   for (const file of ['index.html', 'katalog.html']) {
