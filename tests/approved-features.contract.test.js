@@ -361,7 +361,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(line.final).toBe(1);
     expect(line.temuNama).toContain('R1-S1-T1');
     expect(line.temuNama).toContain('R1-S2-T1');
-    expect(logs[1][3].totalSebelumnya).toBe(3);
+    expect(logs[3][3].totalSebelumnya).toBe(3);
     fields.bk_loc.value = 'loc-c';
     fields.bk_loc_qty.value = '1';
     fields.bk_loc_partial.checked = true;
