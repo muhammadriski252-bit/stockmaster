@@ -561,6 +561,37 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(merged.scanReviewQueue[0].attempts).toBe(3);
   });
 
+
+  it('laporan Scanner menampilkan rincian jumlah per lokasi, status posisi, dan bukti foto', () => {
+    const session = {
+      id: 'so-report', no: 'SO-REPORT', done: true, lines: [{
+        sku: 'TV-01', nama: 'Televisi', itemId: 'item-1', sys: 5, rounds: [{ v: 5 }], final: 0,
+        locationCounts: [
+          { locationId: 'loc-a', locationCode: 'R1-S1-T1', locationName: 'Rak 1 Sekat 1 Tingkat 1', quantity: 3, complete: true },
+          { locationId: 'loc-b', locationCode: 'R1-S2-T1', locationName: 'Rak 1 Sekat 2 Tingkat 1', quantity: 2, complete: false }
+        ]
+      }],
+      positionChecks: [{ locationId: 'loc-a', status: 'Selesai diperiksa' }]
+    };
+    const report = invoke('lpData', {
+      LP: { j: 'scanner', sup: '', brand: '', from: '', to: '' },
+      doneList: () => [session], day: () => '2026-12-23', ended: () => '2026-12-23T10:00:00.000Z',
+      supOf: () => 'Supplier A', lpIn: () => true, phys: l => l.rounds[l.final]?.v ?? null,
+      soKey: (s,j) => 'so:' + s.id + ':' + j,
+      S: { locs: [
+        { id: 'loc-a', kode: 'R1-S1-T1' }, { id: 'loc-b', kode: 'R1-S2-T1' }
+      ], photos: [{ item: 'so:so-report:0', del: null }] }
+    })();
+    expect(report.h).toContain('Jumlah fisik lokasi');
+    expect(report.r).toHaveLength(2);
+    expect(report.r[0]).toContain('R1-S1-T1');
+    expect(report.r[0]).toContain(3);
+    expect(report.r[0]).toContain('Selesai diperiksa');
+    expect(report.r[0]).toContain(1);
+    expect(report.r[1]).toContain('Belum selesai dihitung');
+    expect(report.r[1]).toContain(2);
+  });
+
   it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
     const session = { id: 'so-5', done: false, scanReviewQueue: [] };
     const logs = [], saves = [];
