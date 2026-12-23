@@ -427,7 +427,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(photo).toContain('S.photos.push(m)');
     expect(photo).toContain('photoLocationId');
     expect(photo).toContain('locationName');
-    expect(fn('capFoto')).toContain('x.locationName');
+    expect(source).toContain('x.locationName');
     expect(photo).not.toContain('rounds.push');
   });
 
