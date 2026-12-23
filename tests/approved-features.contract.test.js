@@ -337,6 +337,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const logs = [];
     const bindings = {
       S: { sos: [session] }, $: id => fields[id] || null,
+      soPositionRecord: (s,id) => {let r=(s.positionChecks||[]).find(x=>x.locationId===id);if(!r){if(!Array.isArray(s.positionChecks))s.positionChecks=[];r={locationId:id,status:"Belum diperiksa",history:[]};s.positionChecks.push(r)}return r;},
       live: key => key === 'locs' ? locations : [],
       phys: l => l.final == null ? null : l.rounds[l.final]?.v ?? null,
       confirm: () => true, soKey: () => 'so-7:0',
