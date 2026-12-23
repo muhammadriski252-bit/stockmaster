@@ -64,7 +64,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const body = fn('readCode') + fn('scanFile') + fn('useCode');
     expect(body).toContain('BarcodeDetector');
     expect(body).toContain('ZXing');
-    expect(body).toContain('Barcode tidak terbaca');
+    expect(body).toContain('Barcode belum terbaca');
     expect(body).toContain('useCode(k,code)');
   });
   it('arsip mendukung koreksi resmi dengan alasan dan jejak perubahan', () => {
@@ -93,14 +93,14 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('supplier');
   });
   it('scanner memeriksa kualitas foto tanpa memblokir pemeriksaan manual dan membedakan jenis bukti', () => {
-    const html = read('index.html');
-    expect(html).toContain('function assessPhotoQuality(img)');
-    expect(html).toContain('Perlu foto ulang');
-    expect(html).toContain('Tetap bisa lanjut manual');
-    expect(html).toContain('value="Identifikasi"');
-    expect(html).toContain('value="Dokumentasi"');
-    expect(html).toContain('value="Kondisi"');
-    expect(html).toContain('quality,...(putaran?{putaran}:{})');
+    expect(source).toContain('function assessPhotoQuality(img)');
+    expect(source).toContain('Perlu foto ulang');
+    expect(source).toContain('Tetap bisa lanjut manual');
+    expect(source).toContain('value="Identifikasi"');
+    expect(source).toContain('value="Dokumentasi"');
+    expect(source).toContain('value="Kondisi"');
+    expect(source).toContain('quality,...(putaran?{putaran}:{})');
+    expect(source).toContain('Periksa label/objek tidak terpotong');
   });
 
 });
