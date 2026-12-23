@@ -1239,7 +1239,7 @@ async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syM
  try{betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));AU.role=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();await put("auth",AU);if(!["admin","pendamping"].includes(AU.role)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
   if(cur==="Akun dan Pengaturan")render();let ch=await pull();ch=!!gabungKonflik()||ch;let bad=await push();if(gabungKonflik()){ch=true;bad+=await push()}const x0=0,pb=await photoSync(),nc=Object.keys(SY.conf).length;
-  if(!bad&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
+  if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
   syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
   syState=bad||pb?"gagal":"ok";syAt=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   if(ch&&$("pal").hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()}
