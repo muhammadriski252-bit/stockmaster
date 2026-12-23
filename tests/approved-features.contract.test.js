@@ -385,6 +385,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const logs = [];
     invoke('saveLocationCount', {
       S: { sos: [session] }, $: id => fields[id] || null,
+      soPositionRecord: (s,id) => s.positionChecks.find(x => x.locationId === id),
       live: () => [{ id: 'loc-a', kode: 'R1-S1-T1', nama: 'Rak 1', status: 'Aktif' }],
       phys: l => l.rounds[l.final]?.v ?? null, confirm: () => true, soKey: () => 'so-reopen:0',
       audit: (...x) => logs.push(x), save: () => {}, render: () => {}, buktiBox: () => {}, toast: () => {}, alert: () => {}
@@ -393,6 +394,33 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(session.positionChecks[0].completedAt).toBeNull();
     expect(line.rounds[1].v).toBe(4);
     expect(logs.some(x => x[0] === 'buka ulang posisi setelah perubahan hitungan')).toBe(true);
+  });
+
+
+  it('penyimpanan hitungan lokasi memulai status posisi dan membuat jejak pemeriksaan', () => {
+    const line = { rounds: [], final: null, locationCounts: [] };
+    const session = { id: 'so-position-start', done: false, lines: [line], positionChecks: [] };
+    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '2' }, bk_loc_partial: { checked: false } };
+    const logs = [], saves = [];
+    invoke('saveLocationCount', {
+      S: { sos: [session] }, $: id => fields[id] || null,
+      soPositionRecord: (s,id) => {let r=s.positionChecks.find(x=>x.locationId===id);if(!r){r={locationId:id,status:'Belum diperiksa',history:[]};s.positionChecks.push(r)}return r;},
+      live: () => [{ id: 'loc-a', kode: 'R1-S1-T1', nama: 'Rak 1', status: 'Aktif' }],
+      phys: () => null, confirm: () => true, soKey: () => 'so-position-start:0',
+      audit: (...x) => logs.push(x), save: x => saves.push(x), render: () => {}, buktiBox: () => {}, toast: () => {}, alert: () => {}
+    })(0, 0);
+    expect(session.positionChecks[0].status).toBe('Sedang diperiksa');
+    expect(session.positionChecks[0].startedAt).toBeTruthy();
+    expect(logs.some(x => x[0] === 'mulai pemeriksaan posisi')).toBe(true);
+    expect(saves).toContain('hitung_lokasi_so');
+  });
+
+  it('pemeriksaan kelayakan memblokir posisi yang sudah dimulai tetapi belum dituntaskan', () => {
+    const session = { lines: [], positionChecks: [{ locationId: 'loc-a', status: 'Sedang diperiksa' }] };
+    const result = invoke('soEligibility', {
+      aktif: s => s.lines, S: { locs: [{ id: 'loc-a', kode: 'R1-S1-T1' }] }, phys: () => null
+    })(session);
+    expect(result.blocking).toContain('Posisi R1-S1-T1: pemeriksaan posisi belum diselesaikan');
   });
 
   it('scan ulang lokasi mengisi kembali jumlah yang sudah tersimpan, bukan menambahnya', () => {
@@ -409,9 +437,10 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const session = { lines: [{
       nama: 'Kulkas', sys: 2, rounds: [{ v: 2 }], final: 0,
       locationCounts: [{ locationName: 'R1-S1-T1', quantity: 2, complete: false }]
-    }] };
+    }], positionChecks: [{ locationId: 'loc-1', status: 'Sedang diperiksa' }] };
     const result = invoke('soEligibility', {
       aktif: s => s.lines,
+      S: { locs: [{ id: 'loc-1', kode: 'R1-S1-T1' }] },
       phys: l => l.rounds[l.final]?.v ?? null
     })(session);
     expect(result.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
