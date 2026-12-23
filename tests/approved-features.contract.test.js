@@ -172,4 +172,13 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(saveReview).toContain('Data katalog dan Snapshot tidak diubah.');
   });
 
+  it('foto kardus menyediakan OCR lokal opsional dan pencarian manual sebagai fallback', () => {
+    expect(source).toContain('async function readCartonText(file)');
+    expect(source).toContain('window.TextDetector');
+    expect(source).toContain('Masukkan tulisan/model pada kardus');
+    expect(source).toContain('ui.lq=typed.trim()');
+    expect(source).toContain('Cocokkan hasilnya sebelum memilih barang');
+  });
+
+
 });
