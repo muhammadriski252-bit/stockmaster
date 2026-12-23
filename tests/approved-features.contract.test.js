@@ -67,6 +67,18 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Barcode belum terbaca');
     expect(body).toContain('useCode(k,code)');
   });
+  it('pemeriksaan kelayakan SO memblokir hasil tidak sah dan memberi peringatan sebelum arsip', () => {
+    const check = fn('soEligibility');
+    const finish = fn('doneSO');
+    expect(check).toContain('hasil final belum sah dipilih');
+    expect(check).toContain('jumlah fisik final tidak valid');
+    expect(check).toContain('Nomor seri/IMEI');
+    expect(check).toContain('aksesori tidak lengkap');
+    expect(finish).toContain('Pemeriksaan kelayakan gagal');
+    expect(finish).toContain('pemeriksaan kelayakan SO');
+    expect(finish).toContain('PERINGATAN (tidak memblokir)');
+  });
+
   it('arsip mendukung koreksi resmi dengan alasan dan jejak perubahan', () => {
     const body = fn('saveRev');
     expect(body).toContain('if(!why)');
