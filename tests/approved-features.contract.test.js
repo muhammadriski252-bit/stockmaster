@@ -323,6 +323,53 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(saved).toContain('tambah_barang_temuan');
   });
 
+
+  it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
+    const session = { id: 'so-5', done: false, scanReviewQueue: [] };
+    const logs = [], saves = [];
+    const bindings = {
+      S: { sos: [session] }, uid: () => 'unknown-1',
+      skey: x => String(x || '').trim().toLowerCase(),
+      audit: (...x) => logs.push(x), save: x => saves.push(x), toast: () => {}
+    };
+    const record = invoke('recordUnknownScan', bindings);
+    record(session, 'ABC-123');
+    record(session, ' abc-123 ');
+    expect(session.scanReviewQueue).toHaveLength(1);
+    expect(session.scanReviewQueue[0]).toMatchObject({ code: 'ABC-123', attempts: 2, status: 'Menunggu Pemeriksaan' });
+    expect(logs).toHaveLength(2);
+    expect(saves).toHaveLength(2);
+  });
+
+  it('hasil scan barang diarahkan ke baris sesi, barang luar daftar, atau antrean Admin tanpa tambah otomatis', () => {
+    const run = (lines, catalog) => {
+      const session = { id: 'so-6', done: false, lines };
+      const ui = { so: 0 };
+      const unknown = [];
+      const bindings = {
+        S: { sos: [session], items: catalog }, ui,
+        skey: x => String(x || '').trim().toLowerCase(),
+        itemBarcodes: x => x.barcodes || [],
+        aktif: s => s.lines.filter(l => !l.batal),
+        live: key => key === 'items' ? catalog : [],
+        recordUnknownScan: (s, code) => unknown.push({ id: s.id, code }),
+        render: () => {}, toast: () => {}, alert: () => {}
+      };
+      invoke('useCode', bindings)('so', 'CODE-1');
+      return { session, ui, unknown };
+    };
+    const listed = run([{ sku: 'CODE-1', rounds: [] }], []);
+    expect(listed.ui.sq).toBe('CODE-1');
+    expect(listed.session.lines).toHaveLength(1);
+    const outside = run([], [{ id: 'item-2', sku: 'CODE-1', nama: 'Barang katalog', barcodes: [] }]);
+    expect(outside.ui.lsid).toBe('so-6');
+    expect(outside.ui.lq).toBe('CODE-1');
+    expect(outside.session.lines).toHaveLength(0);
+    const unknown = run([], []);
+    expect(unknown.unknown).toEqual([{ id: 'so-6', code: 'CODE-1' }]);
+    expect(unknown.session.lines).toHaveLength(0);
+  });
+
   it('bukti kondisi barang rusak dipisahkan dari hasil jumlah fisik', () => {
     const bukti = fn('buktiBox'), jenis = fn('pilihJenis'), photo = fn('addPhoto');
     expect(bukti).toContain('pilihJenis(l)');
