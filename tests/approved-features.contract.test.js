@@ -26,6 +26,12 @@ const fn = name => {
   return source.slice(m.index);
 };
 
+const invoke = (name, bindings = {}) => {
+  const sandbox = { ...bindings };
+  new Script(`${fn(name)}\\nglobalThis.__fn = ${name};`, { filename: 'runtime-' + name }).runInNewContext(sandbox);
+  return sandbox.__fn;
+};
+
 describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('seluruh JavaScript inline tetap valid', () => {
     expect(scripts.length).toBeGreaterThan(0);
@@ -222,6 +228,107 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('tetap simpan foto untuk pemeriksaan manual');
     expect(body).toContain('Foto tidak disimpan. Silakan ambil ulang jika diperlukan.');
     expect(body).toContain('quality,...(putaran?{putaran}:{})');
+  });
+
+
+  it('penghitungan fisik menyimpan putaran dan hasil final yang dipilih', () => {
+    const line = { rounds: [], recount: true, auto: true, sys: 3 };
+    const session = { id: 'so-1', done: false, lines: [line] };
+    const logs = [];
+    const bindings = {
+      S: { sos: [session] }, ui: {}, $: () => ({ value: '3' }),
+      soKey: () => 'so-1:0', audit: (...x) => logs.push(x),
+      save: () => {}, render: () => {}, toast: () => {}, alert: () => {}
+    };
+    invoke('cnt', bindings)(0, 0);
+    expect(line.rounds).toHaveLength(1);
+    expect(line.rounds[0].v).toBe(3);
+    expect(line.recount).toBe(false);
+    expect(line.auto).toBe(false);
+    invoke('fin', bindings)(0, 0, 0);
+    expect(line.final).toBe(0);
+    expect(logs.some(x => x[0] === 'hitung fisik')).toBe(true);
+    expect(logs.some(x => x[0] === 'pilih hasil final')).toBe(true);
+  });
+
+  it('barang tidak ditemukan wajib memiliki catatan, fisik nol, dan jejak audit', () => {
+    const line = { rounds: [], note: '', recount: false, auto: false };
+    const session = { id: 'so-2', done: false, lines: [line] };
+    const logs = [], saved = [];
+    const bindings = {
+      S: { sos: [session] }, prompt: () => 'Tidak ada pada lokasi yang ditetapkan',
+      alert: () => {}, soKey: () => 'so-2:0',
+      audit: (...x) => logs.push(x), save: x => saved.push(x),
+      render: () => {}, toast: () => {}
+    };
+    invoke('notFound', bindings)(0, 0);
+    expect(line.rounds[0]).toMatchObject({ v: 0, nf: true, note: 'Tidak ada pada lokasi yang ditetapkan' });
+    expect(line.notFoundNote).toBe('Tidak ada pada lokasi yang ditetapkan');
+    expect(line.note).toContain('Tidak ditemukan:');
+    expect(logs[0][0]).toBe('barang tidak ditemukan');
+    expect(saved).toContain('tidak_ditemukan');
+  });
+
+  it('pemindaian kode lokasi mengisi lokasi ditemukan pada bukti SO', () => {
+    const location = { id: 'loc-1', kode: 'R1-S2-T1', nama: 'Rak 1 Sekat 2 Tingkat 1', status: 'Aktif' };
+    const field = { value: '', dispatchEvent: () => { field.dispatched = true; } };
+    const bindings = {
+      live: key => key === 'locs' ? [location] : [],
+      skey: x => String(x || '').trim().toLowerCase(),
+      $: id => id === 'bk_loc' ? field : null,
+      Event: function Event(type) { this.type = type; this.bubbles = true; },
+      toast: () => {}, alert: () => {}, render: () => {},
+      S: { sos: [] }, ui: {}
+    };
+    invoke('useCode', bindings)('loc', 'R1-S2-T1');
+    expect(field.value).toBe('loc-1');
+    expect(field.dispatched).toBe(true);
+  });
+
+  it('barang katalog di luar daftar dapat ditambahkan dengan saldo Snapshot yang benar dan tanpa duplikasi', () => {
+    const item = { id: 'item-1', sku: 'SKU-1', nama: 'Televisi 32 inci', barcodes: ['899001'] };
+    const line = [];
+    const session = { id: 'so-3', snap: 'snap-1', done: false, lines: line };
+    const logs = [];
+    const bindings = {
+      S: { sos: [session], items: [item], snaps: [{ nomor: 'snap-1', lines: [{ itemId: 'item-1', stok: -2, kode: 'SKU-1', supplier: 'Supplier A' }] }] },
+      ui: {}, skey: x => String(x || '').trim().toLowerCase(),
+      itemBarcodes: x => x.barcodes || [], soKey: () => 'so-3:0',
+      audit: (...x) => logs.push(x), save: () => {}, render: () => {}, toast: () => {},
+      supName: () => 'Supplier A'
+    };
+    const add = invoke('addOut', bindings);
+    add(0, 'item-1');
+    expect(session.lines).toHaveLength(1);
+    expect(session.lines[0]).toMatchObject({ itemId: 'item-1', sys: -2, luar: true, tambahanSnapshot: false });
+    add(0, 'item-1');
+    expect(session.lines).toHaveLength(1);
+    expect(logs).toHaveLength(1);
+  });
+
+  it('barang temuan yang belum terdaftar dicatat terpisah dengan saldo pembanding nol', () => {
+    const session = { id: 'so-4', done: false, lines: [] };
+    const values = { tmp_name: { value: 'Kipas model baru' }, tmp_brand: { value: 'Merek X' }, tmp_supplier: { value: 'Supplier B' } };
+    const logs = [], saved = [];
+    const bindings = {
+      S: { sos: [session] }, $: id => values[id] || null,
+      live: () => [], soKey: () => 'so-4:0',
+      audit: (...x) => logs.push(x), save: x => saved.push(x),
+      render: () => {}, toast: () => {}
+    };
+    invoke('addTempOut', bindings)(0);
+    expect(session.lines).toHaveLength(1);
+    expect(session.lines[0]).toMatchObject({ sys: 0, unregistered: true, tambahanSnapshot: true, supplier: 'Supplier B' });
+    expect(logs[0][0]).toBe('tambah barang temuan sementara');
+    expect(saved).toContain('tambah_barang_temuan');
+  });
+
+  it('bukti kondisi barang rusak dipisahkan dari hasil jumlah fisik', () => {
+    const bukti = fn('buktiBox'), photo = fn('addPhoto');
+    expect(bukti).toContain('<option value="Kondisi">Bukti kondisi</option>');
+    expect(photo).toContain('type,at:new Date().toISOString(),quality');
+    expect(photo).toContain('S.photos.push(m)');
+    expect(photo).not.toContain('rounds.push');
   });
 
   it('kandidat scanner hanya memakai foto referensi katalog, bukan foto kondisi atau dokumentasi', () => {
