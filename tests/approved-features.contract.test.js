@@ -114,7 +114,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(source).toContain('value="Dokumentasi"');
     expect(source).toContain('value="Kondisi"');
     expect(source).toContain('quality,...(putaran?{putaran}:{})');
-    expect(source).toContain('Periksa label/objek tidak terpotong');
+    expect(source).toContain('apakah barang/label utama terlihat utuh dan tidak terpotong atau tertutup?');
   });
 
   it('SO dapat mencatat nomor seri dan kelengkapan aksesori secara opsional dengan jejak audit', () => {
