@@ -1206,7 +1206,7 @@ async function migrateLegacyForAdmin(uid){
   let tx;try{tx=db.transaction("kv","readwrite")}catch(e){reject(e);return}
   const store=tx.objectStore("kv"),keys=store.getAllKeys();
   keys.onsuccess=()=>{
-   const list=keys.result.filter(k=>typeof k==="string"&&k!=="auth"&&k!=="legacy_owner_uid");
+   const list=keys.result.filter(k=>typeof k==="string"&&k!=="auth"&&k!=="legacy_owner_uid"&&!k.startsWith("u:")&&!k.startsWith("guest:"));
    for(const k of list){
     const src=store.get(k);
     src.onsuccess=()=>{
