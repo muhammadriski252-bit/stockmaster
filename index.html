@@ -560,7 +560,7 @@ function doneSO(i){
  ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
   audit("pemeriksaan kelayakan SO","sos",s.id,{}, {status:"Lolos",ringkasan:c,peringatan:w.length});
   s.lines.forEach(l=>{l.supplier=supOf(s,l);l.lokasi=shouldLoc(s,l);l.fx=fleksi(l)?"Ya":""});
-  s.done=true;s.doneAt=new Date().toISOString();s.approval={stage:"Menunggu Pemeriksaan",locked:false,history:[{stage:"Menunggu Pemeriksaan",at:s.doneAt,who:AU&&AU.email||"Admin",note:"Hasil SO diarsipkan dan menunggu pemeriksaan Admin."}]};const autoSelisih=syncSODiffNotes(s);
+  s.initialResult=s.initialResult||snapshotInitialSO(s);s.done=true;s.doneAt=new Date().toISOString();s.approval={stage:"Menunggu Pemeriksaan",locked:false,history:[{stage:"Menunggu Pemeriksaan",at:s.doneAt,who:AU&&AU.email||"Admin",note:"Hasil SO diarsipkan dan menunggu pemeriksaan Admin."}]};const autoSelisih=syncSODiffNotes(s);
   audit("selesai","sos",s.id,{},{nomor:s.no,barang:L.length,catatanSelisihOtomatis:autoSelisih});save("selesai_so");
   if(autoSelisih)toast(autoSelisih+" catatan selisih otomatis dibuat.");ui.so=null;render();
  });
@@ -931,12 +931,55 @@ function simpanKeputusanAdmin(i,j){
  pal(0);save("keputusan_admin");render();toast("Keputusan Admin disimpan. Hasil hitung dan Snapshot tetap tidak berubah.");
 }
 
+
+/* Snapshot hasil awal dipertahankan terpisah agar koreksi resmi dapat dibandingkan dengan hasil saat pertama diarsipkan. */
+function snapshotInitialSO(so){
+ const at=new Date().toISOString();
+ return{capturedAt:at,lines:(so.lines||[]).map((l,index)=>({index,itemId:l.itemId||null,kode:l.kode||"",nama:l.nama||"",system:l.sys??null,physical:phys(l),notFound:!!eff(l)?.nf,auto:!!l.auto})).filter((x,index)=>!(so.lines[index]||{}).batal)};
+}
+function soCompareInitialBox(i){
+ const so=S.sos[i],p=$("pal");if(!so||!so.done)return;
+ const snap=so.initialResult;
+ if(!snap||!Array.isArray(snap.lines)){p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Perbandingan Hasil Awal dan Final</b><p class="mu">Snapshot hasil awal belum tersedia untuk arsip lama ini. Perbandingan hanya tersedia untuk sesi yang diarsipkan setelah fitur ini aktif.</p><button onclick="pal(0)">Tutup</button></div>`;return}
+ const rows=snap.lines.map(x=>{const l=so.lines[x.index];if(!l||l.batal)return null;const now=phys(l),nf=!!eff(l)?.nf,changed=now!==x.physical||nf!==x.notFound||!!l.auto!==x.auto;return{old:x,now,nf,changed,name:l.nama||x.nama}}).filter(Boolean);
+ const changed=rows.filter(x=>x.changed);
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Perbandingan Hasil Awal dan Final</b><p class="mu">${esc(so.no)} · Snapshot awal ${new Date(snap.capturedAt).toLocaleString("id-ID")}</p><div class="dash-mini"><div><b>${rows.length}</b><span>Barang dibandingkan</span></div><div><b>${changed.length}</b><span>Berubah setelah koreksi</span></div></div>${changed.length?table(["Barang","Fisik awal","Fisik final","Status"],changed.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.old.notFound?"Tidak ditemukan":x.old.auto?"0 (otomatis)":x.old.physical??"-"}</td><td>${x.nf?"Tidak ditemukan":x.now??"-"}</td><td><span class="tg wa">Berubah</span></td></tr>`).join("")):'<p class="ok">Belum ada perbedaan antara hasil awal dan hasil final.</p>'}<div class="row" style="justify-content:flex-end"><button onclick="pal(0)">Tutup</button></div></div>`;
+}
+function rekonsiliasiTerakhir(l){const a=Array.isArray(l.rekonsiliasiRiwayat)?l.rekonsiliasiRiwayat:[];return a.length?a[a.length-1]:null}
+function rekonsiliasiStatus(l){
+ const x=rekonsiliasiTerakhir(l),v=phys(l),sys=l.sys??null;
+ if(v==null||sys==null||Number(v)===Number(sys))return"Tanpa Selisih";
+ if(!x)return"Belum Direkonsiliasi";
+ if(Number(x.fisik)!==Number(v)||Number(x.system)!==Number(sys))return"Perlu Rekonsiliasi Ulang";
+ return x.status;
+}
+function rekonsiliasiBox(i,j){
+ const so=S.sos[i],l=so&&so.lines[j],p=$("pal");if(!so||!so.done||!l||l.batal)return;
+ if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat melakukan rekonsiliasi.");
+ if(soIsLocked(so))return alert("Hasil SO sudah terkunci. Lakukan Koreksi Resmi terlebih dahulu bila angka perlu diubah.");
+ const fisik=phys(l),system=l.sys??null;if(fisik==null||system==null||Number(fisik)===Number(system))return alert("Barang ini tidak memiliki selisih yang perlu direkonsiliasi.");
+ const last=rekonsiliasiTerakhir(l);
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Rekonsiliasi Selisih Stok</b><p class="mu">${esc(l.nama)} · ${esc(so.no)}. Pencatatan ini tidak mengubah fisik, saldo sistem, Snapshot, atau hasil SO.</p><div class="dash-mini"><div><b>${system}</b><span>Saldo sistem</span></div><div><b>${fisik}</b><span>Hasil fisik</span></div><div><b>${(fisik-system)>0?"+":""}${(fisik-system).toFixed(3)}</b><span>Selisih</span></div></div><label style="display:block;margin:8px 0">Hasil rekonsiliasi<br><select id="rk_status" style="width:100%"><option>Terverifikasi</option><option>Perlu Investigasi</option><option>Menunggu Bukti Tambahan</option></select></label><label style="display:block;margin:8px 0">Catatan / dasar pemeriksaan (wajib)<br><textarea id="rk_note" rows="3" style="width:100%" placeholder="Contoh: sudah dicocokkan dengan bukti penerimaan dan pemeriksaan fisik"></textarea></label><div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Batal</button><button onclick="saveRekonsiliasi(${i},${j})">Simpan Rekonsiliasi</button></div>${(l.rekonsiliasiRiwayat||[]).length?`<b>Riwayat rekonsiliasi</b>${l.rekonsiliasiRiwayat.slice().reverse().map(x=>`<div class="mu" style="font-size:12px;margin-top:6px">${new Date(x.at).toLocaleString("id-ID")} · ${esc(x.status)} · ${esc(x.who||"Admin")}<br>${esc(x.catatan||"")}<br>Fisik ${x.fisik} · Sistem ${x.system}</div>`).join("")}`:''}</div>`;
+}
+function saveRekonsiliasi(i,j){
+ const so=S.sos[i],l=so&&so.lines[j],p=$("pal");if(!so||!so.done||!l||l.batal||p.hidden)return;
+ if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat melakukan rekonsiliasi.");
+ if(soIsLocked(so))return alert("Hasil SO sudah terkunci.");
+ const fisik=phys(l),system=l.sys??null,status=$("rk_status").value,catatan=$("rk_note").value.trim();
+ if(fisik==null||system==null||Number(fisik)===Number(system))return alert("Selisih sudah tidak ada. Perbarui hasil rekonsiliasi berdasarkan hasil SO terbaru.");
+ if(!catatan)return alert("Catatan atau dasar pemeriksaan wajib diisi.");
+ const at=new Date().toISOString(),entry={at,status,catatan,who:AU.email||"Admin",fisik,system,selisih:+(fisik-system).toFixed(3)};
+ (l.rekonsiliasiRiwayat||(l.rekonsiliasiRiwayat=[])).push(entry);
+ audit("rekonsiliasi selisih stok","sos",soKey(so,j),rekonsiliasiTerakhir(l)?{status:rekonsiliasiTerakhir(l).status}:{status:"Belum direkonsiliasi"},entry);
+ pal(0);save("rekonsiliasi_so");render();toast("Hasil rekonsiliasi disimpan tanpa mengubah stok atau Snapshot.");
+}
+
 /* Persetujuan bertahap hasil SO. Pengesahan final mengunci hasil; koreksi setelahnya wajib melalui alasan resmi. */
 function soApprovalStage(so){return so&&so.approval&&so.approval.stage||"Menunggu Pemeriksaan"}
 function soIsLocked(so){return soApprovalStage(so)==="Disahkan Final"||!!(so&&so.approval&&so.approval.locked)}
 function soApprovalHistory(so){return so&&so.approval&&Array.isArray(so.approval.history)?so.approval.history:[]}
 function soReportCheck(so){
- const blocking=[],warnings=[],lines=aktif(so);let diff=0,decided=0,follow=0;
+ const blocking=[],warnings=[],lines=aktif(so);let diff=0,decided=0,follow=0,reconciled=0,pendingRecon=0;
  lines.forEach((l,j)=>{
   const name=l.nama||l.kode||("Baris "+(j+1)),rounds=Array.isArray(l.rounds)?l.rounds:[];
   if(!Array.isArray(l.rounds))blocking.push(name+": riwayat putaran tidak valid");
@@ -946,16 +989,16 @@ function soReportCheck(so){
   if(v==null||!Number.isFinite(Number(v))||Number(v)<0)blocking.push(name+": jumlah fisik final tidak valid");
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(name+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(name+": saldo sistem tidak tersedia");
-  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys))diff++;
+  if(v!=null&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys)){diff++;const rs=rekonsiliasiStatus(l);if(rs==="Terverifikasi")reconciled++;else pendingRecon++;if(rs!=="Terverifikasi")warnings.push(name+": selisih stok "+rs.toLowerCase());}
   const d=keputusanAdminTerakhir(l);if(d){decided++;if(d.status==="Perlu Tindak Lanjut")follow++}else warnings.push(name+": belum memiliki keputusan akhir Admin");
  });
- return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:lines.length,selisih:diff,keputusan:decided,belumDiputuskan:lines.length-decided,perluTindakLanjut:follow}};
+ return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:lines.length,selisih:diff,keputusan:decided,belumDiputuskan:lines.length-decided,perluTindakLanjut:follow,rekonsiliasiTerverifikasi:reconciled,rekonsiliasiBelumSelesai:pendingRecon}};
 }
 function soReportCheckBox(i){
  const so=S.sos[i];if(!so||!so.done)return;
  const r=soReportCheck(so),p=$("pal");p.hidden=false;p.onclick=null;
  p.innerHTML=`<div class="pb"><b>Validasi Konsistensi Laporan</b><p class="mu">${esc(so.no)} · ${r.counts.barang} barang diperiksa</p>
- <div class="dash-mini"><div><b>${r.counts.selisih}</b><span>Barang berselisih</span></div><div><b>${r.counts.keputusan}</b><span>Sudah diputuskan</span></div><div><b>${r.counts.belumDiputuskan}</b><span>Belum diputuskan</span></div></div>
+ <div class="dash-mini"><div><b>${r.counts.selisih}</b><span>Barang berselisih</span></div><div><b>${r.counts.rekonsiliasiTerverifikasi}</b><span>Rekonsiliasi terverifikasi</span></div><div><b>${r.counts.rekonsiliasiBelumSelesai}</b><span>Rekonsiliasi belum selesai</span></div><div><b>${r.counts.keputusan}</b><span>Sudah diputuskan</span></div><div><b>${r.counts.belumDiputuskan}</b><span>Belum diputuskan</span></div></div>
  ${r.blocking.length?`<p class="er"><b>Masalah yang menghalangi pengesahan</b></p><ul>${r.blocking.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="ok">Tidak ditemukan masalah yang menghalangi pengesahan.</p>'}
  ${r.warnings.length?`<p class="wa"><b>Peringatan</b></p><ul>${r.warnings.slice(0,30).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:''}
  <div class="row" style="justify-content:flex-end"><button onclick="pal(0)">Tutup</button></div></div>`;
@@ -979,7 +1022,7 @@ function setSOApproval(i,next){
 function approvalPanel(i,so){
  const stage=soApprovalStage(so),locked=soIsLocked(so),history=soApprovalHistory(so),check=soReportCheck(so);
  const badge=locked?"ok":stage==="Diperiksa Admin"?"wa":"mu";
- return `<div class="card"><div class="row" style="justify-content:space-between"><div><b>Persetujuan dan Penguncian Hasil SO</b><div class="mu" style="font-size:12px">Tahap: <span class="tg ${badge}">${esc(stage)}</span> ${locked?"· Hasil terkunci":""}</div></div><button class="g" onclick="soReportCheckBox(${i})">Validasi Laporan</button></div>
+ return `<div class="card"><div class="row" style="justify-content:space-between"><div><b>Persetujuan dan Penguncian Hasil SO</b><div class="mu" style="font-size:12px">Tahap: <span class="tg ${badge}">${esc(stage)}</span> ${locked?"· Hasil terkunci":""}</div></div><div class="row"><button class="g" onclick="soReportCheckBox(${i})">Validasi Laporan</button><button class="g" onclick="soCompareInitialBox(${i})">Bandingkan Awal vs Final</button></div></div>
  <div class="dash-mini"><div><b>${check.counts.barang}</b><span>Barang diperiksa</span></div><div><b>${check.counts.selisih}</b><span>Selisih stok</span></div><div><b>${check.counts.keputusan}/${check.counts.barang}</b><span>Keputusan Admin</span></div></div>
  ${check.blocking.length?`<p class="er" style="font-size:12px">${check.blocking.length} masalah validasi harus diperbaiki sebelum pengesahan.</p>`:check.warnings.length?`<p class="wa" style="font-size:12px">${check.warnings.length} peringatan. Periksa sebelum pengesahan.</p>`:'<p class="ok" style="font-size:12px">Validasi laporan tidak menemukan masalah penghalang.</p>'}
  <div class="row">${!locked&&stage==="Menunggu Pemeriksaan"?`<button onclick="setSOApproval(${i},'Diperiksa Admin')">Tandai Sudah Diperiksa</button>`:''}${!locked&&stage==="Diperiksa Admin"?`<button onclick="ask('Sahkan hasil SO ini? Setelah disahkan, hasil akan terkunci dan perubahan hanya dapat dilakukan melalui Koreksi Resmi.',()=>setSOApproval(${i},'Disahkan Final'))">Sahkan Hasil Final</button>`:''}${locked?'<span class="tg ok">🔒 Terkunci setelah pengesahan final</span>':''}</div>
@@ -988,7 +1031,7 @@ function approvalPanel(i,so){
 }
 
 function arcDetail(i){const s=S.sos[i],f=af(),L=s.lines.map((l,j)=>[l,j]).filter(([l])=>arcLine(s,l)),n=Math.max(1,Math.ceil(L.length/SOP));ui.ap=Math.min(Math.max(0,ui.ap||0),n-1);const on=f.sup||f.qs.trim()||f.qi.trim()||f.st;
-return approvalPanel(i,s)+`<div class="card"><b>${s.no}</b> ${prog(s)}<span class="mu">Selesai ${new Date(ended(s)).toLocaleString("id-ID")}. Snapshot ${s.snap}, diambil ${new Date(s.snapAt).toLocaleString("id-ID")}, bukan saldo terkini. ${esc(s.sup)}.</span><div class="row" style="margin:12px 0 0"><button class="g" onclick="ui.arc=null;render()">Kembali</button>${on?`<button class="g" onclick="ui.af=null;ui.ap=0;render()">Semua barang</button>`:""}</div></div><div class="card"><div class="row"><button class="g" onclick="ui.ap--;render()">Sebelumnya</button><span class="mu">Halaman ${ui.ap+1}/${n} · ${L.length.toLocaleString("id-ID")} barang${on?" (tersaring)":""}</span><button class="g" onclick="ui.ap++;render()">Berikutnya</button></div>${table(["Kode","Nama","Supplier","Sistem","Fisik","Selisih","Status SO","Keputusan Admin","Putaran","Lokasi seharusnya","Ditemukan",""],L.slice(ui.ap*SOP,(ui.ap+1)*SOP).map(([l,j])=>{const st=l.batal?["Dibatalkan","mu"]:stat(l),v=phys(l),d=v==null||l.sys==null?null:+(v-l.sys).toFixed(3);return `<tr><td>${esc(l.kode)}</td><td>${esc(l.nama)}${l.luar?` <span class="tg wa" title="${esc(l.snapshotSource||"Barang di luar daftar awal")}">Barang tambahan SO</span><div class="mu" style="font-size:11px">${esc(l.snapshotSource||"Di luar daftar awal")}</div>`:""}${l.unregistered?' <span class="tg er">Belum terdaftar</span>':l.registeredFromTemp?' <span class="tg ok">Sudah masuk katalog</span>':""}${lastRev(l)?' <span class="tg wa">Dikoreksi</span>':""}${tanda(s,l)}${(l.serialNumbers||[]).length||l.accessoryCheck?`<div class="mu" style="font-size:11px;margin-top:4px">${(l.serialNumbers||[]).length?`No. seri/IMEI: ${esc(l.serialNumbers.join(", "))}`:""}${l.accessoryCheck?`${(l.serialNumbers||[]).length?" · ":""}Aksesori: ${esc(l.accessoryCheck.status)}${l.accessoryCheck.notes?` — ${esc(l.accessoryCheck.notes)}`:""}`:""}</div>`:""}</td><td>${esc(supOf(s,l)||"-")}</td><td>${l.sys??"Saldo Belum Tersedia"}</td><td>${l.auto?"0 (otomatis)":v??"-"}</td><td>${d==null?"-":(d>0?"+":"")+d}</td><td><span class="tg ${st[1]}">${st[0]}</span></td><td>${(()=>{const ka=keputusanAdminTerakhir(l);return ka?`<span class="tg ${ka.status==="Disetujui"?"ok":ka.status==="Perlu Tindak Lanjut"?"wa":"mu"}">${esc(ka.status)}</span><div class="mu" style="font-size:11px">${esc(ka.catatan||"")}</div>`:"<span class=\"tg mu\">Belum diputuskan</span>"})()} <button class="g" style="padding:2px 8px" onclick="keputusanAdminBox(${i},${j})">Keputusan</button></td><td>${l.rounds.map((r,k)=>`${r.n}:${r.nf?"tidak ada":r.v}${r.rev?r.void?" (dibatalkan)":" (koreksi)":""}${l.final===k?" ✓":""}`).join(", ")||"-"}</td><td>${esc(l.lokasi||"-")}</td><td>${esc(l.temuNama||"-")}</td><td><button class="g" style="padding:2px 10px" onclick="buktiBox(${i},${j})">Bukti${l.note||photos(soKey(s,j)).length?" ●":""}</button>${l.batal?"":` <button class="g" style="padding:2px 10px" onclick="revBox(${i},${j})">Koreksi / Verifikasi</button>`}${srcDiff(l)!==null?` <button class="g" style="padding:2px 10px" onclick="pairFrom(${i},${j})">Pasangkan</button>`:""}</td></tr>`}).join(""))}</div>`}
+return approvalPanel(i,s)+`<div class="card"><b>${s.no}</b> ${prog(s)}<span class="mu">Selesai ${new Date(ended(s)).toLocaleString("id-ID")}. Snapshot ${s.snap}, diambil ${new Date(s.snapAt).toLocaleString("id-ID")}, bukan saldo terkini. ${esc(s.sup)}.</span><div class="row" style="margin:12px 0 0"><button class="g" onclick="ui.arc=null;render()">Kembali</button>${on?`<button class="g" onclick="ui.af=null;ui.ap=0;render()">Semua barang</button>`:""}</div></div><div class="card"><div class="row"><button class="g" onclick="ui.ap--;render()">Sebelumnya</button><span class="mu">Halaman ${ui.ap+1}/${n} · ${L.length.toLocaleString("id-ID")} barang${on?" (tersaring)":""}</span><button class="g" onclick="ui.ap++;render()">Berikutnya</button></div>${table(["Kode","Nama","Supplier","Sistem","Fisik","Selisih","Status SO","Keputusan Admin","Putaran","Lokasi seharusnya","Ditemukan",""],L.slice(ui.ap*SOP,(ui.ap+1)*SOP).map(([l,j])=>{const st=l.batal?["Dibatalkan","mu"]:stat(l),v=phys(l),d=v==null||l.sys==null?null:+(v-l.sys).toFixed(3);return `<tr><td>${esc(l.kode)}</td><td>${esc(l.nama)}${l.luar?` <span class="tg wa" title="${esc(l.snapshotSource||"Barang di luar daftar awal")}">Barang tambahan SO</span><div class="mu" style="font-size:11px">${esc(l.snapshotSource||"Di luar daftar awal")}</div>`:""}${l.unregistered?' <span class="tg er">Belum terdaftar</span>':l.registeredFromTemp?' <span class="tg ok">Sudah masuk katalog</span>':""}${lastRev(l)?' <span class="tg wa">Dikoreksi</span>':""}${tanda(s,l)}${(l.serialNumbers||[]).length||l.accessoryCheck?`<div class="mu" style="font-size:11px;margin-top:4px">${(l.serialNumbers||[]).length?`No. seri/IMEI: ${esc(l.serialNumbers.join(", "))}`:""}${l.accessoryCheck?`${(l.serialNumbers||[]).length?" · ":""}Aksesori: ${esc(l.accessoryCheck.status)}${l.accessoryCheck.notes?` — ${esc(l.accessoryCheck.notes)}`:""}`:""}</div>`:""}</td><td>${esc(supOf(s,l)||"-")}</td><td>${l.sys??"Saldo Belum Tersedia"}</td><td>${l.auto?"0 (otomatis)":v??"-"}</td><td>${d==null?"-":(d>0?"+":"")+d}</td><td><span class="tg ${st[1]}">${st[0]}</span></td><td>${(()=>{const ka=keputusanAdminTerakhir(l);return ka?`<span class="tg ${ka.status==="Disetujui"?"ok":ka.status==="Perlu Tindak Lanjut"?"wa":"mu"}">${esc(ka.status)}</span><div class="mu" style="font-size:11px">${esc(ka.catatan||"")}</div>`:"<span class=\"tg mu\">Belum diputuskan</span>"})()} <button class="g" style="padding:2px 8px" onclick="keputusanAdminBox(${i},${j})">Keputusan</button><div class="mu" style="font-size:11px;margin:4px 0">${esc(rekonsiliasiStatus(l))}</div><button class="g" style="padding:2px 8px" onclick="rekonsiliasiBox(${i},${j})">Rekonsiliasi</button></td><td>${l.rounds.map((r,k)=>`${r.n}:${r.nf?"tidak ada":r.v}${r.rev?r.void?" (dibatalkan)":" (koreksi)":""}${l.final===k?" ✓":""}`).join(", ")||"-"}</td><td>${esc(l.lokasi||"-")}</td><td>${esc(l.temuNama||"-")}</td><td><button class="g" style="padding:2px 10px" onclick="buktiBox(${i},${j})">Bukti${l.note||photos(soKey(s,j)).length?" ●":""}</button>${l.batal?"":` <button class="g" style="padding:2px 10px" onclick="revBox(${i},${j})">Koreksi / Verifikasi</button>`}${srcDiff(l)!==null?` <button class="g" style="padding:2px 10px" onclick="pairFrom(${i},${j})">Pasangkan</button>`:""}</td></tr>`}).join(""))}</div>`}
 function arcPage(){const i=S.sos.findIndex(s=>s.id===ui.arc&&s.done);if(i>=0)return arcDetail(i);const f=af(),done=live("sos").filter(s=>s.done),sups=[...new Set(done.flatMap(s=>s.lines.map(l=>supOf(s,l))).filter(Boolean))].sort(),
 inp=(k,l,t)=>`<label>${l}<br><input id="af_${k}" type="${t}" value="${esc(f[k])}" oninput="arcSet('${k}',this.value)"></label>`,sel=(k,l,a,all)=>`<label>${l}<br><select id="af_${k}" onchange="arcSet('${k}',this.value)"><option value="">${all}</option>${a.map(x=>`<option${x===f[k]?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`;
 return `<div class="card"><b>Filter arsip</b><div class="row">${sel("sup","Pilih supplier",sups,"Semua Supplier")}${inp("qs","Cari nama supplier","search")}${inp("qi","Cari barang / SKU / barcode","search")}${inp("no","Nomor SO","search")}${inp("from","Dari tanggal","date")}${inp("to","Sampai tanggal","date")}${sel("st","Status barang",AST,"Semua status")}</div><p class="mu" style="font-size:12px;margin:4px 0 8px">Pencarian barang akan menyaring sesi yang memuat barang tersebut. Ringkasan jumlah barang dan selisih ikut menyesuaikan filter.</p><button class="g" onclick="ui.af=null;render()">Reset filter</button></div><div class="card" id="al">${arcRows()}</div>`}
