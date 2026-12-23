@@ -423,6 +423,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const logs = [], saves = [];
     invoke('soSetCurrentLocation', {
       S: { sos: [session], locs: [{ id: 'loc-a', kode: 'R2-S1-T1', nama: 'Rak 2', status: 'Aktif' }] },
+      soPositionRecord: (s,id) => { let r=s.positionChecks.find(x=>x.locationId===id);if(!r){r={locationId:id,status:"Belum diperiksa",history:[]};s.positionChecks.push(r)}return r; },
       audit: (...x) => logs.push(x), save: x => saves.push(x), render: () => {}, toast: () => {}, alert: () => {}
     })(0, 'loc-a');
     expect(session.currentLocationId).toBe('loc-a');
