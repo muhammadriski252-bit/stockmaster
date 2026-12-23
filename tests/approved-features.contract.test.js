@@ -360,6 +360,8 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(line.temuNama).toContain('R1-S1-T1');
     expect(line.temuNama).toContain('R1-S2-T1');
     expect(logs[2][3].totalSebelumnya).toBe(3);
+    expect(fn('buktiBox')).toContain('Simpan jumlah lokasi');
+    expect(fn('buktiBox')).toContain('Scan ulang akan menampilkan jumlah tersimpan');
   });
 
   it('scan ulang lokasi mengisi kembali jumlah yang sudah tersimpan, bukan menambahnya', () => {
@@ -423,6 +425,9 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(jenis).toContain('value="Kondisi"');
     expect(photo).toContain('type,at:new Date().toISOString(),quality');
     expect(photo).toContain('S.photos.push(m)');
+    expect(photo).toContain('photoLocationId');
+    expect(photo).toContain('locationName');
+    expect(fn('capFoto')).toContain('x.locationName');
     expect(photo).not.toContain('rounds.push');
   });
 
