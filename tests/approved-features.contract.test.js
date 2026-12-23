@@ -189,4 +189,17 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
 
+  it('Admin dapat mencocokkan barcode tak dikenal ke alias barang katalog tanpa mengubah Snapshot', () => {
+    const candidates = fn('unknownBarcodeCandidates');
+    const map = fn('mapUnknownBarcode');
+    expect(fn('reviewUnknownScan')).toContain('unknownBarcodeCandidates');
+    expect(candidates).toContain('thumb(x.id)');
+    expect(candidates).toContain('mapUnknownBarcode');
+    expect(map).toContain('AU.role!=="admin"');
+    expect(map).toContain('barcodeOwner(q.code,it.id)');
+    expect(map).toContain('it.barcodes.push(q.code)');
+    expect(map).toContain('Snapshot dan hasil fisik SO tidak berubah.');
+  });
+
+
 });
