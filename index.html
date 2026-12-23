@@ -900,9 +900,31 @@ function reviewUnknownScan(i,id){
  const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id);if(!s||!q||!AU||AU.role!=="admin")return;
  const p=$("pal");p.hidden=false;p.onclick=null;
  p.innerHTML='<div class="pb"><b>Tinjau barcode belum teridentifikasi</b><p class="mu">Kode: <b>'+esc(q.code)+'</b> · terbaca '+Number(q.attempts||1)+' kali.</p>'+
+ '<label>Cari barang katalog untuk menghubungkan barcode ini<input id="uq_search" style="width:100%" placeholder="Nama barang, SKU, merek atau barcode lain" oninput="unknownBarcodeCandidates('+i+',\''+esc(q.id)+'\')"></label>'+
+ '<div id="uq_candidates" class="card" style="margin:8px 0"><span class="mu">Cari kandidat lalu periksa nama, SKU, dan foto sebelum menghubungkan.</span></div>'+
  '<label>Status pemeriksaan<select id="uq_status" style="width:100%"><option value="Belum dapat dikenali">Belum dapat dikenali</option><option value="Identitas ditemukan">Identitas ditemukan — perlu pembaruan katalog</option><option value="Bukan barcode barang">Bukan barcode barang</option></select></label>'+
  '<label>Catatan Admin (wajib)<textarea id="uq_note" rows="3" style="width:100%" placeholder="Tuliskan hasil pemeriksaan dan tindak lanjut"></textarea></label>'+
  '<div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Batal</button><button onclick="saveUnknownScanReview('+i+',\''+esc(q.id)+'\')">Simpan hasil tinjauan</button></div></div>';
+}
+function unknownBarcodeCandidates(i,id){
+ const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id),box=$("uq_candidates");if(!s||!q||!box||!AU||AU.role!=="admin")return;
+ const term=String($("uq_search")?.value||"").trim().toLocaleLowerCase("id-ID");
+ if(term.length<2){box.innerHTML='<span class="mu">Ketik minimal 2 karakter untuk mencari kandidat.</span>';return}
+ const rows=live("items").filter(x=>!x.del&&[x.nama,x.sku,x.kode,x.merek,...itemBarcodes(x)].some(v=>String(v||"").toLocaleLowerCase("id-ID").includes(term))).slice(0,8);
+ box.innerHTML=rows.length?rows.map(x=>'<div class="row" style="justify-content:space-between;gap:8px;margin:7px 0"><span style="display:flex;align-items:center;gap:8px;min-width:0">'+(thumb(x.id)||'<span class="mu">Tanpa foto</span>')+'<span>'+esc(x.nama)+'<small class="mu" style="display:block">'+esc(x.sku||x.kode||"Tanpa SKU")+'</small></span></span><button class="g" onclick="mapUnknownBarcode('+i+',\''+esc(q.id)+'\',\''+esc(x.id)+'\')">Cocokkan</button></div>').join(""):'<span class="mu">Tidak ada kandidat. Periksa ejaan atau lanjutkan tinjauan manual.</span>';
+}
+function mapUnknownBarcode(i,id,itemId){
+ const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id),it=S.items.find(x=>x.id===itemId&&!x.del);
+ if(!s||!q||!it||!AU||AU.role!=="admin")return;
+ const owner=barcodeOwner(q.code,it.id);if(owner)return alert("Barcode ini sudah digunakan barang lain: "+owner.nama);
+ if(skey(it.sku)===skey(q.code)||skey(it.kode)===skey(q.code)||itemBarcodes(it).some(v=>skey(v)===skey(q.code)))return alert("Barcode sudah terhubung ke barang ini.");
+ const before=itemBarcodes(it);if(!Array.isArray(it.barcodes))it.barcodes=[];it.barcodes.push(q.code);
+ const at=new Date().toISOString(),admin=AU.email||AU.role;
+ q.mappedItemId=it.id;q.mappedItemName=it.nama;q.status="Identitas ditemukan";q.reviewedAt=at;q.reviewedBy=admin;
+ if(!Array.isArray(q.history))q.history=[];q.history.push({status:q.status,note:"Barcode ditautkan ke katalog oleh Admin.",at,admin,itemId:it.id});
+ audit("hubungkan barcode ke barang","items",it.id,{barcodeAlias:before},{barcodeAlias:itemBarcodes(it),kodeBelumDikenali:q.code,so:s.id});
+ save("hubungkan_barcode_barang");pal(0);render();
+ toast("Barcode berhasil ditambahkan sebagai alias barang "+it.nama+". Snapshot dan hasil fisik SO tidak berubah.");
 }
 function saveUnknownScanReview(i,id){
  const s=S.sos[i],q=s?.scanReviewQueue?.find(x=>x.id===id);if(!s||!q||!AU||AU.role!=="admin")return;
