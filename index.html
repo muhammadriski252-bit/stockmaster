@@ -543,6 +543,7 @@ function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==
 /* Pemeriksaan kelayakan sebelum hasil SO diarsipkan. Tidak mengubah hitungan atau master data. */
 function soEligibility(so){
  const L=aktif(so),blocking=[],warnings=[],serials=new Map();
+ (so.positionChecks||[]).forEach(p=>{if(p.status!=="Selesai diperiksa"){const loc=(S.locs||[]).find(x=>x.id===p.locationId);blocking.push("Posisi "+(loc?.kode||p.locationId)+": pemeriksaan posisi belum diselesaikan")}});
  let selisih=0,tidakDitemukan=0,nolOtomatis=0,seri=0,aksesoriTidakLengkap=0;
  L.forEach((l,j)=>{
   const label=l.nama||l.kode||("Baris "+(j+1)),rounds=Array.isArray(l.rounds)?l.rounds:[],incompleteLocations=(l.locationCounts||[]).filter(x=>x.complete===false);
@@ -933,14 +934,15 @@ function saveLocationCount(i,j){
  const loc=live("locs").find(x=>x.id===locId&&(x.status||"Aktif")==="Aktif");if(!loc)return alert("Lokasi tidak aktif atau tidak ditemukan.");
  if(!Array.isArray(l.locationCounts))l.locationCounts=[];
  if(!l.locationCounts.length&&phys(l)!=null&&!confirm("Jumlah total manual sebelumnya akan diganti dengan penjumlahan jumlah per lokasi. Lanjutkan?"))return;
- const at=new Date().toISOString(),totalBefore=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3)),existing=l.locationCounts.find(x=>x.locationId===locId),before=existing?Number(existing.quantity):null,quantity=Number(raw),complete=!$("bk_loc_partial")?.checked,changed=!existing||before!==quantity||existing.complete!==complete;
- if(existing&&!changed){s.currentLocationId=locId;s.currentLocationAt=at;render();buktiBox(i,j);toast("Jumlah di lokasi ini sudah sama. Tidak dibuat hitungan tambahan.");return}
+ const at=new Date().toISOString(),totalBefore=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3)),existing=l.locationCounts.find(x=>x.locationId===locId),before=existing?Number(existing.quantity):null,quantity=Number(raw),complete=!$("bk_loc_partial")?.checked,changed=!existing||before!==quantity||existing.complete!==complete,position=soPositionRecord(s,locId);
+ if(existing&&!changed){s.currentLocationId=locId;s.currentLocationAt=at;if(position.status==="Belum diperiksa"){position.status="Sedang diperiksa";position.startedAt=at;position.updatedAt=at;position.history.push({at,status:position.status});audit("mulai pemeriksaan posisi","sos",s.id,{lokasi:loc.kode,status:"Belum diperiksa"},{lokasi:loc.kode,status:position.status});save("mulai_posisi_so")}render();buktiBox(i,j);toast("Jumlah di lokasi ini sudah sama. Tidak dibuat hitungan tambahan.");return}
+ if(position.status==="Belum diperiksa"){position.status="Sedang diperiksa";position.startedAt=at;position.updatedAt=at;position.history.push({at,status:position.status});audit("mulai pemeriksaan posisi","sos",s.id,{lokasi:loc.kode,status:"Belum diperiksa"},{lokasi:loc.kode,status:position.status})}
  if(existing){existing.quantity=quantity;existing.locationCode=loc.kode;existing.locationName=loc.kode+" "+loc.nama;existing.complete=complete;existing.updatedAt=at}
  else l.locationCounts.push({locationId:locId,locationCode:loc.kode,locationName:loc.kode+" "+loc.nama,quantity,complete,countedAt:at});
  const total=Number(l.locationCounts.reduce((sum,x)=>sum+Number(x.quantity||0),0).toFixed(3));
  l.rounds.push({n:l.rounds.length+1,v:total,at,locationBreakdown:l.locationCounts.map(x=>({...x}))});
  l.final=l.rounds.length-1;l.auto=false;l.recount=false;l.temu=locId;s.currentLocationId=locId;s.currentLocationAt=at;
- const position=(s.positionChecks||[]).find(x=>x.locationId===locId);if(changed&&position&&position.status==="Selesai diperiksa"){const previous=position.status;position.status="Sedang diperiksa";position.completedAt=null;position.updatedAt=at;position.history.push({at,status:position.status,reason:"Jumlah lokasi berubah"});audit("buka ulang posisi setelah perubahan hitungan","sos",s.id,{lokasi:loc.kode,status:previous},{lokasi:loc.kode,status:position.status})}
+ if(changed&&position&&position.status==="Selesai diperiksa"){const previous=position.status;position.status="Sedang diperiksa";position.completedAt=null;position.updatedAt=at;position.history.push({at,status:position.status,reason:"Jumlah lokasi berubah"});audit("buka ulang posisi setelah perubahan hitungan","sos",s.id,{lokasi:loc.kode,status:previous},{lokasi:loc.kode,status:position.status})}
  l.temuNama=l.locationCounts.length>1?l.locationCounts.map(x=>x.locationName).join(", "):loc.kode+" "+loc.nama;
  audit("hitung fisik per lokasi","sos",soKey(s,j),{lokasi:loc.kode,jumlahSebelumnya:before,totalSebelumnya:totalBefore},{lokasi:loc.kode,jumlah:quantity,total,status:complete?"Selesai":"Belum selesai dihitung",putaran:l.rounds.length});
  save("hitung_lokasi_so");render();buktiBox(i,j);toast("Jumlah lokasi tersimpan. Total fisik gabungan: "+total+".");
