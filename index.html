@@ -630,6 +630,7 @@ function dashboardPro(){
  <div class="dash-layout"><section class="dash-panel"><div class="dash-panel-head"><div><b>Snapshot stok terbaru</b><small>Saldo pembanding terakhir yang diimpor</small></div></div>${snapshotPanel}</section>
  <section class="dash-panel"><div class="dash-panel-head"><div><b>Kesehatan data</b><small>Pemeriksaan hubungan dan konsistensi data lokal</small></div><span class="tg ${integrityCount?"wa":"ok"}">${integrityCount?"Perlu ditinjau":"Terpantau"}</span></div>${integrityPanel}</section></div>
  ${followUpPanel}
+ ${soAdminControlPanel()}
  <div class="dash-section"><div><h3>Akses cepat</h3><p>Langsung menuju pekerjaan utama.</p></div></div><div class="dash-shortcuts"><button class="dash-shortcut" onclick="go('Data Barang')"><span class="dash-shortcut-ic">${ico("box")}</span><span>Data Barang</span></button><button class="dash-shortcut" onclick="go('Snapshot Stok')"><span class="dash-shortcut-ic">${ico("camera")}</span><span>Snapshot Stok</span></button><button class="dash-shortcut" onclick="go('Stock Opname')"><span class="dash-shortcut-ic">${ico("clip")}</span><span>Mulai Stock Opname</span></button><button class="dash-shortcut" onclick="go('Penanganan Barang')"><span class="dash-shortcut-ic">${ico("swap")}</span><span>Penanganan Barang</span></button><button class="dash-shortcut" onclick="go('Laporan')"><span class="dash-shortcut-ic">${ico("file")}</span><span>Laporan</span></button><button class="dash-shortcut" onclick="go('Cadangan Data')"><span class="dash-shortcut-ic">${ico("db")}</span><span>Cadangan Data</span></button></div>
  <div class="dash-footnote">Snapshot tersimpan: ${snaps.length.toLocaleString("id-ID")} · Sinkronisasi: ${esc(syncText)}. Dashboard hanya menampilkan angka yang dapat dihitung dari data yang tersedia.</div>`;
 }
@@ -1329,6 +1330,16 @@ if(cur==="Analitik"||cur==="Data Barang")render();
 </script>
 <script>
 /* ---- Tahap 5: Laporan PDF, Excel, CSV (hanya baca) ---- */
+function soAdminControlPanel(){
+ if(!AU||AU.role!=="admin")return"";
+ const D=doneList().slice().sort((a,b)=>String(ended(b)||"").localeCompare(String(ended(a)||""))),stats={pending:0,reviewed:0,final:0,follow:0,undecided:0,recon:0,blocked:0};
+ const rows=D.map(so=>{const check=soReportCheck(so),stage=soApprovalStage(so);if(stage==="Menunggu Pemeriksaan")stats.pending++;else if(stage==="Diperiksa Admin")stats.reviewed++;if(soIsLocked(so))stats.final++;stats.follow+=check.counts.perluTindakLanjut;stats.undecided+=check.counts.belumDiputuskan;stats.recon+=check.counts.rekonsiliasiBelumSelesai;if(check.blocking.length)stats.blocked++;return{so,check,stage}});
+ const tiles=[["Menunggu pemeriksaan",stats.pending],["Menunggu pengesahan",stats.reviewed],["Disahkan final",stats.final],["Keputusan belum ada",stats.undecided],["Rekonsiliasi tertunda",stats.recon],["Laporan perlu diperbaiki",stats.blocked]];
+ const cards=tiles.map(x=>'<div class="tile"><span>'+x[0]+'</span><b>'+x[1].toLocaleString("id-ID")+'</b><small>Ringkasan arsip SO</small></div>').join("");
+ const body=rows.slice(0,8).map(x=>{const id=JSON.stringify(String(x.so.id));return '<tr><td><b>'+esc(x.so.no||"SO")+"</b><div class=\"mu\">"+esc(x.so.sup||"Supplier gabungan")+"</div></td><td>"+tglF(ended(x.so))+"</td><td><span class=\"tg "+(soIsLocked(x.so)?"ok":x.stage==="Diperiksa Admin"?"wa":"mu")+"\">"+esc(x.stage)+"</span></td><td>"+x.check.counts.selisih+"</td><td>"+x.check.counts.belumDiputuskan+"</td><td>"+x.check.counts.rekonsiliasiBelumSelesai+"</td><td>"+(x.check.blocking.length?'<span class="tg er">Perlu diperbaiki</span>':'<span class="tg ok">Lolos</span>')+"</td><td><button class=\"g\" onclick=\"soAdminOpen("+id+")\">Lihat</button></td></tr>"}).join("");
+ return '<section class="dash-panel" style="margin:14px 0"><div class="dash-panel-head"><div><b>Pusat Kontrol Admin · Stock Opname</b><small>Pemantauan persetujuan, keputusan, rekonsiliasi, dan masalah laporan</small></div><button class="g" onclick="go(\'Laporan\')">Buka laporan</button></div><div class="dash-stats">'+cards+'</div>'+(rows.length?table(["Sesi SO","Tanggal","Tahap","Selisih","Belum diputuskan","Rekonsiliasi tertunda","Validasi",""],body):'<div class="em">Belum ada arsip SO untuk dipantau.</div>')+'</section>';
+}
+function soAdminOpen(id){const i=S.sos.findIndex(x=>x.id===id&&x.done);if(i<0)return toast("Arsip SO tidak ditemukan.");go("Arsip Opname");ui.arc=id;ui.ap=0;render()}
 const LJ={so:"Hasil SO",final:"Laporan Final SO (Disahkan)",selisih:"Selisih",nf:"Tidak ditemukan (belum diverifikasi)",rusak:"Barang rusak",tangan:"Penanganan barang"};
 const LP={j:"so",sup:"",brand:"",from:"",to:"",busy:false};
 const lpBrand=l=>String(l?.merek||S.items.find(x=>x.id===l?.itemId)?.merek||"").trim();
