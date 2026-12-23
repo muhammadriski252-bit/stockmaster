@@ -51,6 +51,7 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(html).toContain('const storageKey=k=>k==="auth"?k:storageScope+":"+k;');
     expect(html).toContain('storageScope="u:"+user.id+":"+role;');
     expect(html).toContain('async function migrateLegacyForAdmin(uid)');
+    expect(html).toContain('!k.startsWith("u:")&&!k.startsWith("guest:")');
     expect(html).toContain('if(role==="admin")await migrateLegacyForAdmin(user.id);');
     expect(html).toContain('const soScheduleStorageKey=()=>SO_SCHEDULE_KEY+":"+storageScope;');
     expect(html).toContain('async function bootStorage()');
