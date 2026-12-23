@@ -92,4 +92,15 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Selesai');
     expect(body).toContain('supplier');
   });
+  it('scanner memeriksa kualitas foto tanpa memblokir pemeriksaan manual dan membedakan jenis bukti', () => {
+    const html = read('index.html');
+    expect(html).toContain('function assessPhotoQuality(img)');
+    expect(html).toContain('Perlu foto ulang');
+    expect(html).toContain('Tetap bisa lanjut manual');
+    expect(html).toContain('value="Identifikasi"');
+    expect(html).toContain('value="Dokumentasi"');
+    expect(html).toContain('value="Kondisi"');
+    expect(html).toContain('quality,...(putaran?{putaran}:{})');
+  });
+
 });
