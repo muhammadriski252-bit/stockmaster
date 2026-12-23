@@ -143,10 +143,12 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('stats.pending');
     expect(body).toContain('stats.reviewed');
     expect(body).toContain('stats.final');
+    expect(body).toContain('stats.follow');
     expect(body).toContain('stats.undecided');
     expect(body).toContain('stats.recon');
     expect(body).toContain('stats.blocked');
     expect(source).toContain('${soAdminControlPanel()}');
+    expect(body).toContain('Progres hitung');
   });
 
 });
