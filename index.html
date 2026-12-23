@@ -1095,9 +1095,32 @@ async function readCode(f){const u=URL.createObjectURL(f);try{const img=new Imag
   if(window.BarcodeDetector){try{const r=await new BarcodeDetector().detect(c);if(r.length)return r[0].rawValue}catch(e){}}
   await loadZX();try{return(await new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]])).decodeFromImageUrl(c.toDataURL("image/png"))).getText()}catch(e){}}
  return""}finally{URL.revokeObjectURL(u)}}
+/* OCR bersifat opsional: gunakan TextDetector bila tersedia; tidak mengirim foto ke layanan luar. */
+async function readCartonText(file){
+ if(typeof window.TextDetector!=="function")return"";
+ const url=URL.createObjectURL(file);
+ try{const img=new Image();img.src=url;await img.decode();const detector=new window.TextDetector(),rows=await detector.detect(img);return(rows||[]).map(x=>String(x.rawValue||"").trim()).filter(Boolean).join(" ").slice(0,240)}
+ catch(e){return""}finally{URL.revokeObjectURL(url)}
+}
 async function scanFile(k,inp){const f=inp.files[0];inp.value="";if(!f||scanBusy)return;scanBusy=true;toast("Memeriksa kualitas foto dan membaca barcode…");
- try{const quality=await inspectPhotoFile(f);if(quality.status!=="Layak")toast("Kualitas foto: "+quality.status+" ("+quality.issues.join(", ")+"). Tetap bisa lanjut manual.");const code=(await readCode(f)).trim();if(!code)return alert("Barcode belum terbaca. "+(quality.issues.length?"Kualitas foto: "+quality.issues.join(", ")+". ":"")+"Foto tetap dapat dipakai untuk pemeriksaan manual; ketik kode atau cari barang.");useCode(k,code)}
- catch(e){alert(e.message==="lib"?"Pembaca barcode belum bisa dimuat (butuh internet). Ketik angkanya.":"Foto tidak bisa dibaca.")}finally{scanBusy=false}}
+ try{
+  const quality=await inspectPhotoFile(f);
+  if(quality.status!=="Layak")toast("Kualitas foto: "+quality.status+" ("+quality.issues.join(", ")+"). Tetap bisa lanjut manual.");
+  const code=(await readCode(f)).trim();
+  if(code){useCode(k,code);return}
+  if(k==="so"){
+   const detected=await readCartonText(f);
+   const typed=prompt(detected?"Tulisan yang terbaca dari kardus (periksa dan koreksi sebelum mencari):":"Barcode belum terbaca dan OCR otomatis tidak tersedia di perangkat ini. Masukkan tulisan/model pada kardus untuk mencari barang:",detected);
+   if(typed&&typed.trim().length>=2){
+    const session=S.sos[ui.so];if(session&&!session.done){ui.lsid=session.id;ui.lq=typed.trim();render();toast("Teks kardus dimasukkan ke pencarian katalog. Cocokkan hasilnya sebelum memilih barang.");return}
+   }
+   alert("Identitas belum dipastikan. Foto tidak otomatis menambah jumlah; lanjutkan dengan pencarian manual atau antrean Admin.");
+   return;
+  }
+  alert("Barcode belum terbaca. "+(quality.issues.length?"Kualitas foto: "+quality.issues.join(", ")+". ":"")+"Foto tetap dapat dipakai untuk pemeriksaan manual; ketik kode atau cari barang.");
+ }
+ catch(e){alert(e.message==="lib"?"Pembaca barcode belum bisa dimuat (butuh internet). Ketik angkanya.":"Foto tidak bisa dibaca.")}
+ finally{scanBusy=false}}
 function useCode(k,code){if(k==="loc"||k==="lokpage"){const q=skey(code),x=live("locs").find(l=>skey(l.kode)===q&&(l.status||"Aktif")==="Aktif");
  if(!x)return alert("Kode "+code+" bukan kode lokasi yang terdaftar. Tambah dulu di Lokasi dan Rak.");
  if(k==="lokpage"){ui.q=x.kode;render();return toast("Lokasi: "+x.kode+" "+x.nama)}
