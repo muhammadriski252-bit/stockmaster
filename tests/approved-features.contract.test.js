@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const html = readFileSync('index.html', 'utf8');
-const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x => x[1]);
-const source = scripts.join('\\n');
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
+const source = scripts.join('\n');
 const fn = name => {
-  const re = new RegExp('function ' + name + '\\\\s*\\\\(');
+  const re = new RegExp('function ' + name + '\\s*\\(');
   const m = re.exec(source);
   if (!m) return '';
   const start = source.indexOf('{', m.index);
@@ -15,11 +15,11 @@ const fn = name => {
     const c = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (c === '\\\\') escaped = true;
+      else if (c === '\\') escaped = true;
       else if (c === quote) quote = '';
       continue;
     }
-    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === "'" || c === '"' || c === '\`') { quote = c; continue; }
     if (c === '{') depth++;
     if (c === '}' && --depth === 0) return source.slice(m.index, i + 1);
   }
@@ -31,7 +31,6 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(scripts.length).toBeGreaterThan(0);
     scripts.forEach((script, i) => expect(() => new Script(script, { filename: 'index.html:inline-' + i })).not.toThrow());
   });
-
   it('alur SO mempertahankan filter supplier dan kategori serta pencarian barang', () => {
     const body = fn('soPage');
     expect(body).toContain('ui.ssup');
@@ -40,7 +39,6 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('category===ui.skat');
     expect(body).toContain('hay.some');
   });
-
   it('Snapshot mempertahankan stok nol/negatif dan mencegah SKU/barcode ambigu', () => {
     const body = fn('snHTML') + fn('snTambah');
     expect(body).toContain('stok<0');
@@ -49,7 +47,6 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Barcode ini digunakan lebih dari satu barang');
     expect(body).toContain('pnum(v,false)');
   });
-
   it('hasil SO tidak dapat diarsipkan sebelum recount dan hasil final dipilih', () => {
     const body = fn('doneSO');
     expect(body).toContain('l.recount');
@@ -57,22 +54,19 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Perlu Recount');
     expect(body).toContain('hasil final belum dipilih');
   });
-
   it('nol otomatis diberi label tersendiri dan tidak menimpa item yang perlu recount', () => {
     const body = fn('autoZero');
     expect(body).toContain('!l.recount');
     expect(body).toContain('phys(l)==null');
     expect(body).toContain('l.auto=true');
   });
-
-  it('scanner barcode memiliki dua jalur pembacaan dan tidak menambahkan qty otomatis', () => {
+  it('scanner barcode memiliki dua jalur pembacaan', () => {
     const body = fn('readCode') + fn('scanFile') + fn('useCode');
     expect(body).toContain('BarcodeDetector');
     expect(body).toContain('ZXing');
     expect(body).toContain('Barcode tidak terbaca');
     expect(body).toContain('useCode(k,code)');
   });
-
   it('arsip mendukung koreksi resmi dengan alasan dan jejak perubahan', () => {
     const body = fn('saveRev');
     expect(body).toContain('if(!why)');
@@ -80,20 +74,17 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('audit("koreksi arsip"');
     expect(body).toContain('syncSODiffNotes');
   });
-
   it('analitik membandingkan dua sesi tanpa mengubah hasil arsip', () => {
     const body = fn('anBandingkan');
     expect(body).toContain('AN.cmpA');
     expect(body).toContain('AN.cmpB');
     expect(body).toContain('Hanya membaca arsip');
   });
-
-  it('pemeriksaan integritas tersedia sebelum proses cadangan/pemulihan', () => {
+  it('pemeriksaan integritas tersedia', () => {
     expect(fn('cekInteg')).toContain('valid(S)');
     expect(fn('cekInteg')).toContain('integ(S)');
     expect(source).toContain('cekInteg()');
   });
-
   it('jadwal SO menampilkan status dan progres per supplier', () => {
     const body = fn('soScheduleProgress');
     expect(body).toContain('Belum dimulai');
