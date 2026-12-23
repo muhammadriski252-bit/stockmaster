@@ -186,7 +186,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('hasil pencarian teks kardus menampilkan foto referensi katalog untuk konfirmasi manusia', () => {
     const body = fn('outRows');
     expect(body).toContain('referenceThumb(x.id)');
-    expect(body).toContain('Foto?');
+    expect(body).toContain('Belum ada foto referensi');
     expect(body).toContain('Pilih');
   });
 
@@ -195,7 +195,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const candidates = fn('unknownBarcodeCandidates');
     const map = fn('mapUnknownBarcode');
     expect(fn('reviewUnknownScan')).toContain('unknownBarcodeCandidates');
-    expect(candidates).toContain('thumb(x.id)');
+    expect(candidates).toContain('referenceThumb(x.id)');
     expect(candidates).toContain('mapUnknownBarcode');
     expect(map).toContain('AU.role!=="admin"');
     expect(map).toContain('barcodeOwner(q.code,it.id)');
