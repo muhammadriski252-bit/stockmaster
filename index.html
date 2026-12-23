@@ -525,7 +525,17 @@ S.sos.push({id:uid(),no:"SO-"+String(S.sos.length+1).padStart(3,"0"),snap:sn.nom
 const phys=l=>l.auto?0:eff(l)?.v??null;
 const eff=l=>l.auto?null:l.final!=null?l.rounds[l.final]:l.rounds.reduce((m,r)=>r.void||m&&String(r.at)<String(m.at)?m:r,undefined);
 const locName=id=>{const x=(S.locs||[]).find(r=>r.id===id);return x?x.kode+" "+x.nama:""},shouldLoc=(s,l)=>s.done?l.lokasi||"":locName((S.items.find(x=>x.id===l.itemId)||{}).lokasiId);
-function notFound(i,j){const s=S.sos[i],l=s.lines[j];if(s.done)return;l.rounds.push({n:l.rounds.length+1,v:0,nf:true,at:new Date().toISOString()});l.recount=false;l.auto=false;save("tidak_ditemukan");render();if(l.final!=null&&!l.rounds[l.final].nf)toast("Tersimpan sebagai putaran baru. Hasil final masih putaran "+(l.final+1)+".")}
+function notFound(i,j){
+ const s=S.sos[i],l=s?.lines?.[j];if(!s||s.done||!l)return;
+ const note=prompt("Catatan wajib untuk barang yang tidak ditemukan:",l.notFoundNote||"");
+ if(note===null)return;const clean=String(note).trim();if(!clean)return alert("Catatan wajib diisi agar status Tidak ditemukan dapat disimpan.");
+ const at=new Date().toISOString(),oldNote=l.notFoundNote||"";
+ l.rounds.push({n:l.rounds.length+1,v:0,nf:true,at,note:clean});l.recount=false;l.auto=false;l.notFoundNote=clean;
+ const marker="Tidak ditemukan: "+clean,base=String(l.note||"").split("\\n").filter(x=>x!==("Tidak ditemukan: "+oldNote)).join("\\n");
+ l.note=[base,marker].filter(Boolean).join("\\n");
+ audit("barang tidak ditemukan","sos",soKey(s,j),{catatan:oldNote},{fisik:0,catatan:clean,putaran:l.rounds.length,waktu:at});
+ save("tidak_ditemukan");render();if(l.final!=null&&!l.rounds[l.final].nf)toast("Tersimpan sebagai putaran baru. Hasil final masih putaran "+(l.final+1)+".");
+}
 function stat(l){if(l.recount)return["Perlu Recount","wa"];if(eff(l)?.nf)return["Tidak ditemukan","er"];const p=phys(l);if(p==null)return["Belum dihitung","mu"];if(l.sys==null)return["Saldo Belum Tersedia","mu"];const d=p-l.sys;return d===0?["Sesuai","ok"]:d<0?["Kurang "+d,"er"]:["Lebih +"+d,"wa"]}
 function cnt(i,j){const e=$("c"+j),t=e.value;if(t==="")return;const v=Number(t),l=S.sos[i]?.lines[j];if(!l||S.sos[i].done)return;if(!Number.isFinite(v)||v<0)return alert("Jumlah fisik harus angka 0 atau lebih.");const at=new Date().toISOString();l.rounds.push({n:l.rounds.length+1,v,at});l.recount=false;l.auto=false;audit("hitung fisik","sos",soKey(S.sos[i],j),{},{jumlah:v,putaran:l.rounds.length,waktu:at});save("hitung");render()}
 function fin(i,j,r){const s=S.sos[i],l=s?.lines[j],x=l?.rounds?.[r];if(!s||s.done||!l||!x||x.void)return alert("Putaran ini tidak tersedia atau sudah dibatalkan.");const old=l.final;l.final=r;l.auto=false;audit("pilih hasil final","sos",soKey(s,j),{putaran:old==null?"Belum dipilih":old+1},{putaran:r+1,nilai:x.nf?"Tidak ditemukan":x.v});save("pilih_final");render()}
