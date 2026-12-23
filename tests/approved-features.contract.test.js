@@ -372,6 +372,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(eligibility.blocking.some(x => x.includes('Belum selesai dihitung'))).toBe(true);
     expect(fn('buktiBox')).toContain('Simpan jumlah lokasi');
     expect(fn('buktiBox')).toContain('Scan ulang akan menampilkan jumlah tersimpan');
+    expect(fn('buktiBox')).toContain('locCountHistory');
   });
 
   it('scan ulang lokasi mengisi kembali jumlah yang sudah tersimpan, bukan menambahnya', () => {
