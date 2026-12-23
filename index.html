@@ -4139,7 +4139,7 @@ function soScheduleAdd(){
 function soScheduleEdit(id){
  const L=soScheduleRead(),x=L.find(a=>a.id===id);if(!x)return;
  const v=prompt("Ubah tanggal target (YYYY-MM-DD):",x.targetDate);if(v===null)return;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v)){toast("Format tanggal harus YYYY-MM-DD.");return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){toast("Format tanggal harus YYYY-MM-DD.");return}
  x.targetDate=v;soScheduleWrite(L);anBody();
 }
 function soScheduleDelete(id){
