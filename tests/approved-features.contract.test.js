@@ -311,7 +311,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const values = { tmp_name: { value: 'Kipas model baru' }, tmp_brand: { value: 'Merek X' }, tmp_supplier: { value: 'Supplier B' } };
     const logs = [], saved = [];
     const bindings = {
-      S: { sos: [session] }, $: id => values[id] || null,
+      S: { sos: [session] }, ui: {}, $: id => values[id] || null,
       live: () => [], soKey: () => 'so-4:0',
       audit: (...x) => logs.push(x), save: x => saved.push(x),
       render: () => {}, toast: () => {}
