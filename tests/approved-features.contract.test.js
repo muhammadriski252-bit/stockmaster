@@ -324,6 +324,53 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   });
 
 
+
+  it('jumlah barang yang sama dicatat per lokasi, dijumlahkan, dan scan ulang tidak menggandakan', () => {
+    const locations = [
+      { id: 'loc-a', kode: 'R1-S1-T1', nama: 'Rak 1 Sekat 1 Tingkat 1', status: 'Aktif' },
+      { id: 'loc-b', kode: 'R1-S2-T1', nama: 'Rak 1 Sekat 2 Tingkat 1', status: 'Aktif' }
+    ];
+    const line = { rounds: [], locationCounts: [], final: null, auto: false, recount: false };
+    const session = { id: 'so-7', done: false, lines: [line] };
+    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '3' } };
+    const logs = [];
+    const bindings = {
+      S: { sos: [session] }, $: id => fields[id] || null,
+      live: key => key === 'locs' ? locations : [],
+      phys: l => l.final == null ? null : l.rounds[l.final]?.v ?? null,
+      confirm: () => true, soKey: () => 'so-7:0',
+      audit: (...x) => logs.push(x), save: () => {}, render: () => {},
+      buktiBox: () => {}, toast: () => {}, alert: () => {}
+    };
+    const saveCount = invoke('saveLocationCount', bindings);
+    saveCount(0, 0);
+    expect(line.locationCounts).toHaveLength(1);
+    expect(line.rounds[0].v).toBe(3);
+    expect(line.final).toBe(0);
+    fields.bk_loc_qty.value = '3';
+    saveCount(0, 0);
+    expect(line.locationCounts).toHaveLength(1);
+    expect(line.rounds[1].v).toBe(3);
+    fields.bk_loc.value = 'loc-b';
+    fields.bk_loc_qty.value = '2';
+    saveCount(0, 0);
+    expect(line.locationCounts).toHaveLength(2);
+    expect(line.rounds[2].v).toBe(5);
+    expect(line.final).toBe(2);
+    expect(line.temuNama).toContain('R1-S1-T1');
+    expect(line.temuNama).toContain('R1-S2-T1');
+    expect(logs[2][3].totalSebelumnya).toBe(3);
+  });
+
+  it('scan ulang lokasi mengisi kembali jumlah yang sudah tersimpan, bukan menambahnya', () => {
+    const line = { locationCounts: [{ locationId: 'loc-a', quantity: 4 }] };
+    const session = { lines: [line] };
+    const fields = { bk_loc: { value: 'loc-a' }, bk_loc_qty: { value: '' }, bk_loc_saved: { textContent: '' } };
+    invoke('loadLocationCount', { S: { sos: [session] }, $: id => fields[id] || null })(0, 0);
+    expect(fields.bk_loc_qty.value).toBe('4');
+    expect(fields.bk_loc_saved.textContent).toContain('mengganti angka lokasi ini');
+  });
+
   it('barcode berulang yang belum dikenal hanya membuat satu antrean dan menambah jumlah percobaan', () => {
     const session = { id: 'so-5', done: false, scanReviewQueue: [] };
     const logs = [], saves = [];
