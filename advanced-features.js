@@ -481,6 +481,39 @@
     };
   }
 
+  if(typeof useCode==="function"){
+    const baseUseCode=useCode;
+    useCode=function(mode,rawCode){
+      const code=String(rawCode||"").trim();if(!code)return baseUseCode.apply(this,arguments);
+      const d=data(),at=new Date().toISOString(),q=typeof skey==="function"?skey(code):code.toLowerCase();
+      let outcome="Dipindai",itemId=null,locationId=null,session=null;
+      const locationMode=["loc","lokpage","soLoc"].includes(mode);
+      if(locationMode){
+        const loc=(d.locs||[]).find(x=>(typeof skey==="function"?skey(x.kode):String(x.kode||"").toLowerCase())===q);
+        outcome=loc?"Lokasi ditemukan":"Lokasi tidak dikenali";locationId=loc?.id||null;
+        if(!locationId&&mode!=="lokpage"){session=d.sos?.[ui.so];locationId=session?.currentLocationId||null;}
+      }else if(mode==="so"){
+        session=d.sos?.[ui.so];
+        const same=x=>x&&[...(typeof itemBarcodes==="function"?itemBarcodes(x):[]),x.sku,x.kode].some(v=>(typeof skey==="function"?skey(v):String(v||"").toLowerCase())===q);
+        const line=(session?.lines||[]).find(l=>!l.batal&&(same(l)||(d.items||[]).some(it=>it.id===l.itemId&&same(it))));
+        const item=line?(d.items||[]).find(it=>it.id===line.itemId):(d.items||[]).find(same);
+        itemId=item?.id||line?.itemId||null;locationId=session?.currentLocationId||null;
+        outcome=line?"Barang ada dalam daftar SO":item?"Barang katalog di luar daftar SO":"Belum teridentifikasi";
+      }else if(mode==="data"||mode==="edit"){
+        const item=(d.items||[]).find(x=>[...(typeof itemBarcodes==="function"?itemBarcodes(x):[]),x.sku,x.kode].some(v=>(typeof skey==="function"?skey(v):String(v||"").toLowerCase())===q));
+        itemId=item?.id||null;outcome=item?"Barang katalog ditemukan":"Barang belum ditemukan";
+      }
+      let result;
+      try{result=baseUseCode.apply(this,arguments);return result;}
+      finally{
+        d.scans=Array.isArray(d.scans)?d.scans:[];
+        d.scans.push({id:typeof uid==="function"?uid():"scan-"+Date.now(),at,mode:String(mode||""),code,sessionId:session?.id||null,sessionNo:session?.no||null,itemId,locationId,outcome});
+        if(d.scans.length>50000)d.scans.splice(0,d.scans.length-50000);
+        if(typeof save==="function")save("scanner_scan");
+      }
+    };
+  }
+
   nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
