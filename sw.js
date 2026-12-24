@@ -1,5 +1,5 @@
 /* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v10"; // refresh simplified Lokasi & Rak UI
+const V = "stockmaster-v11"; // refresh simplified Lokasi & Rak UI
 const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
