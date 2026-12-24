@@ -2,7 +2,7 @@
 (() => {
   if (typeof nav !== "function" || typeof go !== "function" || typeof render !== "function") return;
   const baseNav = nav, baseGo = go, baseRender = render;
-  let open = false, activeTab = "ringkasan", globalSearchRows = [];
+  let open = false, activeTab = "ringkasan", globalSearchRows = [], photoRowsCache = [];
   const $x = id => document.getElementById(id);
   const safe = v => typeof esc === "function" ? esc(String(v ?? "")) : String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const admin = () => typeof AU !== "undefined" && AU && AU.role === "admin";
@@ -230,9 +230,12 @@
   function photoCenterPanel(d){
     const photos=(d.photos||[]).filter(x=>!x.del);
     const types=[...new Set(photos.map(x=>x.type||"Tanpa kategori"))];
-    return card("Pusat dokumentasi foto barang","Pusat penelusuran metadata bukti foto menurut jenis dan barang. Foto tidak dihapus atau dipindahkan.",'<p>Total metadata foto aktif: <b>'+photos.length+'</b></p><label>Jenis foto<select id="sm96-photo-type" onchange="sm96FilterPhotos()"><option value="">Semua jenis</option>'+types.map(x=>'<option>'+safe(x)+'</option>').join("")+'</select></label><div id="sm96-photo-list" style="max-height:420px;overflow:auto;margin-top:10px">'+photoRows(photos)+'</div>');
+    return card("Pusat dokumentasi foto barang","Telusuri metadata, cari foto berdasarkan barang atau waktu, lalu buka pratinjau file yang tersedia pada perangkat. Foto tidak dihapus atau dipindahkan.",'<p>Total metadata foto aktif: <b>'+photos.length+'</b></p><div class="grid2"><label>Cari foto<input id="sm96-photo-q" placeholder="Nama barang, referensi, atau waktu" oninput="sm96FilterPhotos()" style="width:100%"></label><label>Jenis foto<select id="sm96-photo-type" onchange="sm96FilterPhotos()"><option value="">Semua jenis</option>'+types.map(x=>'<option>'+safe(x)+'</option>').join("")+'</select></label></div><div id="sm96-photo-list" style="max-height:420px;overflow:auto;margin-top:10px">'+photoRows(photos)+'</div><div id="sm96-photo-preview" style="margin-top:12px"></div>');
   }
-  function photoRows(rows){return rows.length?'<table><thead><tr><th>Barang / Referensi</th><th>Jenis</th><th>Waktu</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+safe(p.item||p.id)+'</td><td>'+safe(p.type||"-")+'</td><td>'+safe(p.at||"-")+'</td></tr>').join("")+'</tbody></table>':"<p class='mu'>Tidak ada metadata foto.</p>";}
+  function photoRows(rows){
+    photoRowsCache=rows.slice();
+    return rows.length?'<table><thead><tr><th>Barang / Referensi</th><th>Jenis</th><th>Waktu</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>'+safe(p.item||p.id)+'</td><td>'+safe(p.type||"-")+'</td><td>'+safe(p.at||"-")+'</td><td><button class="g" onclick="sm96PreviewPhotoByIndex('+i+')">Lihat foto</button></td></tr>').join("")+'</tbody></table>':"<p class='mu'>Tidak ada metadata foto.</p>";
+  }
   function reminderPanel(d){
     const open=(d.sos||[]).map((s,i)=>({s,i})).filter(x=>x.s&&!x.s.done&&!x.s.del);
     const queue=open.flatMap(x=>(x.s.scanReviewQueue||[]).map((q,qi)=>({...q,session:x.s,index:x.i,queueIndex:qi})).filter(q=>!["Selesai","Identitas ditemukan","Bukan barcode barang"].includes(q.status)));
@@ -278,9 +281,15 @@
     else if(type==="Catatan")go("Penanganan Barang");
   };
   window.sm96FilterPhotos=function(){
-    const q=$x("sm96-photo-type")?.value||"",rows=(data().photos||[]).filter(x=>!x.del&&(!q||(x.type||"Tanpa kategori")===q)),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
+    const type=$x("sm96-photo-type")?.value||"",q=String($x("sm96-photo-q")?.value||"").toLocaleLowerCase("id-ID"),rows=(data().photos||[]).filter(x=>!x.del&&(!type||(x.type||"Tanpa kategori")===type)&&(!q||[x.item,x.id,x.type,x.at].some(v=>String(v||"").toLocaleLowerCase("id-ID").includes(q)))),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
   };
-
+  window.sm96PreviewPhotoByIndex=async function(index){
+    const p=photoRowsCache[Number(index)],box=$x("sm96-photo-preview");if(!p||!box)return;
+    box.textContent="Memuat foto…";let src=null;try{src=await getK("th:"+p.id)||await getK("ph:"+p.id)}catch(e){}
+    box.innerHTML="";const title=document.createElement("b");title.textContent=(p.item||p.id)+" · "+(p.type||"Foto");const close=document.createElement("button");close.className="g";close.textContent="Tutup pratinjau";close.onclick=()=>{box.innerHTML=""};box.append(title,close);
+    if(!src){const msg=document.createElement("p");msg.className="mu";msg.textContent="File foto belum tersedia secara lokal pada perangkat ini. Metadata tetap tersimpan; coba buka setelah foto tersinkron dan termuat.";box.append(msg);return;}
+    const img=document.createElement("img");img.src=src;img.alt="Pratinjau "+(p.item||p.id);img.loading="lazy";img.style.cssText="display:block;max-width:100%;max-height:420px;object-fit:contain;margin-top:8px;border-radius:10px";box.append(img);
+  };
 
   function healthPanel(d){
     const pending=(data().queue||[]).filter(q=>q.status!=="Tersinkronisasi").length,offline=!navigator.onLine;
