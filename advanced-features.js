@@ -130,18 +130,32 @@
   };
   
   function qualityPanel(d){
-    const items=d.items||[],bad=[],seen=new Map();
+    const items=(d.items||[]).filter(x=>x&&!x.del),bad=[],skuSeen=new Map(),codeSeen=new Map();
+    const suppliers=new Set((d.suppliers||[]).filter(x=>x&&!x.del).map(x=>x.id));
+    const categories=new Set((d.cats||[]).filter(x=>x&&!x.del).map(x=>x.id));
     for(const it of items){
-      if(!String(it.nama||"").trim())bad.push("Nama kosong · "+(it.sku||it.id));
-      if(!String(it.sku||it.kode||"").trim())bad.push("SKU/kode kosong · "+(it.nama||it.id));
-      if(!it.supplierId&&!it.supplier)bad.push("Supplier belum terhubung · "+(it.nama||it.id));
-      if(!it.kategoriId&&!it.kategori)bad.push("Kategori belum terhubung · "+(it.nama||it.id));
-      const codes=typeof itemBarcodes==="function"?itemBarcodes(it):[it.barcode,it.kode].filter(Boolean);
-      if(!codes.length)bad.push("Barcode belum tersedia · "+(it.nama||it.id));
-      for(const code of codes){const k=String(code||"").trim();if(!k)continue;const owner=seen.get(k);if(owner&&owner!==it.id)bad.push("Barcode ganda "+k+" · "+(it.nama||it.id));else seen.set(k,it.id);}
+      const name=String(it.nama||"").trim(),sku=String(it.sku||it.kode||"").trim();
+      if(!name)bad.push("Nama kosong · "+(sku||it.id));
+      if(!sku)bad.push("SKU/kode kosong · "+(name||it.id));
+      else{
+        const key=sku.toLocaleLowerCase("id-ID"),owner=skuSeen.get(key);
+        if(owner&&owner!==it.id)bad.push("SKU/kode ganda "+sku+" · "+(name||it.id));
+        else skuSeen.set(key,it.id);
+      }
+      if(!it.supplierId&&!it.supplier)bad.push("Supplier belum terhubung · "+(name||it.id));
+      else if(it.supplierId&&suppliers.size&&!suppliers.has(it.supplierId))bad.push("Referensi supplier tidak ditemukan · "+(name||it.id));
+      if(!it.kategoriId&&!it.kategori)bad.push("Kategori belum terhubung · "+(name||it.id));
+      else if(it.kategoriId&&categories.size&&!categories.has(it.kategoriId))bad.push("Referensi kategori tidak ditemukan · "+(name||it.id));
+      const codes=[...new Set((typeof itemBarcodes==="function"?itemBarcodes(it):[it.barcode,it.kode,...(it.barcodes||[]),...(it.aliases||[]) ]).map(x=>String(x||"").trim()).filter(Boolean))];
+      if(!codes.length)bad.push("Barcode/alias belum tersedia · "+(name||it.id));
+      for(const code of codes){
+        const key=code.toLocaleLowerCase("id-ID"),owner=codeSeen.get(key);
+        if(owner&&owner!==it.id)bad.push("Barcode/alias ganda "+code+" · "+(name||it.id));
+        else codeSeen.set(key,it.id);
+      }
     }
     const conv=items.filter(x=>Array.isArray(x.unitConversions)&&x.unitConversions.length).length;
-    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan ini hanya membaca data katalog. Perbaikan identitas barang tetap dilakukan melalui menu Data Barang.",`<div class="dash-stats"><div class="tile"><span>Total barang</span><b>${items.length}</b></div><div class="tile"><span>Temuan kualitas</span><b>${bad.length}</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>${conv}</b></div></div><div style="max-height:360px;overflow:auto"><ul>${bad.slice(0,100).map(x=>`<li>${safe(x)}</li>`).join("")||"<li>Tidak ada masalah pada pemeriksaan dasar.</li>"}</ul></div><p class="mu">Pemeriksaan mencakup nama, SKU/kode, supplier, kategori, barcode kosong, dan barcode yang dipakai lebih dari satu barang.</p>`);
+    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan baca-saja atas nama, SKU unik, referensi supplier/kategori, barcode dan alias. Perbaikan identitas tetap dilakukan melalui menu Data Barang.",'<div class="dash-stats"><div class="tile"><span>Total barang aktif</span><b>'+items.length+'</b></div><div class="tile"><span>Temuan kualitas</span><b>'+bad.length+'</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>'+conv+'</b></div></div><div style="max-height:360px;overflow:auto"><ul>'+bad.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join("")||"<li>Tidak ada masalah pada pemeriksaan dasar.</li>"+'</ul></div><p class="mu">Pemeriksaan tidak mengubah katalog, barcode, supplier, kategori, atau Snapshot.</p>');
   }
   function highValuePanel(d){
     const items=(d.items||[]).filter(x=>!x.del);
