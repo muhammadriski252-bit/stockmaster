@@ -51,7 +51,7 @@
   }
   function backupPanel(d){
     if(!admin())return card("Akses Admin diperlukan","Backup pilihan hanya dapat dibuat oleh Admin.");
-    const groups=[["items","Data barang"],["suppliers","Supplier"],["cats","Kategori"],["locs","Lokasi gudang"],["snaps","Snapshot"],["sos","Sesi dan arsip SO"],["photos","Metadata foto"],["notes","Penanganan barang"],["pairs","Pasangan plus-minus"],["audit","Log aktivitas"],["hist","Riwayat harga"]];
+    const groups=[["items","Data barang"],["suppliers","Supplier"],["cats","Kategori"],["locs","Lokasi gudang"],["snaps","Snapshot"],["sos","Sesi dan arsip SO"],["photos","Metadata foto"],["scans","Data pemindaian Scanner"],["notes","Penanganan barang"],["pairs","Pasangan plus-minus"],["audit","Log aktivitas"],["hist","Riwayat harga"],["imports","Riwayat impor/ekspor"],["queue","Antrean sinkronisasi"],["purged","Riwayat penghapusan"]];
     return card("Backup berdasarkan pilihan Admin","Pilih bagian yang akan dimasukkan. Hasilnya merupakan arsip selektif, bukan file restore penuh.",`<div class="grid2">${groups.map(([k,l])=>`<label class="row"><input type="checkbox" class="sm96-backup" value="${k}" checked style="width:auto"> ${l} (${(d[k]||[]).length})</label>`).join("")}</div><div class="row"><button onclick="sm96ExportSelected()">Buat backup pilihan</button></div><p class="mu" id="sm96-backup-status" role="status"></p>`);
   }
   function mediaPanel(d){
