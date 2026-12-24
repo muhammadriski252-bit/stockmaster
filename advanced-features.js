@@ -245,6 +245,38 @@
     };
   }
 
+
+  async function sm96AutoCleanupSyncedPhotos(){
+    try{
+      if(!navigator.storage?.estimate||!db||typeof SY==="undefined"||!SY?.up)return;
+      const est=await navigator.storage.estimate(),quota=Number(est.quota||0),usage=Number(est.usage||0);
+      if(!quota||usage/quota<0.9)return;
+      const cutoff=Date.now()-30*86400000,d=data();let removed=0,kept=0;
+      for(const photo of (d.photos||[])){
+        if(!photo||photo.del||photo.localCleanedAt)continue;
+        const stamp=Date.parse(photo.at||photo.createdAt||photo.updatedAt||"");
+        if(!stamp||stamp>cutoff)continue;
+        const keys=["ph:"+photo.id,"th:"+photo.id];
+        if(!keys.every(k=>!!SY.up[k])){kept++;continue;}
+        try{
+          const tx=db.transaction("kv","readwrite"),store=tx.objectStore("kv");
+          keys.forEach(k=>store.delete(storageKey(k)));
+          await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=tx.onabort=reject;});
+          photo.localCleanedAt=new Date().toISOString();removed++;
+        }catch(e){kept++;}
+      }
+      if(removed){
+        if(typeof audit==="function")audit("pembersihan otomatis foto tersinkron","photos",null,null,{removed,kept,usage,quota});
+        if(typeof save==="function")save();
+        if(typeof logB==="function")logB("Pembersihan foto lokal","Selesai",removed+" foto lama yang sudah tersinkron dibersihkan; "+kept+" dipertahankan.");
+      }
+    }catch(e){/* cleanup is best-effort and must never interrupt SO or sync */}
+  }
+  if(typeof photoSync==="function"){
+    const originalPhotoSync=photoSync;
+    photoSync=async function(){const failures=await originalPhotoSync();await sm96AutoCleanupSyncedPhotos();return failures;};
+  }
+
   if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
   document.head.insertAdjacentHTML("beforeend","<style>body.sm96-compact .card{padding:10px}body.sm96-compact table td,body.sm96-compact table th{padding:5px}body.sm96-compact .row{gap:5px}</style>");
 
