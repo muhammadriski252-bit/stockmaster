@@ -243,7 +243,8 @@
       return originalExport();
     };
   }
-\n  if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
-  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
+
+  if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
+  document.head.insertAdjacentHTML("beforeend","<style>body.sm96-compact .card{padding:10px}body.sm96-compact table td,body.sm96-compact table th{padding:5px}body.sm96-compact .row{gap:5px}</style>");\n  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
