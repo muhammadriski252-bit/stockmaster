@@ -157,4 +157,9 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('else go("Scanner")');
   });
 
+  it('hasil pencarian Scanner membuka arsip setelah memilih sesi agar pilihan arsip tidak tertimpa navigasi', () => {
+    expect(advanced).toContain('if(s.done){go("Arsip Opname");if(typeof ui!=="undefined")ui.arc=s.id;render();}');
+    expect(advanced).toContain('else{if(typeof ui!=="undefined")ui.so=i;go("Stock Opname");}');
+  });
+
 });
