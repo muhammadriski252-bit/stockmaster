@@ -690,4 +690,14 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(fn('thumb')).toContain('L[0]');
   });
 
+
+  it('barcode utama, banyak barcode, dan alias barang dipakai bersama oleh pencarian serta validasi duplikasi', () => {
+    const body = fn('itemBarcodes');
+    expect(body).toContain('i?.barcode');
+    expect(body).toContain('i?.barcodes');
+    expect(body).toContain('i?.aliases');
+    expect(body).toContain('i?.alias');
+    expect(fn('barcodeOwner')).toContain('itemBarcodes(i)');
+  });
+
 });
