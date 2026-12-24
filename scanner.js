@@ -135,7 +135,7 @@ function scannerSyncSoLine(so, entry){
       source:"Scanner",locationId:entry.locationId,
       nf:total===0&&matching.some(x=>x.e.status==="Tidak ditemukan"),
       note:matching.map(x=>x.e.note).filter(Boolean).join(" | ")});
-    line.auto=false;
+    if(!pendamping())line.auto=false;
   }
   if(matching.some(x=>x.e.status==="Tidak ditemukan"))line.notFoundNote=matching.map(x=>x.e.note).filter(Boolean).join(" | ");
 }
@@ -159,7 +159,7 @@ function scannerSaveEntry(){
   if(qty===0&&!note)return alert("Catatan wajib diisi untuk barang yang tidak ditemukan.");
   const key=scannerItemKey(item,code,name),r=scannerRecord(so,loc,true),at=new Date().toISOString();
   let e=r.entries.find(x=>x.itemKey===key&&!x.deletedAt);
-  if(!e){e={id:uid(),itemKey:key,itemId:item?.id||null,createdAt:at,photoIds:[]};r.entries.push(e)}
+  if(!e){e={id:scannerUI.entryId||uid(),itemKey:key,itemId:item?.id||null,createdAt:at,photoIds:[]};r.entries.push(e)}
   Object.assign(e,{itemId:item?.id||null,code,sku:item?.sku||item?.kode||code,name:item?.nama||name,
     supplierName:(S.suppliers||[]).find(x=>x.id===item?.supplierId)?.nama||"",
     brand:item?.merek||"",quantity:qty,serviceQty:service,outsideWarehouse:outside,
@@ -182,9 +182,10 @@ function scannerNotFound(){
   const q=document.getElementById("sc_q")?.value||scannerUI.q;
   if(!q.trim())return alert("Cari atau pilih barang yang tidak ditemukan terlebih dahulu.");
   scannerUI.q=q;
-  const found=scannerCandidates()[0];
-  if(found)scannerPickItem(found.id);
-  else {scannerUI.itemId="";scannerUI.name=q;scannerUI.code="";}
+  const found=scannerCandidates();
+  if(!scannerUI.itemId && found.length===1)scannerPickItem(found[0].id);
+  else if(!scannerUI.itemId && found.length>1)return alert("Ada beberapa kandidat. Pilih barang yang benar terlebih dahulu.");
+  else if(!scannerUI.itemId){scannerUI.name=q;scannerUI.code="";}
   render();
   const qty=document.getElementById("sc_qty");if(qty)qty.value="0";
   const note=document.getElementById("sc_note");if(note&&!note.value)note.value="Tidak ditemukan pada posisi ini.";
@@ -203,10 +204,16 @@ function scannerFinishLocation(){
   if(!so||!loc||!r||!r.entries.length)return alert("Belum ada barang yang dicatat pada posisi ini.");
   if(r.entries.some(e=>e.partial||e.status==="Belum Teridentifikasi"))return alert("Posisi belum dapat diselesaikan. Masih ada barang yang belum tuntas atau belum teridentifikasi.");
   if(!confirm("Pastikan semua barang dalam cakupan SO pada "+loc.kode+" sudah diperiksa, termasuk barang yang tidak ditemukan (fisik 0). Selesaikan posisi?"))return;
-  const ix=S.sos.findIndex(x=>x.id===so.id);
-  if(ix>=0 && typeof soFinishLocation==="function")soFinishLocation(ix,loc.id);
-  r.status="Selesai diperiksa";r.completedAt=new Date().toISOString();r.updatedAt=r.completedAt;
-  r.history=r.history||[];r.history.push({at:r.completedAt,action:"Posisi selesai"});
+  const at=new Date().toISOString();
+  if(typeof soPositionRecord==="function"){
+    const p=soPositionRecord(so,loc.id),before=p.status;
+    p.status="Selesai diperiksa";p.completedAt=at;p.updatedAt=at;p.history=p.history||[];
+    p.history.push({at,status:"Selesai diperiksa"});
+    so.currentLocationId=loc.id;so.currentLocationAt=at;
+    audit("selesaikan pemeriksaan posisi","sos",so.id,{lokasi:loc.kode,status:before},{lokasi:loc.kode,status:p.status});
+  }
+  r.status="Selesai diperiksa";r.completedAt=at;r.updatedAt=at;
+  r.history=r.history||[];r.history.push({at,action:"Posisi selesai"});
   save("scanner_selesai_lokasi");render();
 }
 function scannerExport(){
