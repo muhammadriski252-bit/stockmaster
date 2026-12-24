@@ -542,7 +542,8 @@ function fin(i,j,r){const s=S.sos[i],l=s?.lines[j],x=l?.rounds?.[r];if(!s||s.don
 function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==null);if(!u.length)return alert("Tidak ada barang yang boleh diberi nol otomatis. Barang bertanda Perlu Recount harus dihitung ulang terlebih dahulu.");ask(`${u.length} barang yang belum dihitung akan diberi fisik 0 (nol otomatis). Hasil ini ditandai otomatis, bukan hitung manual. Barang bertanda Perlu Recount tidak akan diubah. Lanjutkan?`,()=>{u.forEach(l=>{l.auto=true;l.final=null});audit("nol otomatis","sos",s.id,{},{jumlahBarang:u.length});save("nol_otomatis");render()})}
 /* Pemeriksaan kelayakan sebelum hasil SO diarsipkan. Tidak mengubah hitungan atau master data. */
 function soEligibility(so){
- const L=aktif(so),blocking=[],warnings=[],serials=new Map();
+ const L=aktif(so),blocking=[],warnings=[],serials=new Map(),globalSerials=new Map();
+ (S.sos||[]).filter(x=>x&&x.id!==so.id&&!x.del).forEach(other=>(other.lines||[]).forEach(line=>(line.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(key){const owners=globalSerials.get(key)||[];owners.push(other.no||other.id);globalSerials.set(key,owners)}})));
  (so.positionChecks||[]).forEach(p=>{if(p.status!=="Selesai diperiksa"){const loc=(S.locs||[]).find(x=>x.id===p.locationId);blocking.push("Posisi "+(loc?.kode||p.locationId)+": pemeriksaan posisi belum diselesaikan")}});
  let selisih=0,tidakDitemukan=0,nolOtomatis=0,seri=0,aksesoriTidakLengkap=0;
  L.forEach((l,j)=>{
@@ -555,8 +556,9 @@ function soEligibility(so){
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(label+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(label+": saldo sistem tidak tersedia");
   const v=phys(l);if(v!=null&&Number.isFinite(Number(v))&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys))selisih++;
-  (l.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(!key)return;seri++;if(serials.has(key))warnings.push("Nomor seri/IMEI "+key+" tercatat lebih dari sekali ("+serials.get(key)+" dan "+label+")");else serials.set(key,label)});
+  (l.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(!key)return;seri++;if(serials.has(key))warnings.push("Nomor seri/IMEI "+key+" tercatat lebih dari sekali dalam sesi ini ("+serials.get(key)+" dan "+label+")");else serials.set(key,label);if(globalSerials.has(key))warnings.push("Nomor seri/IMEI "+key+" juga tercatat pada sesi lain: "+globalSerials.get(key).join(", "))});
   if(l.accessoryCheck&&l.accessoryCheck.status==="Tidak lengkap")aksesoriTidakLengkap++;
+  const catalogItem=S.items.find(x=>x.id===l.itemId);if(catalogItem?.highValue){if(!["Lengkap","Perlu tindak lanjut"].includes(l.highValueInspection?.status))blocking.push(label+": checklist barang bernilai tinggi belum diselesaikan");else if(l.highValueInspection.status==="Perlu tindak lanjut")warnings.push(label+": pemeriksaan barang bernilai tinggi memerlukan tindak lanjut Admin");}
   if(l.unregistered||l.luar)warnings.push(label+": barang tambahan/belum terdaftar, pastikan tindak lanjut Admin");
  });
  return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:L.length,selisih,tidakDitemukan,nolOtomatis,nomorSeri:seri,aksesoriTidakLengkap}};
