@@ -756,4 +756,9 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(advanced).toContain('Bukan barcode barang');
   });
 
+  it('perbandingan SO mengelompokkan lokasi berdasarkan ID stabil, bukan nama tampilan', () => {
+    expect(advanced).toContain('locationKey=loc.locationId||loc.locationCode||loc.locationName');
+    expect(advanced).toContain('JSON.stringify([item,supplier,locationKey])');
+  });
+
 });
