@@ -247,6 +247,33 @@
 
   if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
   document.head.insertAdjacentHTML("beforeend","<style>body.sm96-compact .card{padding:10px}body.sm96-compact table td,body.sm96-compact table th{padding:5px}body.sm96-compact .row{gap:5px}</style>");
+
+  if(typeof buktiBox==="function"&&typeof saveLocationCount==="function"){
+    const baseBuktiBox=buktiBox,baseSaveLocationCount=saveLocationCount;
+    buktiBox=function(i,j){
+      baseBuktiBox(i,j);
+      const line=data().sos?.[i]?.lines?.[j],item=(data().items||[]).find(x=>x.id===line?.itemId),qty=$x("bk_loc_qty");
+      if(!line||!qty||!item)return;
+      const conversions=Array.isArray(item.unitConversions)?item.unitConversions:[];
+      if(!conversions.length&&!item.highValue)return;
+      const base=String(item.baseUnit||"unit");
+      const options='<option value="'+safe(base)+'">'+safe(base)+' (satuan dasar)</option>'+conversions.map(x=>'<option value="'+safe(x.unit)+'">'+safe(x.unit)+' (× '+safe(x.factor)+')</option>').join("");
+      const label=qty.closest("label");
+      if(label&&!$x("sm96-location-unit"))label.insertAdjacentHTML("afterend",'<label style="display:block;margin-top:7px">Satuan hitung<select id="sm96-location-unit" style="width:100%">'+options+'</select></label><small class="mu">Jumlah akan dikonversi otomatis ke satuan dasar sebelum disimpan.</small>');
+      if(item.highValue){const panel=$x("bk_loc_qty")?.closest(".card");if(panel&&!panel.querySelector(".sm96-highvalue-badge"))panel.insertAdjacentHTML("afterbegin",'<span class="tg wa sm96-highvalue-badge">Pemeriksaan barang bernilai tinggi</span>');}
+    };
+    saveLocationCount=function(i,j){
+      const item=(data().items||[]).find(x=>x.id===data().sos?.[i]?.lines?.[j]?.itemId),unit=$x("sm96-location-unit")?.value,qty=$x("bk_loc_qty");
+      if(item&&unit&&qty&&unit!==String(item.baseUnit||"unit")){
+        const conv=(item.unitConversions||[]).find(x=>String(x.unit||"")===unit),factor=Number(conv?.factor);
+        if(!Number.isFinite(factor)||factor<=0)return alert("Faktor konversi satuan tidak valid.");
+        const raw=Number(qty.value);if(!Number.isFinite(raw)||raw<0)return alert("Jumlah harus angka nol atau lebih.");
+        qty.value=String(raw*factor);
+      }
+      return baseSaveLocationCount(i,j);
+    };
+  }
+
   nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
