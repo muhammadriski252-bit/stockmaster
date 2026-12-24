@@ -23,6 +23,7 @@
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
     if(activeTab==="nilai"&&typeof sm96RenderHighValue==="function")sm96RenderHighValue();
+    if(activeTab==="seri"&&typeof sm96RenderSerialAudit==="function")sm96RenderSerialAudit();
   }
   function tabBody(tabs,d,sessions,thresholds){
     if(activeTab==="backup")return backupPanel(d);
@@ -419,8 +420,29 @@
       const options='<option value="'+safe(base)+'">'+safe(base)+' (satuan dasar)</option>'+conversions.map(x=>'<option value="'+safe(x.unit)+'">'+safe(x.unit)+' (× '+safe(x.factor)+')</option>').join("");
       const label=qty.closest("label");
       if(label&&!$x("sm96-location-unit"))label.insertAdjacentHTML("afterend",'<label style="display:block;margin-top:7px">Satuan hitung<select id="sm96-location-unit" style="width:100%">'+options+'</select></label><small class="mu">Jumlah akan dikonversi otomatis ke satuan dasar sebelum disimpan.</small>');
-      if(item.highValue){const panel=$x("bk_loc_qty")?.closest(".card");if(panel&&!panel.querySelector(".sm96-highvalue-badge"))panel.insertAdjacentHTML("afterbegin",'<span class="tg wa sm96-highvalue-badge">Pemeriksaan barang bernilai tinggi</span>');}
+      if(item.highValue){
+        const panel=$x("bk_loc_qty")?.closest(".card");if(panel&&!panel.querySelector(".sm96-highvalue-badge"))panel.insertAdjacentHTML("afterbegin",'<span class="tg wa sm96-highvalue-badge">Pemeriksaan barang bernilai tinggi</span>');
+        const body=$x("bk_note")?.closest(".pb"),details=body?.querySelector("details");
+        if(details){details.open=true;details.insertAdjacentHTML("afterend",'<section class="card sm96-highvalue-check" style="margin:8px 0;padding:10px;border:1px solid var(--edge)"><b>Checklist barang bernilai tinggi</b><p class="mu" style="margin:4px 0">Pilih hasil pemeriksaan khusus sebelum menyimpan bukti barang ini.</p><label>Hasil pemeriksaan<select id="sm96-hv-status" style="width:100%"><option value="">Pilih hasil pemeriksaan</option><option value="Lengkap">Lengkap</option><option value="Perlu tindak lanjut">Perlu tindak lanjut</option></select></label><label style="display:block;margin-top:6px">Catatan pemeriksaan khusus<textarea id="sm96-hv-note" rows="2" style="width:100%" placeholder="Catat kondisi, kelengkapan, atau alasan tindak lanjut">'+safe(line.highValueInspection?.note||"")+'</textarea></label><small class="mu">Nomor seri dan aksesori tetap dicatat pada bagian pemeriksaan di bawah.</small></section>');
+          const select=$x("sm96-hv-status");if(select)select.value=line.highValueInspection?.status||"";
+        }
+      }
     };
+    if(typeof saveBukti==="function"){
+      const baseSaveBukti=saveBukti;
+      saveBukti=function(i,j){
+        const line=data().sos?.[i]?.lines?.[j],item=(data().items||[]).find(x=>x.id===line?.itemId);
+        if(item?.highValue){
+          const state=String($x("sm96-hv-status")?.value||""),note=String($x("sm96-hv-note")?.value||"").trim();
+          if(!state)return alert("Pilih hasil checklist barang bernilai tinggi sebelum menyimpan.");
+          const before=line.highValueInspection?JSON.parse(JSON.stringify(line.highValueInspection)):null;
+          line.highValueInspection={status:state,note,checkedAt:new Date().toISOString()};
+          if(typeof audit==="function")audit("pemeriksaan barang bernilai tinggi","sos",soKey(data().sos[i],j),before,line.highValueInspection);
+          if(typeof save==="function")save("pemeriksaan_nilai_tinggi");
+        }
+        return baseSaveBukti(i,j);
+      };
+    }
     saveLocationCount=function(i,j){
       const item=(data().items||[]).find(x=>x.id===data().sos?.[i]?.lines?.[j]?.itemId),unit=$x("sm96-location-unit")?.value,qty=$x("bk_loc_qty");
       if(item&&unit&&qty&&unit!==String(item.baseUnit||"unit")){
