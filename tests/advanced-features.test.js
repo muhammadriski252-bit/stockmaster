@@ -48,4 +48,27 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(worker).toContain('if(u.hostname.endsWith("supabase.co"))return');
     expect(worker).toContain('stockmaster-v4');
   });
+
+  it('pusat kontrol operasional menampilkan peringatan berdasarkan ambang dan antrean sinkron', () => {
+    expect(advanced).toContain('function summaryPanel(');
+    expect(advanced).toContain('pendingSync');
+    expect(advanced).toContain('photoReview');
+    expect(advanced).toContain('Antrean barcode menunggu Admin');
+    expect(advanced).toContain("sm96Tab('kesehatan')");
+  });
+
+  it('arsip lama dapat ditandai dan tanda dapat dibatalkan tanpa menghapus arsip', () => {
+    expect(advanced).toContain('function archivePanel(');
+    expect(advanced).toContain('sm96MarkOldArchives');
+    expect(advanced).toContain('sm96UnmarkOldArchive');
+    expect(advanced).toContain('delete m.oldArchive[id]');
+  });
+
+  it('konversi satuan dipakai saat menyimpan hitungan fisik lokasi', () => {
+    expect(advanced).toContain('function buktiBox');
+    expect(advanced).toContain('function saveLocationCount');
+    expect(advanced).toContain('qty.value=String(raw*factor)');
+    expect(advanced).toContain('sm96SaveUnitConversion');
+  });
+
 });
