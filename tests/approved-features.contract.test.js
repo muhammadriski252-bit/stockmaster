@@ -761,4 +761,11 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(advanced).toContain('JSON.stringify([item,supplier,locationKey])');
   });
 
+  it('laporan SO dan Scanner menyertakan status serta catatan checklist barang bernilai tinggi', () => {
+    const body = fn('lpData');
+    expect(body).toContain('highValueInspection?.status');
+    expect(body).toContain('Pemeriksaan nilai tinggi');
+    expect(body).toContain('highValueInspection?.note');
+  });
+
 });
