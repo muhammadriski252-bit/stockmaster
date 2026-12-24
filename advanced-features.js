@@ -2,7 +2,7 @@
 (() => {
   if (typeof nav !== "function" || typeof go !== "function" || typeof render !== "function") return;
   const baseNav = nav, baseGo = go, baseRender = render;
-  let open = false, activeTab = "ringkasan";
+  let open = false, activeTab = "ringkasan", globalSearchRows = [];
   const $x = id => document.getElementById(id);
   const safe = v => typeof esc === "function" ? esc(String(v ?? "")) : String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const admin = () => typeof AU !== "undefined" && AU && AU.role === "admin";
@@ -234,11 +234,20 @@
     (d.sos||[]).forEach(x=>{if([x.no,x.supplier,x.id].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Sesi SO",name:x.no||x.id,id:x.id,detail:x.done?"Selesai":"Berjalan"});});
     (d.snaps||[]).forEach(x=>{if([x.nomor,x.file,x.at].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Snapshot",name:x.nomor||x.file||x.id,id:x.id,detail:x.at||""});});
     (d.notes||[]).forEach(x=>{if([x.nama,x.kode,x.sku,x.catatan,x.status,x.jenis].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Catatan",name:x.nama||x.kode||x.id,id:x.id,detail:x.status||x.jenis||""});});
-    el.innerHTML=rows.slice(0,100).map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span><b>'+safe(x.name)+'</b><small class="mu" style="display:block">'+safe(x.type)+' · '+safe(x.detail)+'</small></span><button class="g" onclick="sm96OpenSearchResult(\''+safe(x.type)+'\',\''+safe(x.id)+'\')">Buka</button></div>').join("")||"<p class='mu'>Tidak ditemukan.</p>";
+    globalSearchRows=rows.slice(0,100);
+    el.innerHTML=globalSearchRows.map((x,i)=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span><b>'+safe(x.name)+'</b><small class="mu" style="display:block">'+safe(x.type)+' · '+safe(x.detail)+'</small></span><button class="g" onclick="sm96OpenSearchResultByIndex('+i+')">Buka</button></div>').join("")||"<p class='mu'>Tidak ditemukan.</p>";
   };
-  window.sm96OpenSearchResult=function(type,id){
+  window.sm96OpenSearchResultByIndex=function(index){
+    const row=globalSearchRows[Number(index)];if(!row)return;
+    const {type,id}=row;
     if(type==="Barang"){if(typeof riwayat==="function")return riwayat(id);go("Data Barang");}
-    else if(type==="Sesi SO")go("Arsip Opname");
+    else if(type==="Sesi SO"){
+      const i=(data().sos||[]).findIndex(x=>x&&x.id===id);
+      if(i<0)return alert("Sesi tidak ditemukan.");
+      const s=data().sos[i];
+      if(s.done){go("Arsip Opname");if(typeof ui!=="undefined")ui.arc=id;render();}
+      else{if(typeof ui!=="undefined")ui.so=i;go("Stock Opname");}
+    }
     else if(type==="Lokasi")go("Lokasi dan Rak");
     else if(type==="Supplier")go("Supplier");
     else if(type==="Kategori")go("Kategori");
