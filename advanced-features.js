@@ -171,6 +171,8 @@
     (d.cats||[]).forEach(x=>{if(String(x.nama||"").toLowerCase().includes(q))rows.push({type:"Kategori",name:x.nama,id:x.id,detail:""});});
     (d.locs||[]).forEach(x=>{if([x.nama,x.kode].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Lokasi",name:x.nama||x.kode,id:x.id,detail:x.kode||""});});
     (d.sos||[]).forEach(x=>{if([x.no,x.supplier,x.id].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Sesi SO",name:x.no||x.id,id:x.id,detail:x.done?"Selesai":"Berjalan"});});
+    (d.snaps||[]).forEach(x=>{if([x.nomor,x.file,x.at].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Snapshot",name:x.nomor||x.file||x.id,id:x.id,detail:x.at||""});});
+    (d.notes||[]).forEach(x=>{if([x.nama,x.kode,x.sku,x.catatan,x.status,x.jenis].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Catatan",name:x.nama||x.kode||x.id,id:x.id,detail:x.status||x.jenis||""});});
     el.innerHTML=rows.slice(0,100).map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span><b>'+safe(x.name)+'</b><small class="mu" style="display:block">'+safe(x.type)+' · '+safe(x.detail)+'</small></span><button class="g" onclick="sm96OpenSearchResult(\''+safe(x.type)+'\',\''+safe(x.id)+'\')">Buka</button></div>').join("")||"<p class='mu'>Tidak ditemukan.</p>";
   };
   window.sm96OpenSearchResult=function(type,id){
@@ -179,6 +181,8 @@
     else if(type==="Lokasi")go("Lokasi dan Rak");
     else if(type==="Supplier")go("Supplier");
     else if(type==="Kategori")go("Kategori");
+    else if(type==="Snapshot")go("Snapshot Stok");
+    else if(type==="Catatan")go("Penanganan Barang");
   };
   window.sm96FilterPhotos=function(){
     const q=$x("sm96-photo-type")?.value||"",rows=(data().photos||[]).filter(x=>!x.del&&(!q||(x.type||"Tanpa kategori")===q)),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
@@ -186,7 +190,7 @@
 
 
   function healthPanel(d){
-    const pending=typeof SY!=="undefined"&&SY&&SY.rev?Object.keys(SY.rev).length:0,offline=!navigator.onLine;
+    const pending=(data().queue||[]).filter(q=>q.status!=="Tersinkronisasi").length,offline=!navigator.onLine;
     const photoMissing=(d.photos||[]).filter(p=>!p.del).length;
     const issues=typeof valid==="function"?valid(d):[];
     const deeper=issues.length?issues:(typeof integ==="function"?integ(d):[]);
