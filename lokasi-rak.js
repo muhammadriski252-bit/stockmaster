@@ -27,9 +27,14 @@
  }
  function tableRows(a){
   if(!a.length)return '<div class="em">Belum ada catatan posisi. Riwayat muncul setelah barang dicatat melalui Scanner Gudang.</div>';
-  return table(["Tanggal SO","Sesi","Supplier","Barang","Lokasi","Qty","Status"],a.map(x=>'<tr><td>'+D(x.date)+'</td><td>'+E(x.no)+'</td><td>'+E(x.supplier)+'</td><td><b>'+E(x.name)+'</b><div class="mu">'+E(x.sku)+'</div></td><td><b>'+E(x.code)+'</b><div class="mu">'+E(x.loc)+'</div></td><td>'+x.qty+'</td><td>'+E(x.status)+'</td></tr>').join(""));
+  const last=new Map();a.forEach(x=>{const k=(x.itemId||x.sku||x.name)+"|"+x.locId;if(!last.has(k)||last.get(k).date<x.date)last.set(k,x)});
+  return table(["Tanggal SO","Sesi","Supplier","Barang","Lokasi","Qty","Status"],a.map(x=>{const k=(x.itemId||x.sku||x.name)+"|"+x.locId,latest=last.get(k)===x;return '<tr><td>'+D(x.date)+'</td><td>'+E(x.no)+'</td><td>'+E(x.supplier)+'</td><td><b>'+E(x.name)+'</b><div class="mu">'+E(x.sku)+'</div></td><td><b>'+E(x.code)+'</b><div class="mu">'+E(x.loc)+'</div></td><td>'+x.qty+'</td><td><span class="tg '+(latest?"ok":"mu")+'">'+(latest?"Terakhir tercatat":"Riwayat sebelumnya")+'</span><div class="mu">'+E(x.status)+'</div></td></tr>'}).join(""));
  }
- function scan(){return '<div class="card"><b>Scan Lokasi</b><p class="mu">Pilih sesi SO, scan barcode lokasi, kemudian scan barcode barang atau pilih barang dari katalog.</p></div>'+scannerPage()}
+ function scan(){
+  const locsAll=S.locs||[],selected=LR.location||scannerUI.locationId||locsAll[0]?.id||"",hist=rows().filter(x=>x.locId===selected);
+  const picker='<div class="card"><b>Isi lokasi yang dipindai / dipilih</b><p class="mu">Daftar ini menampilkan semua barang yang pernah tercatat di lokasi tersebut dari seluruh supplier dan sesi SO.</p><select style="width:100%" onchange="lokasiRakSelectLocation(this.value)"><option value="">Pilih lokasi</option>'+locsAll.map(l=>'<option value="'+E(l.id)+'"'+(selected===l.id?" selected":"")+'>'+E(l.kode)+' · '+E(l.nama)+'</option>').join("")+'</select>'+tableRows(hist)+'</div>';
+  return picker+'<div class="card"><b>Catat posisi pada sesi SO aktif</b><p class="mu">Untuk menambahkan catatan baru, pilih sesi SO yang masih berjalan, scan barcode lokasi, lalu scan barcode barang.</p></div>'+scannerPage();
+ }
  function map(){
   const a=rows(),g=new Map();active().forEach(l=>{const k=l.area||"Area belum ditentukan";if(!g.has(k))g.set(k,[]);g.get(k).push(l)});
   return '<div class="card"><b>Peta Lokasi</b><p class="mu">Pilih lokasi untuk melihat riwayat barang yang pernah dicatat di sana.</p>'+active().length+' lokasi aktif</div>'+[...g.entries()].map(([n,ls])=>'<div class="card"><b>'+E(n)+'</b><div class="row">'+ls.map(l=>'<button class="g" onclick="lokasiRakOpenLocation(\''+E(l.id)+'\')"><b>'+E(l.kode)+'</b><div class="mu">'+E(l.nama)+'</div><small>'+a.filter(x=>x.locId===l.id).length+' catatan</small></button>').join("")+'</div></div>').join("");
@@ -43,6 +48,7 @@
  window.lokasiRakRefresh=()=>{const e=document.getElementById("lr-body");if(e)e.innerHTML=body()};
  window.lokasiRakTab=k=>{if(!tabs.some(x=>x[0]===k))return;LR.tab=k;render()};
  window.lokasiRakOpenLocation=id=>{LR.tab="history";LR.location=id;render()};
+ window.lokasiRakSelectLocation=id=>{LR.location=id;if(scannerActiveSO&&scannerActiveSO())scannerSetLocation(id);else lokasiRakRefresh()};
  locPage=function(){
   const a=rows();
   return '<section class="dash-hero" style="margin-bottom:14px"><div class="dash-hero-copy"><div class="dash-eyebrow">PENGELOLAAN POSISI BARANG</div><h2>Lokasi & Rak</h2><p>Riwayat posisi dihimpun dari Scanner pada sesi Stock Opname. Master lokasi dan generator barcode yang sudah ada tetap digunakan.</p></div><div class="dash-hero-mark">'+ico("pin")+'</div></section><div class="dash-stats" style="margin-bottom:14px"><div class="tile"><span>Lokasi aktif</span><b>'+active().length+'</b><small>Master lokasi</small></div><div class="tile"><span>Catatan posisi</span><b>'+a.length+'</b><small>Riwayat tersimpan</small></div><div class="tile"><span>Supplier tercatat</span><b>'+new Set(a.map(x=>x.supplier)).size+'</b><small>Dalam riwayat posisi</small></div><div class="tile"><span>Sesi SO</span><b>'+new Set(a.map(x=>x.soId)).size+'</b><small>Memiliki posisi barang</small></div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tabs.map(([k,n])=>'<button class="'+(LR.tab===k?"":"g")+'" onclick="lokasiRakTab(\''+k+'\')">'+n+'</button>').join("")+'</div><div id="lr-body">'+body()+'</div>';
