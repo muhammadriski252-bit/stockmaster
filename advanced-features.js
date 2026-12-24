@@ -49,10 +49,11 @@
     return summaryPanel(d,sessions,thresholds);
   }
 
+  const isPendingUnknownScan = q => !["Selesai","Identitas ditemukan","Bukan barcode barang"].includes(q?.status);
   function summaryPanel(d,sessions,t){
     const active=(d.sos||[]).filter(s=>!s.done&&!s.del).length;
     const photos=(d.photos||[]).filter(p=>!p.del).length,scans=(d.scans||[]).length;
-    const unknown=(d.sos||[]).reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(x=>x.status!=="Selesai").length,0);
+    const unknown=(d.sos||[]).filter(s=>s&&!s.done&&!s.del).reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(isPendingUnknownScan).length,0);
     const pendingSync=(d.queue||[]).filter(q=>q.status!=="Tersinkronisasi").length;
     const photoReview=(d.photos||[]).filter(p=>!p.del&&p.quality&&p.quality.status&&p.quality.status!=="Layak").length;
     const alerts=[];
@@ -239,7 +240,7 @@
   }
   function reminderPanel(d){
     const open=(d.sos||[]).map((s,i)=>({s,i})).filter(x=>x.s&&!x.s.done&&!x.s.del);
-    const queue=open.flatMap(x=>(x.s.scanReviewQueue||[]).map((q,qi)=>({...q,session:x.s,index:x.i,queueIndex:qi})).filter(q=>!["Selesai","Identitas ditemukan","Bukan barcode barang"].includes(q.status)));
+    const queue=open.flatMap(x=>(x.s.scanReviewQueue||[]).map((q,qi)=>({...q,session:x.s,index:x.i,queueIndex:qi})).filter(isPendingUnknownScan));
     const pending=(d.notes||[]).map((x,i)=>({...x,index:i})).filter(x=>!x.del&&(!x.status||!["Selesai","Ditutup","Layak Dijual"].includes(x.status)));
     const recount=open.reduce((n,x)=>n+(x.s.lines||[]).filter(l=>!l.batal&&l.recount).length,0);
     const sessionRows=open.map(x=>'<tr><td>'+safe(x.s.no||x.s.id)+'</td><td>'+safe(x.s.sup||"-")+'</td><td>'+((x.s.lines||[]).filter(l=>!l.batal&&l.recount).length)+'</td><td><button class="g" onclick="sm96OpenRecountByIndex('+x.i+')">Buka sesi</button></td></tr>').join("")||"<tr><td colspan='4'>Tidak ada sesi aktif.</td></tr>";
