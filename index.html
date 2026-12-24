@@ -543,7 +543,7 @@ function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==
 /* Pemeriksaan kelayakan sebelum hasil SO diarsipkan. Tidak mengubah hitungan atau master data. */
 function soEligibility(so){
  const L=aktif(so),blocking=[],warnings=[],serials=new Map(),globalSerials=new Map();
- (S.sos||[]).filter(x=>x&&x.id!==so.id&&!x.del).forEach(other=>(other.lines||[]).forEach(line=>(line.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(key){const owners=globalSerials.get(key)||[];owners.push(other.no||other.id);globalSerials.set(key,owners)}})));
+ (S.sos||[]).filter(x=>x&&x.id!==so.id&&!x.del).forEach(other=>(other.lines||[]).filter(line=>line&&!line.batal).forEach(line=>(line.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(key){const owners=globalSerials.get(key)||[];owners.push(other.no||other.id);globalSerials.set(key,owners)}})));
  (so.positionChecks||[]).forEach(p=>{if(p.status!=="Selesai diperiksa"){const loc=(S.locs||[]).find(x=>x.id===p.locationId);blocking.push("Posisi "+(loc?.kode||p.locationId)+": pemeriksaan posisi belum diselesaikan")}});
  let selisih=0,tidakDitemukan=0,nolOtomatis=0,seri=0,aksesoriTidakLengkap=0;
  L.forEach((l,j)=>{
