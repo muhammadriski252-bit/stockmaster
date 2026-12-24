@@ -1654,7 +1654,7 @@ async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||p
  return bad}
 async function photoSync(){let bad=0;for(const m of S.photos||[]){for(const p of["ph","th"]){const k=p+":"+m.id,path=`/storage/v1/object/photos/${p}/${m.id}`;try{const v=await getK(k);
    if(v&&!SY.up[k]){try{await api(path,{method:"POST",body:await(await fetch(v)).blob()})}catch(e){if(!/exist|Duplicate/i.test(e.message))throw e}SY.up[k]=1}
-   else if(!v){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}}catch(e){bad++}}}return bad}
+   else if(!v&&!(m.localCleanedAt&&SY.up[k])){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}}catch(e){bad++}}}return bad}
 async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syMsg="Offline. Menunggu internet.";return syShow()}
  syBusy=true;syMsg="Sedang disinkronisasi…";syShow();
  try{const verifiedRole=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();if(!["admin","pendamping"].includes(verifiedRole)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
