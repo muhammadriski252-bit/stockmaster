@@ -395,7 +395,12 @@
         if(!Number.isFinite(factor)||factor<=0)return alert("Faktor konversi satuan tidak valid.");
         const raw=Number(qty.value);if(!Number.isFinite(raw)||raw<0)return alert("Jumlah harus angka nol atau lebih.");
         const original=qty.value;qty.value=String(raw*factor);
-        try{return baseSaveLocationCount(i,j);}finally{qty.value=original;}
+        try{
+          const result=baseSaveLocationCount(i,j);
+          const refreshedQty=$x("bk_loc_qty"),refreshedUnit=$x("sm96-location-unit");
+          if(refreshedQty&&refreshedUnit){refreshedUnit.value=unit;refreshedQty.value=original;}
+          return result;
+        }finally{if(qty.isConnected)qty.value=original;}
       }
       return baseSaveLocationCount(i,j);
     };
