@@ -18,7 +18,7 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
@@ -29,7 +29,7 @@
     if(activeTab==="arsip")return archivePanel(sessions);
     if(activeTab==="ambang")return thresholdPanel(thresholds);
     if(activeTab==="perangkat")return devicePanel();
-    if(activeTab==="simulasi")return simulationPanel();
+    if(activeTab==="simulasi")return simulationPanel();\n    if(activeTab==="kualitas")return qualityPanel(d);\n    if(activeTab==="nilai")return highValuePanel(d);\n    if(activeTab==="riwayat")return historyPanel(d);
     return summaryPanel(d,sessions,thresholds);
   }
   function summaryPanel(d,sessions,t){
@@ -97,6 +97,58 @@
     const scenarios={sesuai:{name:"Barang sesuai",system:5,physical:5,delta:0,condition:"Normal",expected:"Sesuai; selisih 0."},selisih:{name:"Ada selisih",system:5,physical:3,delta:-2,condition:"Normal",expected:"Kurang 2; masuk daftar keputusan Admin."},hilang:{name:"Tidak ditemukan",system:4,physical:0,delta:-4,condition:"Tidak ditemukan + catatan",expected:"Fisik 0; catatan wajib; bukti audit."},tambahan:{name:"Temuan tambahan",system:0,physical:2,delta:2,condition:"Barang di luar daftar",expected:"Saldo pembanding 0; katalog dan Snapshot tidak berubah."},rusak:{name:"Barang rusak",system:1,physical:1,delta:0,condition:"Barang rusak",expected:"Jumlah fisik tetap 1; kondisi dicatat terpisah."}};
     const x=scenarios[key];const e=$x("sm96-simulation-result");if(e)e.innerHTML=`<b>${x.name}</b><br>Saldo pembanding: ${x.system} · Fisik: ${x.physical} · Selisih: ${x.delta}<br>Kondisi: ${x.condition}<br><b>Hasil yang diharapkan:</b> ${x.expected}<br><span class="tg ok">Simulasi lokal · tidak menyimpan data</span>`;
   };
-  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
+  
+  function qualityPanel(d){
+    const items=d.items||[],bad=[],seen=new Map();
+    for(const it of items){
+      if(!String(it.nama||"").trim())bad.push("Nama kosong · "+(it.sku||it.id));
+      if(!String(it.sku||it.kode||"").trim())bad.push("SKU/kode kosong · "+(it.nama||it.id));
+      if(!it.supplierId&&!it.supplier)bad.push("Supplier belum terhubung · "+(it.nama||it.id));
+      if(!it.kategoriId&&!it.kategori)bad.push("Kategori belum terhubung · "+(it.nama||it.id));
+      const codes=typeof itemBarcodes==="function"?itemBarcodes(it):[it.barcode,it.kode].filter(Boolean);
+      if(!codes.length)bad.push("Barcode belum tersedia · "+(it.nama||it.id));
+      for(const code of codes){const k=String(code||"").trim();if(!k)continue;const owner=seen.get(k);if(owner&&owner!==it.id)bad.push("Barcode ganda "+k+" · "+(it.nama||it.id));else seen.set(k,it.id);}
+    }
+    const conv=items.filter(x=>Array.isArray(x.unitConversions)&&x.unitConversions.length).length;
+    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan ini hanya membaca data katalog. Perbaikan identitas barang tetap dilakukan melalui menu Data Barang.",`<div class="dash-stats"><div class="tile"><span>Total barang</span><b>${items.length}</b></div><div class="tile"><span>Temuan kualitas</span><b>${bad.length}</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>${conv}</b></div></div><div style="max-height:360px;overflow:auto"><ul>${bad.slice(0,100).map(x=>`<li>${safe(x)}</li>`).join("")||"<li>Tidak ada masalah pada pemeriksaan dasar.</li>"}</ul></div><p class="mu">Pemeriksaan mencakup nama, SKU/kode, supplier, kategori, barcode kosong, dan barcode yang dipakai lebih dari satu barang.</p>`);
+  }
+  function highValuePanel(d){
+    const items=(d.items||[]).filter(x=>!x.del);
+    return card("Mode pemeriksaan barang bernilai tinggi","Admin dapat menandai barang yang memerlukan pemeriksaan lebih teliti. Penandaan tidak mengubah stok atau Snapshot.",`<input id="sm96-highvalue-q" placeholder="Cari nama / SKU barang" oninput="sm96RenderHighValue()" style="width:100%"><div id="sm96-highvalue-list" style="max-height:420px;overflow:auto;margin-top:10px"></div>`);
+  }
+  function historyPanel(d){
+    const rows=(d.audit||[]).slice().reverse().slice(0,250);
+    return card("Riwayat perubahan data dan aktivitas Admin","Menampilkan catatan audit yang memang sudah direkam; bukan rekaman semua klik atau aktivitas sebelum audit tersedia.",`<input id="sm96-audit-q" placeholder="Cari tindakan, pelaku, atau jenis data" oninput="sm96FilterAudit()" style="width:100%"><div id="sm96-audit-list" style="max-height:440px;overflow:auto;margin-top:10px">${auditRows(rows)}</div>`);
+  }
+  function auditRows(rows){return rows.length?`<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Tindakan</th><th>Jenis</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.at||"")}</td><td>${safe(x.who||"")}</td><td>${safe(x.act||"")}</td><td>${safe(x.k||"")}</td></tr>`).join("")}</tbody></table>`:"<p class='mu'>Belum ada catatan audit.</p>";}
+  window.sm96RenderHighValue=function(){
+    const q=String($x("sm96-highvalue-q")?.value||"").toLowerCase(),el=$x("sm96-highvalue-list");if(!el)return;
+    const rows=(data().items||[]).filter(x=>!x.del&&(!q||[x.nama,x.sku,x.kode].some(v=>String(v||"").toLowerCase().includes(q)))).slice(0,100);
+    el.innerHTML=rows.map(x=>`<label class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span>${safe(x.nama)} <small class="mu">${safe(x.sku||x.kode||"")}</small></span><input type="checkbox" style="width:auto" ${x.highValue?"checked":""} onchange="sm96SetHighValue('${safe(x.id)}',this.checked)"></label>`).join("")||"<p class='mu'>Barang tidak ditemukan.</p>";
+  };
+  window.sm96SetHighValue=function(id,value){
+    if(!admin())return alert("Hanya Admin.");const it=(data().items||[]).find(x=>x.id===id);if(!it)return;
+    const old=!!it.highValue;it.highValue=!!value;if(typeof audit==="function")audit("ubah penanda barang bernilai tinggi","items",id,{highValue:old},{highValue:it.highValue});if(typeof save==="function")save();sm96RenderHighValue();
+  };
+  window.sm96FilterAudit=function(){
+    const q=String($x("sm96-audit-q")?.value||"").toLowerCase(),rows=(data().audit||[]).slice().reverse().filter(x=>[x.who,x.act,x.k,x.ref].some(v=>String(v||"").toLowerCase().includes(q))).slice(0,250);
+    const el=$x("sm96-audit-list");if(el)el.innerHTML=auditRows(rows);
+  };
+  window.sm96ConvertUnit=function(itemId,qty,unit){
+    const it=(data().items||[]).find(x=>x.id===itemId);if(!it)return null;
+    const row=(it.unitConversions||[]).find(x=>String(x.unit||"").toLowerCase()===String(unit||"").toLowerCase());
+    return row?Number(qty)*Number(row.factor):Number(qty);
+  };
+  if(typeof exp==="function"){
+    const originalExport=exp;
+    exp=async function(){
+      if(!admin())return alert("Hanya Admin yang dapat membuat backup.");
+      const errors=typeof valid==="function"?valid(S):[];
+      const integrity=errors.length?errors:(typeof integ==="function"?integ(S):[]);
+      if(integrity.length){alert("Backup diblokir karena integritas data perlu diperbaiki terlebih dahulu:\\n"+integrity.slice(0,10).join("\\n"));return;}
+      return originalExport();
+    };
+  }
+\n  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
