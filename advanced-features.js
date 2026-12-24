@@ -18,7 +18,7 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
@@ -33,6 +33,10 @@
     if(activeTab==="simulasi")return simulationPanel();\n    if(activeTab==="kualitas")return qualityPanel(d);\n    if(activeTab==="nilai")return highValuePanel(d);\n    if(activeTab==="riwayat")return historyPanel(d);
     if(activeTab==="konversi")return conversionPanel(d);
     if(activeTab==="banding")return comparisonPanel(d);
+    if(activeTab==="global")return globalSearchPanel();
+    if(activeTab==="foto")return photoCenterPanel(d);
+    if(activeTab==="pengingat")return reminderPanel(d);
+    if(activeTab==="bantuan")return helpPanel();
     return summaryPanel(d,sessions,thresholds);
   }
   function summaryPanel(d,sessions,t){
@@ -133,6 +137,45 @@
     const sessions=(d.sos||[]).filter(x=>x&&x.done&&!x.del);
     return card("Perbandingan hasil SO","Bandingkan supplier, lokasi, saldo Snapshot, jumlah fisik, selisih, dan bukti antar sesi yang selesai.",'<p>Arsip selesai tersedia: <b>'+sessions.length+'</b></p><div class="row"><button onclick="go(\\'Analitik\\')">Buka Analitik & Bandingkan Sesi</button><button class="g" onclick="go(\\'Laporan\\')">Buka Laporan</button></div><p class="mu">Perbandingan bersifat baca-saja dan tidak mengubah arsip, Snapshot, atau stok.</p>');
   }
+
+
+  function globalSearchPanel(){
+    return card("Pencarian global","Cari barang, supplier, kategori, lokasi, Snapshot, sesi SO, dan catatan penanganan dari satu tempat.",'<input id="sm96-global-q" placeholder="Ketik nama, SKU, barcode, supplier, lokasi, atau nomor SO" oninput="sm96SearchEverywhere()" style="width:100%"><div id="sm96-global-results" style="margin-top:10px;max-height:460px;overflow:auto"></div>');
+  }
+  function photoCenterPanel(d){
+    const photos=(d.photos||[]).filter(x=>!x.del);
+    const types=[...new Set(photos.map(x=>x.type||"Tanpa kategori"))];
+    return card("Pusat dokumentasi foto barang","Pusat penelusuran metadata bukti foto menurut jenis dan barang. Foto tidak dihapus atau dipindahkan.",'<p>Total metadata foto aktif: <b>'+photos.length+'</b></p><label>Jenis foto<select id="sm96-photo-type" onchange="sm96FilterPhotos()"><option value="">Semua jenis</option>'+types.map(x=>'<option>'+safe(x)+'</option>').join("")+'</select></label><div id="sm96-photo-list" style="max-height:420px;overflow:auto;margin-top:10px">'+photoRows(photos)+'</div>');
+  }
+  function photoRows(rows){return rows.length?'<table><thead><tr><th>Barang / Referensi</th><th>Jenis</th><th>Waktu</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+safe(p.item||p.id)+'</td><td>'+safe(p.type||"-")+'</td><td>'+safe(p.at||"-")+'</td></tr>').join("")+'</tbody></table>':"<p class='mu'>Tidak ada metadata foto.</p>";}
+  function reminderPanel(d){
+    const open=(d.sos||[]).filter(x=>!x.done&&!x.del),queue=open.reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(q=>q.status!=="Selesai").length,0),pending=(d.notes||[]).filter(x=>!x.del&&(!x.status||!["Selesai","Ditutup","Layak Dijual"].includes(x.status))).length;
+    return card("Pengingat tindak lanjut","Pengingat dihitung dari data yang ada setiap kali panel dibuka. Tidak mengirim pesan eksternal atau mengubah status otomatis.",'<div class="dash-stats"><div class="tile"><span>SO masih berjalan</span><b>'+open.length+'</b></div><div class="tile"><span>Barcode menunggu Admin</span><b>'+queue+'</b></div><div class="tile"><span>Catatan penanganan terbuka</span><b>'+pending+'</b></div></div><div class="row"><button onclick="go(\\'Stock Opname\\')">Buka Stock Opname</button><button class="g" onclick="go(\\'Penanganan Barang\\')">Buka Penanganan Barang</button></div>');
+  }
+  function helpPanel(){
+    const links=[["Data Barang","Katalog dan identitas barang"],["Snapshot Stok","Saldo pembanding yang diimpor"],["Stock Opname","Pemeriksaan per supplier dan sesi"],["Lokasi dan Rak","Master lokasi serta barcode lokasi"],["Scanner","Pemindaian barang dan bukti per lokasi"],["Arsip Opname","Hasil SO yang sudah selesai"],["Laporan","Ringkasan dan ekspor laporan"],["Cadangan Data","Ekspor, pemeriksaan, dan pemulihan data"],["Analitik","Perbandingan dan tren"],["Akun dan Pengaturan","Akses akun dan sinkronisasi"]];
+    return card("Pusat bantuan dan panduan penggunaan","Pilih menu untuk membuka modul terkait. Petunjuk operasional rinci tetap tersedia pada Panduan Menu.",'<div class="grid2">'+links.map(x=>'<button class="g" style="text-align:left" onclick="go(\\''+x[0]+'\\')"><b>'+x[0]+'</b><small class="mu" style="display:block">'+x[1]+'</small></button>').join("")+'</div>');
+  }
+  window.sm96SearchEverywhere=function(){
+    const q=String($x("sm96-global-q")?.value||"").trim().toLowerCase(),el=$x("sm96-global-results");if(!el)return;
+    if(!q){el.innerHTML="";return;}const d=data(),rows=[];
+    (d.items||[]).forEach(x=>{const vals=[x.nama,x.sku,x.kode,x.barcode,x.alias,...(typeof itemBarcodes==="function"?itemBarcodes(x):[])];if(vals.some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Barang",name:x.nama||x.sku,id:x.id,detail:x.sku||x.kode||""});});
+    (d.suppliers||[]).forEach(x=>{if([x.nama,x.kode,x.info].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Supplier",name:x.nama,id:x.id,detail:x.kode||""});});
+    (d.cats||[]).forEach(x=>{if(String(x.nama||"").toLowerCase().includes(q))rows.push({type:"Kategori",name:x.nama,id:x.id,detail:""});});
+    (d.locs||[]).forEach(x=>{if([x.nama,x.kode].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Lokasi",name:x.nama||x.kode,id:x.id,detail:x.kode||""});});
+    (d.sos||[]).forEach(x=>{if([x.no,x.supplier,x.id].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Sesi SO",name:x.no||x.id,id:x.id,detail:x.done?"Selesai":"Berjalan"});});
+    el.innerHTML=rows.slice(0,100).map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span><b>'+safe(x.name)+'</b><small class="mu" style="display:block">'+safe(x.type)+' · '+safe(x.detail)+'</small></span><button class="g" onclick="sm96OpenSearchResult(\\''+safe(x.type)+'\\',\\''+safe(x.id)+'\\')">Buka</button></div>').join("")||"<p class='mu'>Tidak ditemukan.</p>";
+  };
+  window.sm96OpenSearchResult=function(type,id){
+    if(type==="Barang"){if(typeof riwayat==="function")return riwayat(id);go("Data Barang");}
+    else if(type==="Sesi SO")go("Arsip Opname");
+    else if(type==="Lokasi")go("Lokasi dan Rak");
+    else if(type==="Supplier")go("Supplier");
+    else if(type==="Kategori")go("Kategori");
+  };
+  window.sm96FilterPhotos=function(){
+    const q=$x("sm96-photo-type")?.value||"",rows=(data().photos||[]).filter(x=>!x.del&&(!q||(x.type||"Tanpa kategori")===q)),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
+  };
 
   function auditRows(rows){return rows.length?`<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Tindakan</th><th>Jenis</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.at||"")}</td><td>${safe(x.who||"")}</td><td>${safe(x.act||"")}</td><td>${safe(x.k||"")}</td></tr>`).join("")}</tbody></table>`:"<p class='mu'>Belum ada catatan audit.</p>";}
   window.sm96RenderHighValue=function(){
