@@ -97,4 +97,22 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('Tidak ada masalah pada pemeriksaan dasar.');
   });
 
+
+  it('papan kerja tindak lanjut memuat antrean SO, recount, barcode, dan penanganan terbuka', () => {
+    expect(advanced).toContain('function reminderPanel(d)');
+    expect(advanced).toContain('Barang perlu recount');
+    expect(advanced).toContain('Barcode belum teridentifikasi');
+    expect(advanced).toContain('Penanganan barang terbuka');
+    expect(advanced).toContain('sm96OpenRecountByIndex');
+  });
+
+  it('perbandingan SO menghitung per barang, supplier, dan lokasi dari dua arsip', () => {
+    expect(advanced).toContain('function comparisonPanel(d)');
+    expect(advanced).toContain('window.sm96CompareSessions');
+    expect(advanced).toContain('locationCounts');
+    expect(advanced).toContain('supplier');
+    expect(advanced).toContain('Perubahan');
+    expect(advanced).toContain('bukan penyesuaian stok');
+  });
+
 });
