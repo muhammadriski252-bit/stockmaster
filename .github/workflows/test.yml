@@ -6,6 +6,7 @@ on:
       - main
       - feature/stockmaster-pro-so-refresh
       - feature/stockmaster-pro-approved-100-integration
+      - feature/complete-all-96-approved-stockmaster-pro
   pull_request:
     branches:
       - main
