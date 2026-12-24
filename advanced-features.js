@@ -75,6 +75,7 @@
   window.sm96Tab=tab;
   window.sm96ExportSelected=async function(){
     if(!admin())return alert("Hanya Admin yang dapat membuat backup pilihan.");
+    const issues=typeof valid==="function"?valid(data()):[];const integrity=issues.length?issues:(typeof integ==="function"?integ(data()):[]);if(integrity.length)return alert("Backup diblokir. Perbaiki integritas data terlebih dahulu: "+integrity.slice(0,8).join("; "));
     const keys=[...document.querySelectorAll(".sm96-backup:checked")].map(x=>x.value);if(!keys.length)return alert("Pilih minimal satu bagian.");
     const d=data(),picked={};keys.forEach(k=>picked[k]=Array.isArray(d[k])?JSON.parse(JSON.stringify(d[k])):[]);
     const payload={app:"STOCKMASTER PRO",type:"selective-backup",version:1,createdAt:new Date().toISOString(),included:keys,data:picked};
@@ -245,6 +246,7 @@
   }
 
   if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
-  document.head.insertAdjacentHTML("beforeend","<style>body.sm96-compact .card{padding:10px}body.sm96-compact table td,body.sm96-compact table th{padding:5px}body.sm96-compact .row{gap:5px}</style>");\n  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
+  document.head.insertAdjacentHTML("beforeend","<style>body.sm96-compact .card{padding:10px}body.sm96-compact table td,body.sm96-compact table th{padding:5px}body.sm96-compact .row{gap:5px}</style>");
+  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
