@@ -5,6 +5,7 @@ import { Script } from 'node:vm';
 const html = readFileSync('index.html', 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
 const source = scripts.join('\n');
+const advanced = readFileSync('advanced-features.js', 'utf8');
 const fn = name => {
   const re = new RegExp('function ' + name + '\\s*\\(');
   const m = re.exec(source);
@@ -698,6 +699,17 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('i?.aliases');
     expect(body).toContain('i?.alias');
     expect(fn('barcodeOwner')).toContain('itemBarcodes(i)');
+  });
+
+  it('audit nomor seri dan IMEI menelusuri sesi aktif serta arsip dan menandai duplikasi lintas sesi', () => {
+    expect(advanced).toContain('["seri","Seri & IMEI"]');
+    expect(advanced).toContain('function serialAuditPanel(d)');
+    expect(advanced).toContain('window.sm96RenderSerialAudit=function()');
+    expect(advanced).toContain('(d.sos||[]).filter(s=>s&&!s.del)');
+    expect(advanced).toContain('counts.get(x.key)>1');
+    expect(advanced).toContain('Arsip selesai');
+    expect(advanced).toContain('Sesi aktif');
+    expect(advanced).toContain('Pemeriksaan hanya membaca data');
   });
 
 });
