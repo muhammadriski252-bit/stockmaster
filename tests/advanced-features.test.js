@@ -144,4 +144,10 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('function photoRows(rows)');
   });
 
+  it('backup selektif dan pemeriksaan duplikasi foto memberi pesan jelas jika Web Crypto tidak tersedia', () => {
+    expect(advanced).toContain('Web Crypto untuk checksum SHA-256');
+    expect(advanced).toContain('Pemeriksaan duplikasi memerlukan Web Crypto SHA-256');
+    expect(advanced).toContain('globalThis.crypto?.subtle?.digest');
+  });
+
 });
