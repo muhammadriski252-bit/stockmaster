@@ -261,6 +261,7 @@
     (d.sos||[]).forEach(x=>{if([x.no,x.supplier,x.id].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Sesi SO",name:x.no||x.id,id:x.id,detail:x.done?"Selesai":"Berjalan"});});
     (d.snaps||[]).forEach(x=>{if([x.nomor,x.file,x.at].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Snapshot",name:x.nomor||x.file||x.id,id:x.id,detail:x.at||""});});
     (d.notes||[]).forEach(x=>{if([x.nama,x.kode,x.sku,x.catatan,x.status,x.jenis].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Catatan",name:x.nama||x.kode||x.id,id:x.id,detail:x.status||x.jenis||""});});
+    (d.scans||[]).slice(-5000).forEach(x=>{if([x.code,x.outcome,x.sessionNo,x.mode].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Pemindaian",name:x.code||"Scan",id:x.id,sessionId:x.sessionId,detail:[x.outcome,x.sessionNo,x.mode,x.at].filter(Boolean).join(" · ")});});
     globalSearchRows=rows.slice(0,100);
     el.innerHTML=globalSearchRows.map((x,i)=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span><b>'+safe(x.name)+'</b><small class="mu" style="display:block">'+safe(x.type)+' · '+safe(x.detail)+'</small></span><button class="g" onclick="sm96OpenSearchResultByIndex('+i+')">Buka</button></div>').join("")||"<p class='mu'>Tidak ditemukan.</p>";
   };
@@ -280,6 +281,7 @@
     else if(type==="Kategori")go("Kategori");
     else if(type==="Snapshot")go("Snapshot Stok");
     else if(type==="Catatan")go("Penanganan Barang");
+    else if(type==="Pemindaian"){const i=(data().sos||[]).findIndex(x=>x&&x.id===row.sessionId);if(i>=0){if(typeof ui!=="undefined"){if(data().sos[i].done)ui.arc=data().sos[i].id;else ui.so=i;}go(data().sos[i].done?"Arsip Opname":"Stock Opname");render();}else go("Scanner");}
   };
   window.sm96FilterPhotos=function(){
     const type=$x("sm96-photo-type")?.value||"",q=String($x("sm96-photo-q")?.value||"").toLocaleLowerCase("id-ID"),rows=(data().photos||[]).filter(x=>!x.del&&(!type||(x.type||"Tanpa kategori")===type)&&(!q||[x.item,x.id,x.type,x.at].some(v=>String(v||"").toLocaleLowerCase("id-ID").includes(q)))),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
