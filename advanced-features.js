@@ -153,7 +153,7 @@
       rawCodes.forEach(raw=>{
         const original=String(raw),code=original.trim();
         if(original!==code)bad.push("Barcode/alias memiliki spasi di awal/akhir · "+(name||it.id));
-        if(/[\\s\\x00-\\x1F\\x7F]/.test(code))bad.push("Barcode/alias mengandung spasi atau karakter kontrol · "+(name||it.id));
+        if(/[\s\x00-\x1F\x7F]/.test(code))bad.push("Barcode/alias mengandung spasi atau karakter kontrol · "+(name||it.id));
         if(!code)return;
         const key=code.toLocaleLowerCase("id-ID");
         if(withinItem.has(key))bad.push("Barcode/alias berulang pada barang yang sama "+code+" · "+(name||it.id));
