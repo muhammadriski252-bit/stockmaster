@@ -79,4 +79,13 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).not.toContain('meta().displayDensity');
   });
 
+
+  it('pusat fitur tambahan menyediakan antrean recount terarah tanpa mengubah hasil SO', () => {
+    expect(advanced).toContain('["recount","Recount terarah"]');
+    expect(advanced).toContain('function recountPanel(d)');
+    expect(advanced).toContain('l.recount||state==="Perlu Recount"');
+    expect(advanced).toContain('sm96OpenRecountByIndex');
+    expect(advanced).toContain('ui.so=Number(i)');
+  });
+
 });
