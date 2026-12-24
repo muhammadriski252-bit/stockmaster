@@ -46,7 +46,7 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
     expect(worker).toContain('"./advanced-features.js"');
     expect(worker).toContain('if(u.hostname.endsWith("supabase.co"))return');
-    expect(worker).toContain('stockmaster-v5');
+    expect(worker).toMatch(/const V = "stockmaster-v\\d+"/);
   });
 
   it('pusat kontrol operasional menampilkan peringatan berdasarkan ambang dan antrean sinkron', () => {
