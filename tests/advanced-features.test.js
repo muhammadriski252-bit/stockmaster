@@ -115,4 +115,13 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('bukan penyesuaian stok');
   });
 
+
+  it('pencarian global membuka sesi yang dipilih secara langsung dan memakai indeks aman', () => {
+    expect(advanced).toContain('globalSearchRows=rows.slice(0,100)');
+    expect(advanced).toContain('sm96OpenSearchResultByIndex');
+    expect(advanced).toContain('if(s.done){go("Arsip Opname")');
+    expect(advanced).toContain('ui.so=i;go("Stock Opname")');
+    expect(advanced).toContain('globalSearchRows=[]');
+  });
+
 });
