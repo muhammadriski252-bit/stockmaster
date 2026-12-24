@@ -88,4 +88,13 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('ui.so=Number(i)');
   });
 
+
+  it('pemeriksaan kualitas katalog mendeteksi SKU ganda dan referensi supplier/kategori putus', () => {
+    expect(advanced).toContain('SKU/kode ganda');
+    expect(advanced).toContain('Referensi supplier tidak ditemukan');
+    expect(advanced).toContain('Referensi kategori tidak ditemukan');
+    expect(advanced).toContain('Barcode/alias ganda');
+    expect(advanced).toContain('Tidak ada masalah pada pemeriksaan dasar.');
+  });
+
 });
