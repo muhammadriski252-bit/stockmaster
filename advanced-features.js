@@ -1,0 +1,102 @@
+/* STOCKMASTER PRO — approved feature extensions (branch-only; no automatic deployment) */
+(() => {
+  if (typeof nav !== "function" || typeof go !== "function" || typeof render !== "function") return;
+  const baseNav = nav, baseGo = go, baseRender = render;
+  let open = false, activeTab = "ringkasan";
+  const $x = id => document.getElementById(id);
+  const safe = v => typeof esc === "function" ? esc(String(v ?? "")) : String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const admin = () => typeof AU !== "undefined" && AU && AU.role === "admin";
+  const data = () => typeof S !== "undefined" ? S : {};
+  const meta = () => { const d=data(); d.meta=d.meta||{}; return d.meta; };
+  const card = (title, desc, body) => `<section class="card" style="margin:12px 0"><h3 style="margin:0 0 6px">${title}</h3><p class="mu">${desc}</p>${body||""}</section>`;
+  const button = (label, action, cls="g") => `<button class="${cls}" onclick="${action}">${label}</button>`;
+  const status = (ok, label) => `<span class="tg ${ok?"ok":"wa"}">${ok?"Siap":"Perlu perhatian"} · ${label}</span>`;
+  function navWithCenter(){ baseNav(); const n=$x("nav"); if(n && !n.querySelector('[data-sm96-center]')) n.insertAdjacentHTML("beforeend",'<a data-sm96-center class="g" style="display:block;margin:10px 6px;padding:10px" onclick="go(\'Pusat Fitur Tambahan\')">✦ Pusat Fitur Tambahan</a>'); }
+  function openPage(){ open=true; activeTab="ringkasan"; paint(); }
+  function goWithCenter(m){ if(m==="Pusat Fitur Tambahan"){ if(typeof drawer==="function")drawer(0); openPage(); return; } open=false; return baseGo(m); }
+  function renderWithCenter(){ baseRender(); if(open) paint(); }
+  function tab(name){activeTab=name;paint();}
+  function paint(){
+    const main=$x("main"); if(!main)return;
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"]];
+    const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
+    main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
+  }
+  function tabBody(tabs,d,sessions,thresholds){
+    if(activeTab==="backup")return backupPanel(d);
+    if(activeTab==="media")return mediaPanel(d);
+    if(activeTab==="arsip")return archivePanel(sessions);
+    if(activeTab==="ambang")return thresholdPanel(thresholds);
+    if(activeTab==="perangkat")return devicePanel();
+    if(activeTab==="simulasi")return simulationPanel();
+    return summaryPanel(d,sessions,thresholds);
+  }
+  function summaryPanel(d,sessions,t){
+    const q=(d.sos||[]).filter(s=>!s.done&&!s.del).length,photos=(d.photos||[]).filter(p=>!p.del).length,unknown=(d.sos||[]).reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(x=>x.status!=="Selesai").length,0);
+    return card("Status data dan tindak lanjut","Ringkasan operasional. Angka dibaca dari data lokal yang sedang aktif.",`<div class="dash-stats"><div class="tile"><span>Barang katalog</span><b>${(d.items||[]).length}</b></div><div class="tile"><span>Sesi SO aktif</span><b>${q}</b></div><div class="tile"><span>Arsip selesai</span><b>${sessions.length}</b></div><div class="tile"><span>Metadata foto</span><b>${photos}</b></div><div class="tile"><span>Barcode menunggu</span><b>${unknown}</b></div></div><p class="mu">Empat fitur lain yang sudah ada pada aplikasi tetap diakses melalui menu masing-masing. Panel ini menambahkan alat Admin tanpa mengubah saldo stok atau Snapshot.</p>`);
+  }
+  function backupPanel(d){
+    if(!admin())return card("Akses Admin diperlukan","Backup pilihan hanya dapat dibuat oleh Admin.");
+    const groups=[["items","Data barang"],["suppliers","Supplier"],["cats","Kategori"],["locs","Lokasi gudang"],["snaps","Snapshot"],["sos","Sesi dan arsip SO"],["photos","Metadata foto"],["notes","Penanganan barang"],["pairs","Pasangan plus-minus"],["audit","Log aktivitas"],["hist","Riwayat harga"]];
+    return card("Backup berdasarkan pilihan Admin","Pilih bagian yang akan dimasukkan. Hasilnya merupakan arsip selektif, bukan file restore penuh.",`<div class="grid2">${groups.map(([k,l])=>`<label class="row"><input type="checkbox" class="sm96-backup" value="${k}" checked style="width:auto"> ${l} (${(d[k]||[]).length})</label>`).join("")}</div><div class="row"><button onclick="sm96ExportSelected()">Buat backup pilihan</button></div><p class="mu" id="sm96-backup-status" role="status"></p>`);
+  }
+  function mediaPanel(d){
+    const count=(d.photos||[]).filter(p=>!p.del).length;
+    return card("Pemeriksaan duplikasi foto dan dokumen","Pemeriksaan membaca file foto lokal dan membandingkan SHA-256. Tidak menghapus atau mengubah file.",`<p>Metadata aktif: <b>${count}</b></p><button onclick="sm96FindDuplicates()">Periksa duplikasi</button><div id="sm96-duplicates" class="mu" role="status" style="margin-top:10px"></div>`);
+  }
+  function archivePanel(sessions){
+    return card("Pengelolaan arsip SO lama","Tandai arsip selesai yang melewati tanggal pilihan. Penandaan tidak menghapus sesi, Snapshot, hasil, atau bukti.",`<div class="row"><label>Arsip sebelum tanggal <input type="date" id="sm96-archive-date" value="${new Date(Date.now()-180*86400000).toISOString().slice(0,10)}"></label><button onclick="sm96MarkOldArchives()">Tandai arsip lama</button></div><div class="mu">Jumlah arsip selesai: ${sessions.length}. <span id="sm96-archive-status"></span></div>`);
+  }
+  function thresholdPanel(t){
+    return card("Pengaturan ambang batas peringatan","Ambang hanya memicu indikator tindak lanjut; tidak mengubah aturan pengesahan SO.",`<div class="grid2"><label>Foto belum lengkap <input id="sm96-th-foto" type="number" min="0" value="${t.foto??20}"></label><label>Barcode menunggu Admin <input id="sm96-th-barcode" type="number" min="0" value="${t.barcode??5}"></label><label>Persetujuan tertunda <input id="sm96-th-approval" type="number" min="0" value="${t.approval??3}"></label></div><button onclick="sm96SaveThresholds()">Simpan ambang</button><span id="sm96-th-status" class="mu" role="status"></span>`);
+  }
+  function devicePanel(){
+    const checks=[["Browser online",navigator.onLine],["IndexedDB",!!window.indexedDB],["Kamera",!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)],["BarcodeDetector",!!window.BarcodeDetector],["Web Crypto",!!(window.crypto&&crypto.subtle)],["Service Worker","serviceWorker" in navigator]];
+    const storage=!!(navigator.storage&&navigator.storage.estimate);
+    return card("Pemeriksaan kesiapan perangkat petugas","Pemeriksaan kemampuan browser; izin kamera dan kondisi fisik kamera tetap perlu diperiksa pada perangkat.",`<div class="grid2">${checks.map(([n,v])=>`<div class="row" style="justify-content:space-between">${n} ${status(v,v?"Tersedia":"Tidak tersedia")}</div>`).join("")}</div><div class="row"><button onclick="sm96StorageCheck()">Periksa kapasitas penyimpanan</button><button class="g" onclick="sm96CameraCheck()">Periksa izin kamera</button></div><p id="sm96-device-extra" class="mu" role="status">${storage?"Kapasitas penyimpanan dapat diperiksa.":"Browser tidak menyediakan Storage Estimate."}</p>`);
+  }
+  function simulationPanel(){
+    return card("Simulasi alur sebelum digunakan","Simulasi ini berjalan di memori halaman dan tidak menyimpan data ke katalog, Snapshot, sesi SO, atau Supabase.",`<div class="row" style="flex-wrap:wrap"><button onclick="sm96RunScenario('sesuai')">Barang sesuai</button><button class="g" onclick="sm96RunScenario('selisih')">Ada selisih</button><button class="g" onclick="sm96RunScenario('hilang')">Tidak ditemukan</button><button class="g" onclick="sm96RunScenario('tambahan')">Temuan tambahan</button><button class="g" onclick="sm96RunScenario('rusak')">Barang rusak</button></div><div id="sm96-simulation-result" class="mu" role="status" style="margin-top:10px">Pilih skenario untuk melihat hasil simulasi.</div>`);
+  }
+  window.sm96Tab=tab;
+  window.sm96ExportSelected=async function(){
+    if(!admin())return alert("Hanya Admin yang dapat membuat backup pilihan.");
+    const keys=[...document.querySelectorAll(".sm96-backup:checked")].map(x=>x.value);if(!keys.length)return alert("Pilih minimal satu bagian.");
+    const d=data(),picked={};keys.forEach(k=>picked[k]=Array.isArray(d[k])?JSON.parse(JSON.stringify(d[k])):[]);
+    const payload={app:"STOCKMASTER PRO",type:"selective-backup",version:1,createdAt:new Date().toISOString(),included:keys,data:picked};
+    const canonical=JSON.stringify(payload.data);payload.checksum=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""));
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="stockmaster-backup-pilihan-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    if(typeof audit==="function")audit("backup selektif","backup",null,null,{included:keys});if(typeof save==="function")save();
+    const el=$x("sm96-backup-status");if(el)el.textContent="Backup selektif berhasil disiapkan. Simpan file di luar perangkat ini.";
+  };
+  window.sm96FindDuplicates=async function(){
+    const el=$x("sm96-duplicates");if(!el)return;const rows=(data().photos||[]).filter(p=>!p.del);el.textContent="Memeriksa file…";
+    const seen=new Map(),dups=[];let checked=0,missing=0;
+    for(const p of rows){const raw=await getK("ph:"+p.id)||await getK("th:"+p.id);if(!raw){missing++;continue;}
+      const bytes=new TextEncoder().encode(String(raw));const hash=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
+      checked++;if(seen.has(hash))dups.push({hash,first:seen.get(hash),next:p});else seen.set(hash,p);
+    }
+    el.innerHTML=`Diperiksa: ${checked} · File tidak tersedia lokal: ${missing} · Duplikasi: <b>${dups.length}</b>`+(dups.length?`<ul>${dups.map(x=>`<li>${safe(x.first.item||x.first.id)} ↔ ${safe(x.next.item||x.next.id)} · ${safe(x.next.type||"Foto")}</li>`).join("")}</ul>`:"<p>Tidak ditemukan file identik pada salinan lokal yang diperiksa.</p>");
+  };
+  window.sm96MarkOldArchives=function(){
+    if(!admin())return alert("Hanya Admin.");const date=$x("sm96-archive-date")?.value;if(!date)return alert("Pilih tanggal.");
+    const d=data(),ids=(d.sos||[]).filter(s=>s.done&&!s.del&&String(s.endedAt||s.endAt||s.at||"").slice(0,10)<date).map(s=>s.id);
+    const m=meta();m.oldArchive=m.oldArchive||{};ids.forEach(id=>m.oldArchive[id]={markedAt:new Date().toISOString(),before:date});
+    if(typeof audit==="function")audit("tandai arsip lama","sos",null,null,{count:ids.length,before:date});if(typeof save==="function")save();
+    const el=$x("sm96-archive-status");if(el)el.textContent=ids.length+" arsip ditandai; data asli tetap utuh.";paint();
+  };
+  window.sm96SaveThresholds=function(){
+    if(!admin())return alert("Hanya Admin.");const num=id=>Math.max(0,Number($x(id)?.value||0));
+    meta().alertThresholds={foto:num("sm96-th-foto"),barcode:num("sm96-th-barcode"),approval:num("sm96-th-approval"),updatedAt:new Date().toISOString()};
+    if(typeof audit==="function")audit("ubah ambang peringatan","settings",null,null,meta().alertThresholds);if(typeof save==="function")save();const e=$x("sm96-th-status");if(e)e.textContent="Ambang peringatan disimpan.";
+  };
+  window.sm96StorageCheck=async function(){const e=$x("sm96-device-extra");if(!e)return;if(!navigator.storage?.estimate){e.textContent="Storage Estimate tidak didukung.";return;}const x=await navigator.storage.estimate();e.textContent="Terpakai "+Math.round((x.usage||0)/1048576)+" MB dari "+Math.round((x.quota||0)/1048576)+" MB (perkiraan browser).";};
+  window.sm96CameraCheck=async function(){const e=$x("sm96-device-extra");if(!e)return;if(!navigator.mediaDevices?.getUserMedia){e.textContent="API kamera tidak tersedia pada browser ini.";return;}try{const st=await navigator.mediaDevices.getUserMedia({video:true});st.getTracks().forEach(t=>t.stop());e.textContent="Kamera berhasil diakses. Tes ini hanya memastikan izin dan akses kamera."; }catch(err){e.textContent="Kamera belum dapat diakses: "+String(err.message||err);}};
+  window.sm96RunScenario=function(key){
+    const scenarios={sesuai:{name:"Barang sesuai",system:5,physical:5,delta:0,condition:"Normal",expected:"Sesuai; selisih 0."},selisih:{name:"Ada selisih",system:5,physical:3,delta:-2,condition:"Normal",expected:"Kurang 2; masuk daftar keputusan Admin."},hilang:{name:"Tidak ditemukan",system:4,physical:0,delta:-4,condition:"Tidak ditemukan + catatan",expected:"Fisik 0; catatan wajib; bukti audit."},tambahan:{name:"Temuan tambahan",system:0,physical:2,delta:2,condition:"Barang di luar daftar",expected:"Saldo pembanding 0; katalog dan Snapshot tidak berubah."},rusak:{name:"Barang rusak",system:1,physical:1,delta:0,condition:"Barang rusak",expected:"Jumlah fisik tetap 1; kondisi dicatat terpisah."}};
+    const x=scenarios[key];const e=$x("sm96-simulation-result");if(e)e.innerHTML=`<b>${x.name}</b><br>Saldo pembanding: ${x.system} · Fisik: ${x.physical} · Selisih: ${x.delta}<br>Kondisi: ${x.condition}<br><b>Hasil yang diharapkan:</b> ${x.expected}<br><span class="tg ok">Simulasi lokal · tidak menyimpan data</span>`;
+  };
+  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
+  nav();
+})();
