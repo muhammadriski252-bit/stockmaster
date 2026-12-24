@@ -93,7 +93,7 @@ function scannerSelectEntry(id){
 }
 function scannerEnsureSoLine(so, entry){
   if(!so||!entry)return null;
-  let line=(so.lines||[]).find(l=>(entry.itemId&&l.itemId===entry.itemId)||(!entry.itemId&&l.scannerKey===entry.itemKey));
+  let line=(so.lines||[]).find(l=>(entry.itemId&&l.itemId===entry.itemId)||(!entry.itemId&&(l.scannerKey===entry.itemKey||(entry.code&&skey(l.sku||l.kode)===skey(entry.code))||(!entry.code&&skey(l.nama)===skey(entry.name)))));
   if(line)return line;
   if(entry.itemId){
     const ix=S.sos.findIndex(x=>x.id===so.id);
@@ -183,8 +183,9 @@ function scannerNotFound(){
   if(!q.trim())return alert("Cari atau pilih barang yang tidak ditemukan terlebih dahulu.");
   scannerUI.q=q;
   const found=scannerCandidates();
-  if(!scannerUI.itemId && found.length===1)scannerPickItem(found[0].id);
-  else if(!scannerUI.itemId && found.length>1)return alert("Ada beberapa kandidat. Pilih barang yang benar terlebih dahulu.");
+  const exact=found.find(x=>[...itemBarcodes(x),x.sku,x.kode].some(v=>skey(v)===skey(q)));
+  if(!scannerUI.itemId && exact)scannerPickItem(exact.id);
+  else if(!scannerUI.itemId && found.length)return alert("Pilih barang yang benar dari daftar kandidat terlebih dahulu agar tidak salah menandai barang.");
   else if(!scannerUI.itemId){scannerUI.name=q;scannerUI.code="";}
   render();
   const qty=document.getElementById("sc_qty");if(qty)qty.value="0";
@@ -297,10 +298,7 @@ async function scannerAttachPhoto(input){
   if(!db||lock)return alert("Penyimpanan lokal tidak aktif. Foto tidak disimpan.");
   const so=scannerActiveSO(),loc=scannerActiveLocations().find(x=>x.id===scannerUI.locationId);
   if(!so||!loc)return alert("Pilih sesi dan lokasi terlebih dahulu.");
-  let entryId=scannerUI.entryId;
-  if(!entryId){entryId=uid();scannerUI.entryId=entryId;}
-  const type=document.getElementById("sc_photo_type")?.value||"Identifikasi";
-  const url=URL.createObjectURL(file);
+  const type=document.getElementById("sc_photo_type")?.value||"Identifikasi",url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
     const quality=assessPhotoQuality(img);
@@ -308,13 +306,19 @@ async function scannerAttachPhoto(input){
     const visual=confirm("Konfirmasi visual: objek/label terlihat utuh dan tidak tertutup? OK = sudah diperiksa, Batal = perlu ditinjau.");
     quality.visualStatus=visual?"Layak":"Perlu ditinjau";quality.visualCheckedAt=new Date().toISOString();
     if(!visual){quality.status="Perlu ditinjau";quality.issues=[...new Set([...quality.issues,"belum dikonfirmasi secara visual"])];}
-    const pid=uid();
+    const pid=uid(),rec=scannerRecord(so,loc,true);
     if(!(await put("ph:"+pid,shrink(img,1280))&&await put("th:"+pid,shrink(img,120))))throw new Error("Penyimpanan foto penuh atau ditolak.");
-    S.photos.push({id:pid,item:"scan:"+entryId,type,at:new Date().toISOString(),quality,
-      locationId:loc.id,locationName:loc.kode+" "+(loc.nama||""),scanner:true});
-    const rec=scannerRecord(so,loc,true),entry=rec.entries.find(x=>x.id===entryId);
-    if(entry){entry.photoIds=entry.photoIds||[];entry.photoIds.push(pid);}
-    audit("tambah foto scanner","scans",rec.id,{},{foto:type,photoId:pid,entryId});
+    if(type==="Dokumentasi lokasi"){
+      S.photos.push({id:pid,item:"scanloc:"+rec.id,type,at:new Date().toISOString(),quality,locationId:loc.id,locationName:loc.kode+" "+(loc.nama||""),scanner:true});
+      rec.photoIds=rec.photoIds||[];rec.photoIds.push(pid);
+    }else{
+      const entryId=scannerUI.entryId||uid();
+      S.photos.push({id:pid,item:"scan:"+entryId,type,at:new Date().toISOString(),quality,locationId:loc.id,locationName:loc.kode+" "+(loc.nama||""),scanner:true});
+      const entry=rec.entries.find(x=>x.id===entryId);
+      if(entry){entry.photoIds=entry.photoIds||[];entry.photoIds.push(pid);}
+      scannerUI.entryId=entryId;
+    }
+    audit("tambah foto scanner","scans",rec.id,{},{foto:type,photoId:pid});
     save("scanner_foto");toast("Foto "+type+" tersimpan.");
   }catch(e){toast("Foto gagal disimpan: "+(e.message||"file tidak dapat dibaca."));}
   finally{URL.revokeObjectURL(url);input.value="";render();}
