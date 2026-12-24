@@ -52,5 +52,3 @@
  };
 })();
 
-/* Re-render after this override is loaded: bootStorage may have rendered the legacy page first. */
-if(typeof render==="function") render();
