@@ -733,4 +733,18 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(advanced).toContain('if(activeTab==="seri"&&typeof sm96RenderSerialAudit==="function")sm96RenderSerialAudit()');
   });
 
+  it('kelayakan SO memblokir checklist barang bernilai tinggi yang belum diperiksa dan memberi peringatan tindak lanjut', () => {
+    const body = fn('soEligibility');
+    expect(body).toContain('checklist barang bernilai tinggi belum diselesaikan');
+    expect(body).toContain('pemeriksaan barang bernilai tinggi memerlukan tindak lanjut Admin');
+    expect(body).toContain('catalogItem?.highValue');
+  });
+
+  it('kelayakan SO membandingkan nomor seri dengan sesi lain', () => {
+    const body = fn('soEligibility');
+    expect(body).toContain('globalSerials=new Map()');
+    expect(body).toContain('juga tercatat pada sesi lain');
+    expect(body).toContain('x.id!==so.id&&!x.del');
+  });
+
 });
