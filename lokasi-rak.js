@@ -51,3 +51,6 @@
   return '<div style="margin:4px 0 16px"><h2>Lokasi & Rak</h2><div class="sub">Catat dan cari posisi barang tanpa memenuhi layar Stock Opname.</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tabs.map(([k,n])=>'<button class="'+(LR.tab===k?"":"g")+'" data-tab="'+k+'" onclick="lokasiRakTab(this.dataset.tab)">'+n+'</button>').join("")+'</div><div id="lr-body">'+body()+'</div>';
  };
 })();
+
+/* Re-render after this override is loaded: bootStorage may have rendered the legacy page first. */
+if(typeof render==="function") render();
