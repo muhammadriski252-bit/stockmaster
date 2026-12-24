@@ -116,6 +116,13 @@
     }
     el.innerHTML=`Diperiksa: ${checked} · File tidak tersedia lokal: ${missing} · Duplikasi: <b>${dups.length}</b>`+(dups.length?`<ul>${dups.map(x=>`<li>${safe(x.first.item||x.first.id)} ↔ ${safe(x.next.item||x.next.id)} · ${safe(x.next.type||"Foto")}</li>`).join("")}</ul>`:"<p>Tidak ditemukan file identik pada salinan lokal yang diperiksa.</p>");
   };
+  window.sm96UnmarkOldArchive=function(id){
+    if(!admin())return alert("Hanya Admin.");
+    const m=meta();if(!m.oldArchive||!Object.prototype.hasOwnProperty.call(m.oldArchive,id))return;
+    const previous=m.oldArchive[id];delete m.oldArchive[id];
+    if(typeof audit==="function")audit("batalkan tanda arsip lama","sos",id,previous,null);
+    if(typeof save==="function")save();paint();
+  };
   window.sm96MarkOldArchives=function(){
     if(!admin())return alert("Hanya Admin.");const date=$x("sm96-archive-date")?.value;if(!date)return alert("Pilih tanggal.");
     const d=data(),ids=(d.sos||[]).filter(s=>s.done&&!s.del&&String(s.endedAt||s.endAt||s.at||"").slice(0,10)<date).map(s=>s.id);
