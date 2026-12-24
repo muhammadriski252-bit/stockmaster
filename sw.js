@@ -1,6 +1,6 @@
 /* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v5";
-const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js"];
+const V = "stockmaster-v6";
+const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
