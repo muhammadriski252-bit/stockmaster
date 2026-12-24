@@ -848,7 +848,7 @@ function locGenSettingsHtml(){
   ["r3","Sekat Rak 3 (perkiraan awal 6)"],
   ["r4","Sekat Rak 4 (perkiraan awal 8)"],
   ["mesincuci","Sekat Lantai Mesin Cuci (belum pasti)"],
-  ["tv","Sekat Rak TV (belum pasti)"
+  ["tv","Sekat Rak TV (belum pasti)"]
  ];
  const inputs=fields.map(f=>'<label style="display:block;min-width:190px;flex:1">'+f[1]+'<input type="number" min="0" max="99" step="1" value="'+locGenCount(f[0])+'" style="width:100%;margin-top:4px" oninput="LOCGEN.counts.'+f[0]+'=Math.max(0,Math.min(99,Math.floor(Number(this.value)||0)));LOCGEN.preview=null"></label>').join("");
  const role=locGenIsAdmin();
