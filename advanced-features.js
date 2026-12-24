@@ -212,8 +212,8 @@
         const supplier=typeof supOf==="function"?supOf(s,l)||"-":l.supplier||s.sup||"-";
         const locations=Array.isArray(l.locationCounts)&&l.locationCounts.length?l.locationCounts:[{locationId:"",locationName:l.temuNama||l.lokasi||"Lokasi tidak tercatat",quantity:typeof phys==="function"?(phys(l)??0):0}];
         locations.forEach(loc=>{
-          const item=l.itemId||l.sku||l.kode||l.nama||"Barang",location=loc.locationName||loc.locationCode||loc.locationId||"Lokasi tidak tercatat";
-          const key=JSON.stringify([item,supplier,location]),prior=out.get(key)||{itemName:l.nama||l.sku||l.kode||"Barang",supplier,location,physical:0,system:Number(l.sys)||0};
+          const item=l.itemId||l.sku||l.kode||l.nama||"Barang",location=loc.locationName||loc.locationCode||loc.locationId||"Lokasi tidak tercatat",locationKey=loc.locationId||loc.locationCode||loc.locationName||"Lokasi tidak tercatat";
+          const key=JSON.stringify([item,supplier,locationKey]),prior=out.get(key)||{itemName:l.nama||l.sku||l.kode||"Barang",supplier,location,physical:0,system:Number(l.sys)||0};
           prior.physical+=Number(loc.quantity)||0;out.set(key,prior);
         });
       });
