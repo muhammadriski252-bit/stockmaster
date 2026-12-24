@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/stockmaster-pro-so-refresh
+      - feature/stockmaster-pro-approved-100-integration
   pull_request:
     branches:
       - main
