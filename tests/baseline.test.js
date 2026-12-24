@@ -44,7 +44,7 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
   it('service worker valid secara sintaks dan melewati request Supabase', () => {
     const worker = read('sw.js');
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
-    expect(worker).toContain('if (u.hostname.endsWith("supabase.co")) return');
+    expect(worker.replace(/\\s+/g, '')).toContain('if(u.hostname.endsWith("supabase.co"))return');
   });
   it('cache lokal dipisahkan berdasarkan UID dan peran yang diverifikasi', () => {
     const html = read('index.html');
