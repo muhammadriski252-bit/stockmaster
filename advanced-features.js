@@ -51,7 +51,7 @@
 
   function summaryPanel(d,sessions,t){
     const active=(d.sos||[]).filter(s=>!s.done&&!s.del).length;
-    const photos=(d.photos||[]).filter(p=>!p.del).length;
+    const photos=(d.photos||[]).filter(p=>!p.del).length,scans=(d.scans||[]).length;
     const unknown=(d.sos||[]).reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(x=>x.status!=="Selesai").length,0);
     const pendingSync=(d.queue||[]).filter(q=>q.status!=="Tersinkronisasi").length;
     const photoReview=(d.photos||[]).filter(p=>!p.del&&p.quality&&p.quality.status&&p.quality.status!=="Layak").length;
@@ -59,7 +59,7 @@
     if(unknown>=Number(t.barcode||5))alerts.push({label:"Antrean barcode menunggu Admin",count:unknown,tab:"pengingat"});
     if(photoReview>=Number(t.foto||20))alerts.push({label:"Foto perlu ditinjau",count:photoReview,tab:"foto"});
     if(pendingSync>0)alerts.push({label:"Perubahan menunggu sinkronisasi",count:pendingSync,tab:"kesehatan"});
-    const stats='<div class="dash-stats"><div class="tile"><span>Barang katalog</span><b>'+(d.items||[]).length+'</b></div><div class="tile"><span>Sesi SO aktif</span><b>'+active+'</b></div><div class="tile"><span>Arsip selesai</span><b>'+sessions.length+'</b></div><div class="tile"><span>Metadata foto</span><b>'+photos+'</b></div><div class="tile"><span>Barcode menunggu</span><b>'+unknown+'</b></div><div class="tile"><span>Antrean sinkron</span><b>'+pendingSync+'</b></div></div>';
+    const stats='<div class="dash-stats"><div class="tile"><span>Barang katalog</span><b>'+(d.items||[]).length+'</b></div><div class="tile"><span>Sesi SO aktif</span><b>'+active+'</b></div><div class="tile"><span>Arsip selesai</span><b>'+sessions.length+'</b></div><div class="tile"><span>Metadata foto</span><b>'+photos+'</b></div><div class="tile"><span>Riwayat scan</span><b>'+scans+'</b></div><div class="tile"><span>Barcode menunggu</span><b>'+unknown+'</b></div><div class="tile"><span>Antrean sinkron</span><b>'+pendingSync+'</b></div></div>';
     const alertRows=alerts.length?alerts.map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:8px 0"><span>'+safe(x.label)+' · <b>'+x.count+'</b></span>'+button("Periksa","sm96Tab('"+x.tab+"')")+'</div>').join(""):"<p class='mu'>Tidak ada peringatan yang melewati ambang saat ini.</p>";
     const actions='<div class="row" style="margin-top:12px;flex-wrap:wrap">'+button("Kesehatan aplikasi","sm96Tab('kesehatan')")+button("Periksa integritas data","sm96Tab('masalah')")+button("Backup pilihan","sm96Tab('backup')")+'</div>';
     return card("Pusat kontrol operasional","Ringkasan data aktif dan peringatan berdasarkan ambang Admin. Peringatan hanya membantu prioritas; tidak mengubah status data.",stats+"<h4>Peringatan prioritas</h4>"+alertRows+actions);
