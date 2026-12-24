@@ -28,7 +28,8 @@ const fn = name => {
 };
 
 const invoke = (name, bindings = {}) => {
-  const sandbox = { ...bindings };\n  sandbox.S = { items: [], suppliers: [], locs: [], photos: [], sos: [], snaps: [], cats: [], brands: [], audit: [], queue: [], ...(bindings.S || {}) };
+  const sandbox = { ...bindings };
+  sandbox.S = { items: [], suppliers: [], locs: [], photos: [], sos: [], snaps: [], cats: [], brands: [], audit: [], queue: [], ...(bindings.S || {}) };
   new Script(fn(name) + '\n' + 'globalThis.__fn = ' + name + ';', { filename: 'runtime-' + name }).runInNewContext(sandbox);
   return sandbox.__fn;
 };
