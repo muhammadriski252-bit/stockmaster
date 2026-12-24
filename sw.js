@@ -2,8 +2,8 @@
    Halaman: ambil dari internet dulu, kalau gagal pakai salinan.
    Pustaka (font, xlsx, jspdf, zxing): pakai salinan dulu.
    Supabase TIDAK pernah disimpan di salinan. */
-const V = "stockmaster-v2";
-const SHELL = ["./", "./index.html", "./scanner.js"];
+const V = "stockmaster-v3";
+const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 
 /* Pustaka yang dipakai aplikasi. Disimpan sejak awal agar impor .xlsx,
