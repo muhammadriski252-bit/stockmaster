@@ -125,4 +125,14 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('globalSearchRows=[]');
   });
 
+  it('riwayat scan disimpan ke data aplikasi, dibatasi, dan dihitung dalam pusat kontrol', () => {
+    expect(advanced).toContain('d.scans=Array.isArray(d.scans)?d.scans:[]');
+    expect(advanced).toContain('d.scans.push({id:');
+    expect(advanced).toContain('if(d.scans.length>50000)');
+    expect(advanced).toContain('save("scanner_scan")');
+    expect(advanced).toContain('["scans","Data pemindaian Scanner"]');
+    expect(advanced).toContain('scans=(d.scans||[]).length');
+    expect(advanced).toContain('Riwayat scan');
+  });
+
 });
