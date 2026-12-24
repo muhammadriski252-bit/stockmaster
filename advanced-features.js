@@ -230,10 +230,10 @@
     const body=rows.length?rows.map(x=>'<tr><td><b>'+safe(x.l.nama||x.l.sku||x.l.kode||"Barang")+'</b><small class="mu" style="display:block">'+safe(x.s.no||x.s.id)+'</small></td><td>'+safe(typeof supOf==="function"?supOf(x.s,x.l)||"-":x.l.supplier||"-")+'</td><td>'+safe(typeof phys==="function"?(phys(x.l)??"Belum ada"):"Belum ada")+'</td><td><button class="g" onclick="sm96OpenRecount(\''+x.s.id+'\')">Buka sesi</button></td></tr>').join(""):"<tr><td colspan='4'>Tidak ada barang yang menunggu hitung ulang pada sesi aktif.</td></tr>";
     return card("Mode pemeriksaan ulang terarah","Daftar ini hanya menampilkan barang pada sesi aktif yang ditandai Perlu Recount. Membuka sesi tidak mengubah hasil hitung atau status barang.",'<p>Barang menunggu hitung ulang: <b>'+rows.length+'</b></p><div style="overflow:auto;max-height:440px"><table><thead><tr><th>Barang / Sesi</th><th>Supplier</th><th>Fisik terakhir</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table></div>');
   }
-  window.sm96OpenRecount=function(sessionId){
-    const i=(data().sos||[]).findIndex(s=>s&&s.id===sessionId&&!s.done&&!s.del);
-    if(i<0)return alert("Sesi tidak lagi aktif atau tidak ditemukan.");
-    if(typeof ui!=="undefined")ui.so=i;
+  window.sm96OpenRecountByIndex=function(i){
+    const s=(data().sos||[])[Number(i)];
+    if(!s||s.done||s.del)return alert("Sesi tidak lagi aktif atau tidak ditemukan.");
+    if(typeof ui!=="undefined")ui.so=Number(i);
     go("Stock Opname");
   };
 
