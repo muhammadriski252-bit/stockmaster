@@ -150,4 +150,11 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('globalThis.crypto?.subtle?.digest');
   });
 
+  it('pencarian global mencakup riwayat pemindaian dan dapat membuka sesi asal', () => {
+    expect(advanced).toContain('(d.scans||[]).slice(-5000)');
+    expect(advanced).toContain('type:"Pemindaian"');
+    expect(advanced).toContain('row.sessionId');
+    expect(advanced).toContain('else go("Scanner")');
+  });
+
 });
