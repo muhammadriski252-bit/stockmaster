@@ -217,12 +217,12 @@
     return card("Pusat pemeriksaan data bermasalah","Pemeriksaan baca-saja atas struktur data dan konsistensi referensi. Tidak melakukan perbaikan otomatis.",'<p><b>'+b.length+'</b> temuan</p><div style="max-height:420px;overflow:auto"><ul>'+b.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join("")+'</ul></div><button onclick="sm96RefreshProblems()">Periksa ulang</button><span id="sm96-problem-status" class="mu"></span>');
   }
   function displayPanel(){
-    const compact=meta().displayDensity==="compact";
+    const compact=(()=>{try{return localStorage.getItem("stockmaster-display-density")==="compact"}catch(e){return false}})();
     return card("Pengaturan tampilan dan kepadatan informasi","Preferensi tampilan lokal untuk mengatur ruang antarbaris.",'<label class="row"><input type="radio" name="sm96-density" value="comfortable" '+(!compact?"checked":"")+' style="width:auto"> Nyaman</label><label class="row"><input type="radio" name="sm96-density" value="compact" '+(compact?"checked":"")+' style="width:auto"> Ringkas</label><button onclick="sm96SaveDensity()">Terapkan tampilan</button><span id="sm96-density-status" class="mu"></span>');
   }
   window.sm96RefreshProblems=function(){const e=$x("sm96-problem-status");if(e){const a=typeof valid==="function"?valid(data()):[],b=a.length?a:(typeof integ==="function"?integ(data()):[]);e.textContent=" Pemeriksaan ulang selesai: "+b.length+" temuan."; } };
-  window.sm96SaveDensity=function(){const v=document.querySelector('input[name="sm96-density"]:checked')?.value||"comfortable";meta().displayDensity=v;document.body.classList.toggle("sm96-compact",v==="compact");if(typeof save==="function")save();const e=$x("sm96-density-status");if(e)e.textContent="Preferensi tampilan disimpan.";};
-  document.body.classList.toggle("sm96-compact",meta().displayDensity==="compact");
+  window.sm96SaveDensity=function(){const v=document.querySelector('input[name="sm96-density"]:checked')?.value||"comfortable";try{localStorage.setItem("stockmaster-display-density",v)}catch(e){}document.body.classList.toggle("sm96-compact",v==="compact");const e=$x("sm96-density-status");if(e)e.textContent="Preferensi tampilan lokal disimpan.";};
+  document.body.classList.toggle("sm96-compact",(()=>{try{return localStorage.getItem("stockmaster-display-density")==="compact"}catch(e){return false}})());
 
   function auditRows(rows){return rows.length?`<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Tindakan</th><th>Jenis</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.at||"")}</td><td>${safe(x.who||"")}</td><td>${safe(x.act||"")}</td><td>${safe(x.k||"")}</td></tr>`).join("")}</tbody></table>`:"<p class='mu'>Belum ada catatan audit.</p>";}
   window.sm96RenderHighValue=function(){
