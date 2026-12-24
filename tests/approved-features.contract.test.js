@@ -5,6 +5,7 @@ import { Script } from 'node:vm';
 const html = readFileSync('index.html', 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
 const source = scripts.join('\n');
+const advanced = readFileSync('advanced-features.js', 'utf8');
 const fn = name => {
   const re = new RegExp('function ' + name + '\\s*\\(');
   const m = re.exec(source);
@@ -28,6 +29,7 @@ const fn = name => {
 
 const invoke = (name, bindings = {}) => {
   const sandbox = { ...bindings };
+  sandbox.S = { items: [], suppliers: [], locs: [], photos: [], sos: [], snaps: [], cats: [], brands: [], audit: [], queue: [], ...(bindings.S || {}) };
   new Script(fn(name) + '\n' + 'globalThis.__fn = ' + name + ';', { filename: 'runtime-' + name }).runInNewContext(sandbox);
   return sandbox.__fn;
 };
@@ -688,6 +690,83 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(fn('outRows')).toContain('referenceThumb(x.id)');
     expect(fn('unknownBarcodeCandidates')).toContain('referenceThumb(x.id)');
     expect(fn('thumb')).toContain('L[0]');
+  });
+
+
+  it('barcode utama, banyak barcode, dan alias barang dipakai bersama oleh pencarian serta validasi duplikasi', () => {
+    const body = fn('itemBarcodes');
+    expect(body).toContain('i?.barcode');
+    expect(body).toContain('i?.barcodes');
+    expect(body).toContain('i?.aliases');
+    expect(body).toContain('i?.alias');
+    expect(fn('barcodeOwner')).toContain('itemBarcodes(i)');
+  });
+
+  it('audit nomor seri dan IMEI menelusuri sesi aktif serta arsip dan menandai duplikasi lintas sesi', () => {
+    expect(advanced).toContain('["seri","Seri & IMEI"]');
+    expect(advanced).toContain('function serialAuditPanel(d)');
+    expect(advanced).toContain('window.sm96RenderSerialAudit=function()');
+    expect(advanced).toContain('(d.sos||[]).filter(s=>s&&!s.del)');
+    expect(advanced).toContain('counts.get(x.key)>1');
+    expect(advanced).toContain('Arsip selesai');
+    expect(advanced).toContain('Sesi aktif');
+    expect(advanced).toContain('Pemeriksaan hanya membaca data');
+  });
+
+  it('pemeriksaan kualitas katalog mendeteksi barcode/alias berulang, spasi, dan karakter kontrol', () => {
+    expect(advanced).toContain('withinItem.has(key)');
+    expect(advanced).toContain('Barcode/alias berulang pada barang yang sama');
+    expect(advanced).toContain('Barcode/alias memiliki spasi di awal/akhir');
+    expect(advanced).toContain('Barcode/alias mengandung spasi atau karakter kontrol');
+    expect(advanced).toContain('Barcode/alias ganda');
+  });
+
+  it('mode barang bernilai tinggi mewajibkan hasil checklist, menyimpan audit, dan menampilkan catatan pada arsip', () => {
+    expect(advanced).toContain('Checklist barang bernilai tinggi');
+    expect(advanced).toContain('Pilih hasil checklist barang bernilai tinggi sebelum menyimpan.');
+    expect(advanced).toContain('highValueInspection={status:state,note,checkedAt');
+    expect(advanced).toContain('pemeriksaan barang bernilai tinggi');
+    expect(advanced).toContain('Riwayat checklist barang bernilai tinggi');
+    expect(advanced).toContain('Belum tercatat');
+  });
+
+  it('audit nomor seri langsung dirender saat tab Seri & IMEI dibuka', () => {
+    expect(advanced).toContain('if(activeTab==="seri"&&typeof sm96RenderSerialAudit==="function")sm96RenderSerialAudit()');
+  });
+
+  it('kelayakan SO memblokir checklist barang bernilai tinggi yang belum diperiksa dan memberi peringatan tindak lanjut', () => {
+    const body = fn('soEligibility');
+    expect(body).toContain('checklist barang bernilai tinggi belum diselesaikan');
+    expect(body).toContain('pemeriksaan barang bernilai tinggi memerlukan tindak lanjut Admin');
+    expect(body).toContain('catalogItem?.highValue');
+  });
+
+  it('kelayakan SO membandingkan nomor seri dengan sesi lain', () => {
+    const body = fn('soEligibility');
+    expect(body).toContain('globalSerials=new Map()');
+    expect(body).toContain('juga tercatat pada sesi lain');
+    expect(body).toContain('x.id!==so.id&&!x.del');
+  });
+
+  it('papan kerja Admin membuka formulir tinjauan untuk antrean barcode yang dipilih', () => {
+    expect(advanced).toContain('sm96ReviewUnknownByIndex');
+    expect(advanced).toContain('reviewUnknownScan(Number(sessionIndex),q.id)');
+    expect(advanced).toContain('queueIndex:qi');
+    expect(advanced).toContain('Tinjau barcode');
+    expect(advanced).toContain('Identitas ditemukan');
+    expect(advanced).toContain('Bukan barcode barang');
+  });
+
+  it('perbandingan SO mengelompokkan lokasi berdasarkan ID stabil, bukan nama tampilan', () => {
+    expect(advanced).toContain('locationKey=loc.locationId||loc.locationCode||loc.locationName');
+    expect(advanced).toContain('JSON.stringify([item,supplier,locationKey])');
+  });
+
+  it('laporan SO dan Scanner menyertakan status serta catatan checklist barang bernilai tinggi', () => {
+    const body = fn('lpData');
+    expect(body).toContain('highValueInspection?.status');
+    expect(body).toContain('Pemeriksaan nilai tinggi');
+    expect(body).toContain('highValueInspection?.note');
   });
 
 });

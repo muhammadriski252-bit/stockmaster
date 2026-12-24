@@ -453,7 +453,7 @@ function priceHist(id){const it=S.items.find(i=>i.id===id);if(!it)return"";const
  return `<div class="card"><div class="row" style="margin:0 0 8px;justify-content:space-between"><b>Riwayat harga: ${esc(it.nama)} (${esc(it.sku||it.kode||"-")})</b><button class="g" onclick="ui.hist=null;render()">Tutup</button></div>${table(["Tanggal","Sumber","File","Harga Beli","Harga Jual"],L.map(x=>{const im=IM.get(x.m)||(x.m==="manual"?{at:x.at,jenis:"Edit manual"}:{});return `<tr><td>${im.at?new Date(im.at).toLocaleString("id-ID"):"-"}</td><td>${esc(im.jenis||"-")}</td><td>${esc(im.file||"-")}</td><td>${cell(x.bo,x.bn)}</td><td>${cell(x.jo,x.jn)}</td></tr>`}).join(""))}</div>`}
 function supId(n){n=(n||"").trim();if(!n)return"";let s=S.suppliers.find(x=>x.nama.toLowerCase()===n.toLowerCase());if(!s){s={id:uid(),nama:n};S.suppliers.push(s)}else if(s.del){audit("pulihkan","suppliers",s.id,{del:s.del},{});delete s.del}return s.id}
 const supName=id=>(S.suppliers.find(s=>s.id===id)||{}).nama||"-";
-function itemBarcodes(i){return [...new Set([i?.barcode,...(Array.isArray(i?.barcodes)?i.barcodes:[])].map(v=>String(v||"").trim()).filter(Boolean))]}
+function itemBarcodes(i){const aliases=Array.isArray(i?.aliases)?i.aliases:(Array.isArray(i?.alias)?i.alias:[i?.alias]);return [...new Set([i?.barcode,...(Array.isArray(i?.barcodes)?i.barcodes:[]),...aliases].map(v=>String(v||"").trim()).filter(Boolean))]}
 function barcodeOwner(code,excludeId=""){const q=skey(code);return q?(S.items||[]).find(i=>i.id!==excludeId&&itemBarcodes(i).some(v=>skey(v)===q)):null}
 function addItem(){const n=$("n").value.trim(),sku=$("k").value.trim();if(!n)return alert("Nama barang wajib diisi.");if(!sku)return alert("SKU wajib diisi.");if(S.items.some(i=>i.sku&&skey(i.sku)===skey(sku)))return alert("SKU sudah dipakai barang lain.");if(barcodeOwner($("b").value.trim()))return alert("Barcode sudah dipakai barang lain.");S.items.push({id:uid(),sku,kode:"",barcode:$("b").value.trim(),nama:n,supplierId:supId($("s").value),kategoriId:"",hargaBeli:null,hargaJual:null,status:"Aktif"});audit("tambah","items",S.items.at(-1).id,{},{nama:n,sku,status:"Aktif"});save("tambah_barang");render()}
 function addSimple(key){
@@ -542,7 +542,8 @@ function fin(i,j,r){const s=S.sos[i],l=s?.lines[j],x=l?.rounds?.[r];if(!s||s.don
 function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==null);if(!u.length)return alert("Tidak ada barang yang boleh diberi nol otomatis. Barang bertanda Perlu Recount harus dihitung ulang terlebih dahulu.");ask(`${u.length} barang yang belum dihitung akan diberi fisik 0 (nol otomatis). Hasil ini ditandai otomatis, bukan hitung manual. Barang bertanda Perlu Recount tidak akan diubah. Lanjutkan?`,()=>{u.forEach(l=>{l.auto=true;l.final=null});audit("nol otomatis","sos",s.id,{},{jumlahBarang:u.length});save("nol_otomatis");render()})}
 /* Pemeriksaan kelayakan sebelum hasil SO diarsipkan. Tidak mengubah hitungan atau master data. */
 function soEligibility(so){
- const L=aktif(so),blocking=[],warnings=[],serials=new Map();
+ const L=aktif(so),blocking=[],warnings=[],serials=new Map(),globalSerials=new Map();
+ (S.sos||[]).filter(x=>x&&x.id!==so.id&&!x.del).forEach(other=>(other.lines||[]).filter(line=>line&&!line.batal).forEach(line=>(line.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(key){const owners=globalSerials.get(key)||[];owners.push(other.no||other.id);globalSerials.set(key,owners)}})));
  (so.positionChecks||[]).forEach(p=>{if(p.status!=="Selesai diperiksa"){const loc=(S.locs||[]).find(x=>x.id===p.locationId);blocking.push("Posisi "+(loc?.kode||p.locationId)+": pemeriksaan posisi belum diselesaikan")}});
  let selisih=0,tidakDitemukan=0,nolOtomatis=0,seri=0,aksesoriTidakLengkap=0;
  L.forEach((l,j)=>{
@@ -555,8 +556,9 @@ function soEligibility(so){
   if(l.sys!=null&&!Number.isFinite(Number(l.sys)))blocking.push(label+": saldo sistem bukan angka yang valid");
   if(l.sys==null)warnings.push(label+": saldo sistem tidak tersedia");
   const v=phys(l);if(v!=null&&Number.isFinite(Number(v))&&l.sys!=null&&Number.isFinite(Number(l.sys))&&Number(v)!==Number(l.sys))selisih++;
-  (l.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(!key)return;seri++;if(serials.has(key))warnings.push("Nomor seri/IMEI "+key+" tercatat lebih dari sekali ("+serials.get(key)+" dan "+label+")");else serials.set(key,label)});
+  (l.serialNumbers||[]).forEach(sn=>{const key=String(sn||"").trim().toUpperCase();if(!key)return;seri++;if(serials.has(key))warnings.push("Nomor seri/IMEI "+key+" tercatat lebih dari sekali dalam sesi ini ("+serials.get(key)+" dan "+label+")");else serials.set(key,label);if(globalSerials.has(key))warnings.push("Nomor seri/IMEI "+key+" juga tercatat pada sesi lain: "+globalSerials.get(key).join(", "))});
   if(l.accessoryCheck&&l.accessoryCheck.status==="Tidak lengkap")aksesoriTidakLengkap++;
+  const catalogItem=S.items.find(x=>x.id===l.itemId);if(catalogItem?.highValue){if(!["Lengkap","Perlu tindak lanjut"].includes(l.highValueInspection?.status))blocking.push(label+": checklist barang bernilai tinggi belum diselesaikan");else if(l.highValueInspection.status==="Perlu tindak lanjut")warnings.push(label+": pemeriksaan barang bernilai tinggi memerlukan tindak lanjut Admin");}
   if(l.unregistered||l.luar)warnings.push(label+": barang tambahan/belum terdaftar, pastikan tindak lanjut Admin");
  });
  return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:L.length,selisih,tidakDitemukan,nolOtomatis,nomorSeri:seri,aksesoriTidakLengkap}};
@@ -1521,21 +1523,23 @@ function lpData(){if(LP.j==="rusak"||LP.j==="tangan")return{h:["Tanggal","Jenis"
    const counts=Array.isArray(l.locationCounts)&&l.locationCounts.length?l.locationCounts:[{locationId:l.temu||"",locationName:l.temuNama||"Lokasi belum dicatat",quantity:phys(l),complete:true,legacy:true}];
    const photoCount=(S.photos||[]).filter(p=>p.item===soKey(s,j)&&!p.del).length;
    counts.forEach(x=>{const loc=(S.locs||[]).find(z=>z.id===x.locationId),position=(s.positionChecks||[]).find(z=>z.locationId===x.locationId),status=x.complete===false?"Belum selesai dihitung":position?.status||"Belum diperiksa";
-    rows.push([d,s.no,sp,l.sku||l.kode||"",l.nama,x.locationCode||loc?.kode||x.locationName||l.temuNama||"Lokasi belum dicatat",x.quantity??"",status,photoCount,l.luar?"Barang tambahan SO":l.unregistered?"Belum terdaftar":"Katalog/Snapshot",l.note||""]);
+    const highItem=S.items.find(z=>z.id===l.itemId),highValueText=highItem?.highValue?(l.highValueInspection?.status||"Belum diperiksa")+(l.highValueInspection?.note?" — "+l.highValueInspection.note:""):"-";
+     rows.push([d,s.no,sp,l.sku||l.kode||"",l.nama,x.locationCode||loc?.kode||x.locationName||l.temuNama||"Lokasi belum dicatat",x.quantity??"",status,photoCount,l.luar?"Barang tambahan SO":l.unregistered?"Belum terdaftar":"Katalog/Snapshot",l.note||"",highValueText]);
    });
   })});
-  return{h:["Tanggal","No SO","Supplier","SKU","Barang","Lokasi","Jumlah fisik lokasi","Status posisi","Foto bukti","Sumber barang","Catatan"],r:rows};
+  return{h:["Tanggal","No SO","Supplier","SKU","Barang","Lokasi","Jumlah fisik lokasi","Status posisi","Foto bukti","Sumber barang","Catatan","Pemeriksaan nilai tinggi"],r:rows};
  }
  const finalOnly=LP.j==="final",r=[];
  doneList().forEach(s=>{if(finalOnly&&!soIsLocked(s))return;s.lines.forEach(l=>{if(l.batal)return;const sp=supOf(s,l),d=day(ended(s));if(!lpIn(d,sp,l))return;const p=phys(l),sel=p==null||l.sys==null?"":+(p-l.sys).toFixed(3),nf=!!eff(l)?.nf;
   if(LP.j==="selisih"&&!sel)return;if(LP.j==="nf"&&!nf)return;
   const decision=keputusanAdminTerakhir(l),recon=rekonsiliasiStatus(l);
-  const row=[d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp,l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||""];
+  const highItem=S.items.find(z=>z.id===l.itemId),highValueText=highItem?.highValue?(l.highValueInspection?.status||"Belum diperiksa")+(l.highValueInspection?.note?" — "+l.highValueInspection.note:""):"-";
+   const row=[d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp,l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||"",highValueText];
   if(finalOnly)row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",decision?.catatan||"",recon);
   else if(LP.j==="so")row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",recon);
   r.push(row);
  })});
- const h=["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan"];
+ const h=["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan","Pemeriksaan nilai tinggi"];
  if(finalOnly)h.push("Persetujuan SO","Keputusan Admin","Catatan Keputusan","Status Rekonsiliasi");else if(LP.j==="so")h.push("Persetujuan SO","Keputusan Admin","Status Rekonsiliasi");
  return{h,r}}
 const LIB={};
@@ -1654,7 +1658,7 @@ async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||p
  return bad}
 async function photoSync(){let bad=0;for(const m of S.photos||[]){for(const p of["ph","th"]){const k=p+":"+m.id,path=`/storage/v1/object/photos/${p}/${m.id}`;try{const v=await getK(k);
    if(v&&!SY.up[k]){try{await api(path,{method:"POST",body:await(await fetch(v)).blob()})}catch(e){if(!/exist|Duplicate/i.test(e.message))throw e}SY.up[k]=1}
-   else if(!v){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}}catch(e){bad++}}}return bad}
+   else if(!v&&!(m.localCleanedAt&&SY.up[k])){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}}catch(e){bad++}}}return bad}
 async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syMsg="Offline. Menunggu internet.";return syShow()}
  syBusy=true;syMsg="Sedang disinkronisasi…";syShow();
  try{const verifiedRole=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();if(!["admin","pendamping"].includes(verifiedRole)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
@@ -4640,3 +4644,4 @@ bootStorage();
 </script>
 
 <script src="./scanner.js"></script>
+<script src="./advanced-features.js"></script>
