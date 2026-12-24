@@ -18,7 +18,7 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"],["kesehatan","Kesehatan aplikasi"],["masalah","Data bermasalah"],["tampilan","Tampilan"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"],["kesehatan","Kesehatan aplikasi"],["masalah","Data bermasalah"],["tampilan","Tampilan"],["recount","Recount terarah"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
@@ -43,6 +43,7 @@
     if(activeTab==="kesehatan")return healthPanel(d);
     if(activeTab==="masalah")return problemsPanel(d);
     if(activeTab==="tampilan")return displayPanel();
+    if(activeTab==="recount")return recountPanel(d);
     return summaryPanel(d,sessions,thresholds);
   }
 
@@ -216,6 +217,26 @@
     const a=typeof valid==="function"?valid(d):[],b=a.length?a:(typeof integ==="function"?integ(d):[]);
     return card("Pusat pemeriksaan data bermasalah","Pemeriksaan baca-saja atas struktur data dan konsistensi referensi. Tidak melakukan perbaikan otomatis.",'<p><b>'+b.length+'</b> temuan</p><div style="max-height:420px;overflow:auto"><ul>'+b.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join("")+'</ul></div><button onclick="sm96RefreshProblems()">Periksa ulang</button><span id="sm96-problem-status" class="mu"></span>');
   }
+  function recountPanel(d){
+    const rows=[];
+    (d.sos||[]).forEach((s,i)=>{
+      if(!s||s.done||s.del)return;
+      (s.lines||[]).forEach((l,j)=>{
+        if(!l||l.batal)return;
+        const state=typeof stat==="function"?stat(l)[0]:"";
+        if(l.recount||state==="Perlu Recount")rows.push({s,i,l,j,state});
+      });
+    });
+    const body=rows.length?rows.map(x=>'<tr><td><b>'+safe(x.l.nama||x.l.sku||x.l.kode||"Barang")+'</b><small class="mu" style="display:block">'+safe(x.s.no||x.s.id)+'</small></td><td>'+safe(typeof supOf==="function"?supOf(x.s,x.l)||"-":x.l.supplier||"-")+'</td><td>'+safe(typeof phys==="function"?(phys(x.l)??"Belum ada"):"Belum ada")+'</td><td><button class="g" onclick="sm96OpenRecount(\''+x.s.id+'\')">Buka sesi</button></td></tr>').join(""):"<tr><td colspan='4'>Tidak ada barang yang menunggu hitung ulang pada sesi aktif.</td></tr>";
+    return card("Mode pemeriksaan ulang terarah","Daftar ini hanya menampilkan barang pada sesi aktif yang ditandai Perlu Recount. Membuka sesi tidak mengubah hasil hitung atau status barang.",'<p>Barang menunggu hitung ulang: <b>'+rows.length+'</b></p><div style="overflow:auto;max-height:440px"><table><thead><tr><th>Barang / Sesi</th><th>Supplier</th><th>Fisik terakhir</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table></div>');
+  }
+  window.sm96OpenRecount=function(sessionId){
+    const i=(data().sos||[]).findIndex(s=>s&&s.id===sessionId&&!s.done&&!s.del);
+    if(i<0)return alert("Sesi tidak lagi aktif atau tidak ditemukan.");
+    if(typeof ui!=="undefined")ui.so=i;
+    go("Stock Opname");
+  };
+
   function displayPanel(){
     const compact=(()=>{try{return localStorage.getItem("stockmaster-display-density")==="compact"}catch(e){return false}})();
     return card("Pengaturan tampilan dan kepadatan informasi","Preferensi tampilan lokal untuk mengatur ruang antarbaris.",'<label class="row"><input type="radio" name="sm96-density" value="comfortable" '+(!compact?"checked":"")+' style="width:auto"> Nyaman</label><label class="row"><input type="radio" name="sm96-density" value="compact" '+(compact?"checked":"")+' style="width:auto"> Ringkas</label><button onclick="sm96SaveDensity()">Terapkan tampilan</button><span id="sm96-density-status" class="mu"></span>');
