@@ -68,7 +68,8 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('typeof buktiBox==="function"');
     expect(advanced).toContain('typeof saveLocationCount==="function"');
     expect(advanced).toContain('qty.value=String(raw*factor)');
-    expect(advanced).toContain('finally{qty.value=original;}');
+    expect(advanced).toContain('finally{if(qty.isConnected)qty.value=original;}');
+    expect(advanced).toContain('refreshedUnit.value=unit;refreshedQty.value=original;');
     expect(advanced).toContain('sm96SaveUnitConversion');
   });
 
