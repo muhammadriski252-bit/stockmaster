@@ -65,8 +65,8 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
   });
 
   it('konversi satuan dipakai saat menyimpan hitungan fisik lokasi', () => {
-    expect(advanced).toContain('function buktiBox');
-    expect(advanced).toContain('function saveLocationCount');
+    expect(advanced).toContain('typeof buktiBox==="function"');
+    expect(advanced).toContain('typeof saveLocationCount==="function"');
     expect(advanced).toContain('qty.value=String(raw*factor)');
     expect(advanced).toContain('sm96SaveUnitConversion');
   });
