@@ -11,14 +11,16 @@ describe('Generator Lokasi & Rak fleksibel', () => {
     expect(html).toContain('KULKAS-LANTAI');
     expect(html).toContain('MESIN-CUCI-LANTAI');
     expect(html).toContain('RAK-TV-AREA');
-    expect(html).toContain('R1-S01-LANTAI');
-    expect(html).toContain('R1-S01-T1');
-    expect(html).toContain('R1-S01-T2');
+    expect(html).toContain('const code="R"+r+"-S"+sn+"-"+level[0]');
+    expect(html).toContain('["LANTAI","Lantai"]');
+    expect(html).toContain('["T1","Tingkat 1"]');
+    expect(html).toContain('["T2","Tingkat 2"]');
   });
 
   it('membuat ID stabil dari kode dan memungkinkan penambahan sekat', () => {
     expect(html).toContain('id:"loc_auto_"+kode.toLowerCase().replace');
     expect(html).toContain('locGenCount(z.key)');
+    expect(html).toContain('const n=String(i).padStart(2,"0"),code=z.prefix+"-S"+n');
     expect(html).toContain('locGenCount("r"+r)');
     expect(html).toContain('max="99"');
   });
