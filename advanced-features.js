@@ -226,7 +226,7 @@
   }
   window.sm96SearchEverywhere=function(){
     const q=String($x("sm96-global-q")?.value||"").trim().toLowerCase(),el=$x("sm96-global-results");if(!el)return;
-    if(!q){el.innerHTML="";return;}const d=data(),rows=[];
+    if(!q){globalSearchRows=[];el.innerHTML="";return;}const d=data(),rows=[];
     (d.items||[]).forEach(x=>{const vals=[x.nama,x.sku,x.kode,x.barcode,x.alias,...(typeof itemBarcodes==="function"?itemBarcodes(x):[])];if(vals.some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Barang",name:x.nama||x.sku,id:x.id,detail:x.sku||x.kode||""});});
     (d.suppliers||[]).forEach(x=>{if([x.nama,x.kode,x.info].some(v=>String(v||"").toLowerCase().includes(q)))rows.push({type:"Supplier",name:x.nama,id:x.id,detail:x.kode||""});});
     (d.cats||[]).forEach(x=>{if(String(x.nama||"").toLowerCase().includes(q))rows.push({type:"Kategori",name:x.nama,id:x.id,detail:""});});
