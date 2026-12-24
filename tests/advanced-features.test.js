@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const advanced = readFileSync('advanced-features.js', 'utf8');
+const worker = readFileSync('sw.js', 'utf8');
+
+describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
+  it('modul fitur tambahan memiliki sintaks JavaScript valid', () => {
+    expect(() => new Script(advanced, { filename: 'advanced-features.js' })).not.toThrow();
+  });
+
+  it('modul fitur tambahan terhubung ke navigasi dan renderer aplikasi', () => {
+    expect(advanced).toContain('nav=navWithCenter;go=goWithCenter;render=renderWithCenter;');
+    expect(advanced).toContain('Pusat Fitur Tambahan');
+    expect(advanced).toContain('function paint()');
+    expect(advanced).toContain('function tabBody(');
+  });
+
+  it('alat Admin mencakup pemeriksaan katalog, barang bernilai tinggi, konversi satuan, dan audit', () => {
+    for (const token of ['function qualityPanel(', 'function highValuePanel(', 'function conversionPanel(', 'function historyPanel(', 'sm96SaveUnitConversion', 'sm96SetHighValue']) {
+      expect(advanced).toContain(token);
+    }
+  });
+
+  it('pencarian global mencakup katalog, supplier, kategori, lokasi, sesi, Snapshot, dan catatan', () => {
+    for (const token of ['d.items', 'd.suppliers', 'd.cats', 'd.locs', 'd.sos', 'd.snaps', 'd.notes', 'sm96SearchEverywhere']) {
+      expect(advanced).toContain(token);
+    }
+  });
+
+  it('backup selektif menyertakan data Scanner dan antrean sinkronisasi', () => {
+    for (const token of ['"scans"', '"queue"', '"imports"', '"purged"', 'sm96ExportSelected']) {
+      expect(advanced).toContain(token);
+    }
+  });
+
+  it('pembersihan foto lokal hanya dilakukan saat penyimpanan hampir penuh dan foto sudah tersinkron', () => {
+    expect(advanced).toContain('usage/quota<0.9');
+    expect(advanced).toContain('Date.now()-30*86400000');
+    expect(advanced).toContain('keys.every(k=>!!SY.up[k])');
+    expect(advanced).toContain('localCleanedAt');
+  });
+
+  it('service worker menyimpan aset aplikasi yang benar dan mengecualikan Supabase dari cache', () => {
+    expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
+    expect(worker).toContain('"./advanced-features.js"');
+    expect(worker).toContain('if(u.hostname.endsWith("supabase.co"))return');
+    expect(worker).toContain('stockmaster-v4');
+  });
+});
