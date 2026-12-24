@@ -461,6 +461,19 @@
     };
   }
 
+  if(typeof arcDetail==="function"){
+    const baseArcDetail=arcDetail;
+    arcDetail=function(i){
+      const html=baseArcDetail(i),s=data().sos?.[i];if(!s)return html;
+      const rows=(s.lines||[]).filter(l=>l&&!l.batal&&((data().items||[]).find(x=>x.id===l.itemId)?.highValue||l.highValueInspection)).map(l=>{
+        const item=(data().items||[]).find(x=>x.id===l.itemId),check=l.highValueInspection||{};
+        return '<tr><td>'+safe(l.nama||l.sku||l.kode||"Barang")+'</td><td>'+safe(check.status||"Belum tercatat")+'</td><td>'+safe(check.note||"-")+'</td><td>'+safe(check.checkedAt||"-")+'</td></tr>';
+      });
+      if(!rows.length)return html;
+      return html+card("Riwayat checklist barang bernilai tinggi","Catatan pemeriksaan khusus disimpan bersama hasil SO dan ditampilkan pada arsip.",'<div style="overflow:auto"><table><thead><tr><th>Barang</th><th>Hasil</th><th>Catatan</th><th>Waktu</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></div>');
+    };
+  }
+
   nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
