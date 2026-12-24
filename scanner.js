@@ -179,14 +179,14 @@ function scannerSaveEntry(){
   render();
 }
 function scannerNotFound(){
-  const q=document.getElementById("sc_q")?.value||scannerUI.q;
-  if(!q.trim())return alert("Cari atau pilih barang yang tidak ditemukan terlebih dahulu.");
-  scannerUI.q=q;
+  const q=document.getElementById("sc_q")?.value||scannerUI.q||scannerUI.name||scannerUI.code;
+  if(!String(q||"").trim()&&!scannerUI.itemId)return alert("Cari atau pilih barang yang tidak ditemukan terlebih dahulu.");
+  scannerUI.q=String(q||"");
   const found=scannerCandidates();
   const exact=found.find(x=>[...itemBarcodes(x),x.sku,x.kode].some(v=>skey(v)===skey(q)));
   if(!scannerUI.itemId && exact)scannerPickItem(exact.id);
   else if(!scannerUI.itemId && found.length)return alert("Pilih barang yang benar dari daftar kandidat terlebih dahulu agar tidak salah menandai barang.");
-  else if(!scannerUI.itemId){scannerUI.name=q;scannerUI.code="";}
+  else if(!scannerUI.itemId){scannerUI.name=String(q||"");scannerUI.code="";}
   render();
   const qty=document.getElementById("sc_qty");if(qty)qty.value="0";
   const note=document.getElementById("sc_note");if(note&&!note.value)note.value="Tidak ditemukan pada posisi ini.";
