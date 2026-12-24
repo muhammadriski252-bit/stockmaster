@@ -1523,21 +1523,23 @@ function lpData(){if(LP.j==="rusak"||LP.j==="tangan")return{h:["Tanggal","Jenis"
    const counts=Array.isArray(l.locationCounts)&&l.locationCounts.length?l.locationCounts:[{locationId:l.temu||"",locationName:l.temuNama||"Lokasi belum dicatat",quantity:phys(l),complete:true,legacy:true}];
    const photoCount=(S.photos||[]).filter(p=>p.item===soKey(s,j)&&!p.del).length;
    counts.forEach(x=>{const loc=(S.locs||[]).find(z=>z.id===x.locationId),position=(s.positionChecks||[]).find(z=>z.locationId===x.locationId),status=x.complete===false?"Belum selesai dihitung":position?.status||"Belum diperiksa";
-    rows.push([d,s.no,sp,l.sku||l.kode||"",l.nama,x.locationCode||loc?.kode||x.locationName||l.temuNama||"Lokasi belum dicatat",x.quantity??"",status,photoCount,l.luar?"Barang tambahan SO":l.unregistered?"Belum terdaftar":"Katalog/Snapshot",l.note||""]);
+    const highItem=S.items.find(z=>z.id===l.itemId),highValueText=highItem?.highValue?(l.highValueInspection?.status||"Belum diperiksa")+(l.highValueInspection?.note?" — "+l.highValueInspection.note:""):"-";
+     rows.push([d,s.no,sp,l.sku||l.kode||"",l.nama,x.locationCode||loc?.kode||x.locationName||l.temuNama||"Lokasi belum dicatat",x.quantity??"",status,photoCount,l.luar?"Barang tambahan SO":l.unregistered?"Belum terdaftar":"Katalog/Snapshot",l.note||"",highValueText]);
    });
   })});
-  return{h:["Tanggal","No SO","Supplier","SKU","Barang","Lokasi","Jumlah fisik lokasi","Status posisi","Foto bukti","Sumber barang","Catatan"],r:rows};
+  return{h:["Tanggal","No SO","Supplier","SKU","Barang","Lokasi","Jumlah fisik lokasi","Status posisi","Foto bukti","Sumber barang","Catatan","Pemeriksaan nilai tinggi"],r:rows};
  }
  const finalOnly=LP.j==="final",r=[];
  doneList().forEach(s=>{if(finalOnly&&!soIsLocked(s))return;s.lines.forEach(l=>{if(l.batal)return;const sp=supOf(s,l),d=day(ended(s));if(!lpIn(d,sp,l))return;const p=phys(l),sel=p==null||l.sys==null?"":+(p-l.sys).toFixed(3),nf=!!eff(l)?.nf;
   if(LP.j==="selisih"&&!sel)return;if(LP.j==="nf"&&!nf)return;
   const decision=keputusanAdminTerakhir(l),recon=rekonsiliasiStatus(l);
-  const row=[d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp,l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||""];
+  const highItem=S.items.find(z=>z.id===l.itemId),highValueText=highItem?.highValue?(l.highValueInspection?.status||"Belum diperiksa")+(l.highValueInspection?.note?" — "+l.highValueInspection.note:""):"-";
+   const row=[d,s.no,l.sku||l.kode||"",l.nama,lpBrand(l)||"-",sp,l.luar?"Barang tambahan SO":"Snapshot",l.sys??0,p??"",sel,stat(l)[0]+(l.auto?" (nol otomatis)":""),l.note||"",highValueText];
   if(finalOnly)row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",decision?.catatan||"",recon);
   else if(LP.j==="so")row.push(soApprovalStage(s),decision?.status||"Belum diputuskan",recon);
   r.push(row);
  })});
- const h=["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan"];
+ const h=["Tanggal","No SO","SKU","Barang","Merek","Supplier","Sumber","Snapshot","Fisik","Selisih","Status","Catatan","Pemeriksaan nilai tinggi"];
  if(finalOnly)h.push("Persetujuan SO","Keputusan Admin","Catatan Keputusan","Status Rekonsiliasi");else if(LP.j==="so")h.push("Persetujuan SO","Keputusan Admin","Status Rekonsiliasi");
  return{h,r}}
 const LIB={};
