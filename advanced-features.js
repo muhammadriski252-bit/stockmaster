@@ -143,9 +143,9 @@
         else skuSeen.set(key,it.id);
       }
       if(!it.supplierId&&!it.supplier)bad.push("Supplier belum terhubung · "+(name||it.id));
-      else if(it.supplierId&&suppliers.size&&!suppliers.has(it.supplierId))bad.push("Referensi supplier tidak ditemukan · "+(name||it.id));
+      else if(it.supplierId&&!suppliers.has(it.supplierId))bad.push("Referensi supplier tidak ditemukan · "+(name||it.id));
       if(!it.kategoriId&&!it.kategori)bad.push("Kategori belum terhubung · "+(name||it.id));
-      else if(it.kategoriId&&categories.size&&!categories.has(it.kategoriId))bad.push("Referensi kategori tidak ditemukan · "+(name||it.id));
+      else if(it.kategoriId&&!categories.has(it.kategoriId))bad.push("Referensi kategori tidak ditemukan · "+(name||it.id));
       const codes=[...new Set((typeof itemBarcodes==="function"?itemBarcodes(it):[it.barcode,it.kode,...(it.barcodes||[]),...(it.aliases||[]) ]).map(x=>String(x||"").trim()).filter(Boolean))];
       if(!codes.length)bad.push("Barcode/alias belum tersedia · "+(name||it.id));
       for(const code of codes){
