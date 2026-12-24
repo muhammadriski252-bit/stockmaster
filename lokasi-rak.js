@@ -49,7 +49,7 @@
  window.lokasiRakOpenLocation=id=>{LR.tab="history";LR.location=id;render()};
  window.lokasiRakSelectLocation=id=>{LR.location=id;if(scannerActiveSO&&scannerActiveSO())scannerSetLocation(id);else lokasiRakRefresh()};
  locPage=function(){
-  return '<div style="margin:4px 0 16px"><h2>Lokasi & Rak</h2><div class="sub">Catat dan cari posisi barang tanpa memenuhi layar Stock Opname.</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tabs.map(([k,n])=>'<button class="'+(LR.tab===k?"":"g")+'" onclick="lokasiRakTab(\''+k+'\')">'+n+'</button>').join("")+'</div><div id="lr-body">'+body()+'</div>';
+  return '<div style="margin:4px 0 16px"><h2>Lokasi & Rak</h2><div class="sub">Catat dan cari posisi barang tanpa memenuhi layar Stock Opname.</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tabs.map(([k,n])=>'<button class="'+(LR.tab===k?"":"g")+'" onclick="lokasiRakTab(\\''+k+'\\')">'+n+'</button>').join("")+'</div><div id="lr-body">'+body()+'</div>';
  };STOCKMASTER PRO · Lokasi & Rak workspace */
 (function(){
  const LR=window.LOKASI_RAK={tab:"scan",q:"",supplier:"",period:"",session:"",location:""};
