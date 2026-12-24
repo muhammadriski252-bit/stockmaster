@@ -18,7 +18,7 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"],["kesehatan","Kesehatan aplikasi"],["masalah","Data bermasalah"],["tampilan","Tampilan"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
@@ -37,6 +37,9 @@
     if(activeTab==="foto")return photoCenterPanel(d);
     if(activeTab==="pengingat")return reminderPanel(d);
     if(activeTab==="bantuan")return helpPanel();
+    if(activeTab==="kesehatan")return healthPanel(d);
+    if(activeTab==="masalah")return problemsPanel(d);
+    if(activeTab==="tampilan")return displayPanel();
     return summaryPanel(d,sessions,thresholds);
   }
   function summaryPanel(d,sessions,t){
@@ -176,6 +179,26 @@
   window.sm96FilterPhotos=function(){
     const q=$x("sm96-photo-type")?.value||"",rows=(data().photos||[]).filter(x=>!x.del&&(!q||(x.type||"Tanpa kategori")===q)),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);
   };
+
+
+  function healthPanel(d){
+    const pending=typeof SY!=="undefined"&&SY&&SY.rev?Object.keys(SY.rev).length:0,offline=!navigator.onLine;
+    const photoMissing=(d.photos||[]).filter(p=>!p.del).length;
+    const issues=typeof valid==="function"?valid(d):[];
+    const deeper=issues.length?issues:(typeof integ==="function"?integ(d):[]);
+    return card("Dashboard kondisi kesehatan aplikasi","Status dihitung saat panel dibuka; tidak menggantikan pemeriksaan browser langsung.",'<div class="dash-stats"><div class="tile"><span>Koneksi</span><b>'+(offline?"Offline":"Online")+'</b></div><div class="tile"><span>Perubahan menunggu sinkron</span><b>'+pending+'</b></div><div class="tile"><span>Metadata foto aktif</span><b>'+photoMissing+'</b></div><div class="tile"><span>Temuan integritas</span><b>'+deeper.length+'</b></div></div><p class="mu">Akun: '+safe(typeof AU!=="undefined"&&AU?AU.role:"Lokal / belum masuk")+' · IndexedDB: '+(typeof persist!=="undefined"?safe(persist):"status tidak tersedia")+'</p>');
+  }
+  function problemsPanel(d){
+    const a=typeof valid==="function"?valid(d):[],b=a.length?a:(typeof integ==="function"?integ(d):[]);
+    return card("Pusat pemeriksaan data bermasalah","Pemeriksaan baca-saja atas struktur data dan konsistensi referensi. Tidak melakukan perbaikan otomatis.",'<p><b>'+b.length+'</b> temuan</p><div style="max-height:420px;overflow:auto"><ul>'+b.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join("")+'</ul></div><button onclick="sm96RefreshProblems()">Periksa ulang</button><span id="sm96-problem-status" class="mu"></span>');
+  }
+  function displayPanel(){
+    const compact=meta().displayDensity==="compact";
+    return card("Pengaturan tampilan dan kepadatan informasi","Preferensi tampilan lokal untuk mengatur ruang antarbaris.",'<label class="row"><input type="radio" name="sm96-density" value="comfortable" '+(!compact?"checked":"")+' style="width:auto"> Nyaman</label><label class="row"><input type="radio" name="sm96-density" value="compact" '+(compact?"checked":"")+' style="width:auto"> Ringkas</label><button onclick="sm96SaveDensity()">Terapkan tampilan</button><span id="sm96-density-status" class="mu"></span>');
+  }
+  window.sm96RefreshProblems=function(){const e=$x("sm96-problem-status");if(e){const a=typeof valid==="function"?valid(data()):[],b=a.length?a:(typeof integ==="function"?integ(data()):[]);e.textContent=" Pemeriksaan ulang selesai: "+b.length+" temuan."; } };
+  window.sm96SaveDensity=function(){const v=document.querySelector('input[name="sm96-density"]:checked')?.value||"comfortable";meta().displayDensity=v;document.body.classList.toggle("sm96-compact",v==="compact");if(typeof save==="function")save();const e=$x("sm96-density-status");if(e)e.textContent="Preferensi tampilan disimpan.";};
+  document.body.classList.toggle("sm96-compact",meta().displayDensity==="compact");
 
   function auditRows(rows){return rows.length?`<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Tindakan</th><th>Jenis</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.at||"")}</td><td>${safe(x.who||"")}</td><td>${safe(x.act||"")}</td><td>${safe(x.k||"")}</td></tr>`).join("")}</tbody></table>`:"<p class='mu'>Belum ada catatan audit.</p>";}
   window.sm96RenderHighValue=function(){
