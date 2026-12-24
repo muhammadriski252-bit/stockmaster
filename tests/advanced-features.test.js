@@ -72,4 +72,11 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('sm96SaveUnitConversion');
   });
 
+
+  it('preferensi kepadatan tampilan disimpan lokal dan tidak masuk data bersama', () => {
+    expect(advanced).toContain('stockmaster-display-density');
+    expect(advanced).toContain('Preferensi tampilan lokal disimpan.');
+    expect(advanced).not.toContain('meta().displayDensity');
+  });
+
 });
