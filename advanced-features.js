@@ -155,7 +155,8 @@
       }
     }
     const conv=items.filter(x=>Array.isArray(x.unitConversions)&&x.unitConversions.length).length;
-    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan baca-saja atas nama, SKU unik, referensi supplier/kategori, barcode dan alias. Perbaikan identitas tetap dilakukan melalui menu Data Barang.",'<div class="dash-stats"><div class="tile"><span>Total barang aktif</span><b>'+items.length+'</b></div><div class="tile"><span>Temuan kualitas</span><b>'+bad.length+'</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>'+conv+'</b></div></div><div style="max-height:360px;overflow:auto"><ul>'+bad.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join("")||"<li>Tidak ada masalah pada pemeriksaan dasar.</li>"+'</ul></div><p class="mu">Pemeriksaan tidak mengubah katalog, barcode, supplier, kategori, atau Snapshot.</p>');
+    const findings=bad.length?bad.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join(""):"<li>Tidak ada masalah pada pemeriksaan dasar.</li>";
+    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan baca-saja atas nama, SKU unik, referensi supplier/kategori, barcode dan alias. Perbaikan identitas tetap dilakukan melalui menu Data Barang.",'<div class="dash-stats"><div class="tile"><span>Total barang aktif</span><b>'+items.length+'</b></div><div class="tile"><span>Temuan kualitas</span><b>'+bad.length+'</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>'+conv+'</b></div></div><div style="max-height:360px;overflow:auto"><ul>'+findings+'</ul></div><p class="mu">Pemeriksaan tidak mengubah katalog, barcode, supplier, kategori, atau Snapshot.</p>');
   }
   function highValuePanel(d){
     const items=(d.items||[]).filter(x=>!x.del);
