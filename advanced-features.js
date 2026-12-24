@@ -320,7 +320,8 @@
         const conv=(item.unitConversions||[]).find(x=>String(x.unit||"")===unit),factor=Number(conv?.factor);
         if(!Number.isFinite(factor)||factor<=0)return alert("Faktor konversi satuan tidak valid.");
         const raw=Number(qty.value);if(!Number.isFinite(raw)||raw<0)return alert("Jumlah harus angka nol atau lebih.");
-        qty.value=String(raw*factor);
+        const original=qty.value;qty.value=String(raw*factor);
+        try{return baseSaveLocationCount(i,j);}finally{qty.value=original;}
       }
       return baseSaveLocationCount(i,j);
     };
