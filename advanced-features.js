@@ -70,8 +70,12 @@
     const count=(d.photos||[]).filter(p=>!p.del).length;
     return card("Pemeriksaan duplikasi foto dan dokumen","Pemeriksaan membaca file foto lokal dan membandingkan SHA-256. Tidak menghapus atau mengubah file.",`<p>Metadata aktif: <b>${count}</b></p><button onclick="sm96FindDuplicates()">Periksa duplikasi</button><div id="sm96-duplicates" class="mu" role="status" style="margin-top:10px"></div>`);
   }
+
   function archivePanel(sessions){
-    return card("Pengelolaan arsip SO lama","Tandai arsip selesai yang melewati tanggal pilihan. Penandaan tidak menghapus sesi, Snapshot, hasil, atau bukti.",`<div class="row"><label>Arsip sebelum tanggal <input type="date" id="sm96-archive-date" value="${new Date(Date.now()-180*86400000).toISOString().slice(0,10)}"></label><button onclick="sm96MarkOldArchives()">Tandai arsip lama</button></div><div class="mu">Jumlah arsip selesai: ${sessions.length}. <span id="sm96-archive-status"></span></div>`);
+    const marked=Object.entries(meta().oldArchive||{}).map(([id,v])=>({id,v,s:sessions.find(x=>x.id===id)}));
+    const rows=marked.map(x=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--edge);padding:7px 0"><span>'+safe(x.s?.no||x.id)+' · '+safe(x.v.before||"")+'</span>'+button("Batalkan tanda","sm96UnmarkOldArchive('"+safe(x.id)+"')")+'</div>').join("")||"<p class='mu'>Belum ada arsip yang ditandai.</p>";
+    const date=new Date(Date.now()-180*86400000).toISOString().slice(0,10);
+    return card("Pengelolaan arsip SO lama","Tandai arsip selesai yang melewati tanggal pilihan. Penandaan tidak menghapus sesi, Snapshot, hasil, atau bukti.",'<div class="row"><label>Arsip sebelum tanggal <input type="date" id="sm96-archive-date" value="'+date+'"></label><button onclick="sm96MarkOldArchives()">Tandai arsip lama</button></div><div class="mu">Jumlah arsip selesai: '+sessions.length+'. <span id="sm96-archive-status"></span></div><h4>Arsip yang ditandai ('+marked.length+')</h4><div style="max-height:300px;overflow:auto">'+rows+'</div>');
   }
   function thresholdPanel(t){
     return card("Pengaturan ambang batas peringatan","Ambang hanya memicu indikator tindak lanjut; tidak mengubah aturan pengesahan SO.",`<div class="grid2"><label>Foto belum lengkap <input id="sm96-th-foto" type="number" min="0" value="${t.foto??20}"></label><label>Barcode menunggu Admin <input id="sm96-th-barcode" type="number" min="0" value="${t.barcode??5}"></label><label>Persetujuan tertunda <input id="sm96-th-approval" type="number" min="0" value="${t.approval??3}"></label></div><button onclick="sm96SaveThresholds()">Simpan ambang</button><span id="sm96-th-status" class="mu" role="status"></span>`);
