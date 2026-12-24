@@ -147,17 +147,25 @@
       else if(it.supplierId&&!suppliers.has(it.supplierId))bad.push("Referensi supplier tidak ditemukan · "+(name||it.id));
       if(!it.kategoriId&&!it.kategori)bad.push("Kategori belum terhubung · "+(name||it.id));
       else if(it.kategoriId&&!categories.has(it.kategoriId))bad.push("Referensi kategori tidak ditemukan · "+(name||it.id));
-      const codes=[...new Set((typeof itemBarcodes==="function"?itemBarcodes(it):[it.barcode,it.kode,...(it.barcodes||[]),...(it.aliases||[]) ]).map(x=>String(x||"").trim()).filter(Boolean))];
+      const rawCodes=[it.barcode,...(Array.isArray(it.barcodes)?it.barcodes:[]),...(Array.isArray(it.aliases)?it.aliases:[]),...(Array.isArray(it.alias)?it.alias:[it.alias])].filter(x=>x!=null&&String(x)!=="");
+      const codes=rawCodes.map(x=>String(x).trim()).filter(Boolean),withinItem=new Set();
       if(!codes.length)bad.push("Barcode/alias belum tersedia · "+(name||it.id));
-      for(const code of codes){
-        const key=code.toLocaleLowerCase("id-ID"),owner=codeSeen.get(key);
+      rawCodes.forEach(raw=>{
+        const original=String(raw),code=original.trim();
+        if(original!==code)bad.push("Barcode/alias memiliki spasi di awal/akhir · "+(name||it.id));
+        if(/[\\s\\x00-\\x1F\\x7F]/.test(code))bad.push("Barcode/alias mengandung spasi atau karakter kontrol · "+(name||it.id));
+        if(!code)return;
+        const key=code.toLocaleLowerCase("id-ID");
+        if(withinItem.has(key))bad.push("Barcode/alias berulang pada barang yang sama "+code+" · "+(name||it.id));
+        withinItem.add(key);
+        const owner=codeSeen.get(key);
         if(owner&&owner!==it.id)bad.push("Barcode/alias ganda "+code+" · "+(name||it.id));
         else codeSeen.set(key,it.id);
-      }
+      });
     }
     const conv=items.filter(x=>Array.isArray(x.unitConversions)&&x.unitConversions.length).length;
     const findings=bad.length?bad.slice(0,200).map(x=>'<li>'+safe(x)+'</li>').join(""):"<li>Tidak ada masalah pada pemeriksaan dasar.</li>";
-    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan baca-saja atas nama, SKU unik, referensi supplier/kategori, barcode dan alias. Perbaikan identitas tetap dilakukan melalui menu Data Barang.",'<div class="dash-stats"><div class="tile"><span>Total barang aktif</span><b>'+items.length+'</b></div><div class="tile"><span>Temuan kualitas</span><b>'+bad.length+'</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>'+conv+'</b></div></div><div style="max-height:360px;overflow:auto"><ul>'+findings+'</ul></div><p class="mu">Pemeriksaan tidak mengubah katalog, barcode, supplier, kategori, atau Snapshot.</p>');
+    return card("Pemeriksaan kelengkapan dan kualitas katalog","Pemeriksaan baca-saja atas nama, SKU unik, referensi supplier/kategori, kelengkapan barcode, spasi/karakter kontrol, serta duplikasi barcode dan alias. Perbaikan identitas tetap dilakukan melalui menu Data Barang.",'<div class="dash-stats"><div class="tile"><span>Total barang aktif</span><b>'+items.length+'</b></div><div class="tile"><span>Temuan kualitas</span><b>'+bad.length+'</b></div><div class="tile"><span>Barang dengan konversi satuan</span><b>'+conv+'</b></div></div><div style="max-height:360px;overflow:auto"><ul>'+findings+'</ul></div><p class="mu">Pemeriksaan tidak mengubah katalog, barcode, supplier, kategori, atau Snapshot.</p>');
   }
   function highValuePanel(d){
     const items=(d.items||[]).filter(x=>!x.del);
