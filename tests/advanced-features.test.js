@@ -135,4 +135,13 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('Riwayat scan');
   });
 
+  it('pusat foto mendukung pencarian, filter jenis, dan pratinjau file lokal tanpa menghapus foto', () => {
+    expect(advanced).toContain('id="sm96-photo-q"');
+    expect(advanced).toContain('sm96FilterPhotos');
+    expect(advanced).toContain('sm96PreviewPhotoByIndex');
+    expect(advanced).toContain('getK("th:"+p.id)||await getK("ph:"+p.id)');
+    expect(advanced).toContain('File foto belum tersedia secara lokal');
+    expect(advanced).toContain('function photoRows(rows)');
+  });
+
 });
