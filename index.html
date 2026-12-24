@@ -794,6 +794,102 @@ const JNL=["Rak","Lantai","Tumpukan"];
 function jenisSel(id,v){return`<select id="${id}" aria-label="Jenis lokasi">${JNL.map(j=>`<option${(v||"Rak")===j?" selected":""}>${j}</option>`).join("")}</select>`}
 function flexSel(v){return`<label style="display:block;margin-bottom:8px">Lokasi fleksibel<br><select id="e_flex" style="width:100%"><option value="">Ikut kategori</option><option value="Ya"${v==="Ya"?" selected":""}>Ya, boleh berpindah</option><option value="Tidak"${v==="Tidak"?" selected":""}>Tidak, lokasi harus tetap</option></select></label>`}
 function fleksi(l){const it=S.items.find(x=>x.id===l.itemId);if(!it)return false;if(it.flex==="Ya")return true;if(it.flex==="Tidak")return false;const c=S.cats.find(x=>x.id===it.kategoriId);return!!(c&&c.flex)}
+
+/* ---- Generator lokasi gudang fleksibel: kode dan ID permanen, tanpa menimpa lokasi lama ---- */
+const LOCGEN={counts:{kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,mesincuci:0,tv:0},preview:null};
+function locGenCount(key){
+ const n=Number(LOCGEN.counts[key]);
+ return Number.isInteger(n)?Math.max(0,Math.min(99,n)):0;
+}
+function locGenBuild(){
+ const out=[];
+ const make=(kode,nama,jenis,area,rak,tingkat,ket)=>({
+  id:"loc_auto_"+kode.toLowerCase().replace(/[^a-z0-9]+/g,"_"),
+  kode,nama,jenis,area,rak:rak||"",tingkat:tingkat||"",ket,
+  status:"Aktif",generatedBy:"STOCKMASTER_AUTO_LOCATION",generatedCode:kode
+ });
+ const add=(...args)=>out.push(make(...args));
+ const note="Lokasi otomatis dari rancangan awal gudang. Posisi bersifat fleksibel dan dapat ditambah kemudian.";
+ add("KASUR-AREA","Area Kasur","Lantai","Area Kasur","","","Label zona utama. Jumlah sekat belum ditetapkan.");
+ add("KULKAS-LANTAI","Area Kulkas · Lantai","Lantai","Lantai Kulkas","","","Label zona utama. Jumlah sekat belum ditetapkan.");
+ add("MESIN-CUCI-LANTAI","Area Mesin Cuci · Lantai","Lantai","Lantai Mesin Cuci","","","Label zona utama. Jumlah sekat belum ditetapkan.");
+ add("RAK-TV-AREA","Rak TV","Rak","Rak TV","TV","","Label zona utama. Jumlah sekat belum ditetapkan.");
+ const zones=[
+  {key:"kasur",prefix:"KASUR",name:"Area Kasur",jenis:"Lantai",area:"Area Kasur",rack:""},
+  {key:"kulkas",prefix:"KULKAS",name:"Area Kulkas",jenis:"Lantai",area:"Lantai Kulkas",rack:""},
+  {key:"mesincuci",prefix:"MESIN-CUCI",name:"Area Mesin Cuci",jenis:"Lantai",area:"Lantai Mesin Cuci",rack:""},
+  {key:"tv",prefix:"TV",name:"Rak TV",jenis:"Rak",area:"Rak TV",rack:"TV"}
+ ];
+ zones.forEach(z=>{
+  for(let i=1;i<=locGenCount(z.key);i++){
+   const n=String(i).padStart(2,"0"),code=z.prefix+"-S"+n;
+   add(code,z.name+" · Sekat "+n,z.jenis,z.area,z.rack,"Sekat "+n,note);
+  }
+ });
+ for(let r=1;r<=4;r++){
+  const count=locGenCount("r"+r),levels=[["LANTAI","Lantai"],["T1","Tingkat 1"],["T2","Tingkat 2"]];
+  for(let s=1;s<=count;s++){
+   const sn=String(s).padStart(2,"0");
+   levels.forEach(level=>{
+    const code="R"+r+"-S"+sn+"-"+level[0];
+    add(code,"Rak "+r+" · Sekat "+sn+" · "+level[1],"Rak","Rak "+r,String(r),"Sekat "+sn+" · "+level[1],note);
+   });
+  }
+ }
+ return out;
+}
+function locGenSettingsHtml(){
+ const fields=[
+  ["kasur","Sekat Area Kasur (belum pasti)"],
+  ["r1","Sekat Rak 1 (perkiraan awal 6)"],
+  ["kulkas","Sekat Lantai Kulkas (belum pasti)"],
+  ["r2","Sekat Rak 2 (perkiraan awal 6)"],
+  ["r3","Sekat Rak 3 (perkiraan awal 6)"],
+  ["r4","Sekat Rak 4 (perkiraan awal 8)"],
+  ["mesincuci","Sekat Lantai Mesin Cuci (belum pasti)"],
+  ["tv","Sekat Rak TV (belum pasti)"
+ ];
+ const inputs=fields.map(f=>'<label style="display:block;min-width:190px;flex:1">'+f[1]+'<input type="number" min="0" max="99" step="1" value="'+locGenCount(f[0])+'" style="width:100%;margin-top:4px" oninput="LOCGEN.counts.'+f[0]+'=Math.max(0,Math.min(99,Math.floor(Number(this.value)||0)));LOCGEN.preview=null"></label>').join("");
+ const role=AU&&AU.role==="admin";
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Buat lokasi otomatis</b><div class="mu" style="font-size:12px">Buat kode lokasi dan barcode untuk zona gudang serta posisi rak.</div></div><span class="tg">GENERATOR LOKASI</span></div>'+
+ '<p class="mu" style="font-size:12px">Jumlah sekat dapat diubah. Nilai 6 untuk Rak 1–3 dan 8 untuk Rak 4 hanyalah perkiraan awal dari rancangan kasar, bukan ukuran final. Area yang belum diketahui dimulai dari label zona; isi jumlah sekatnya jika sudah siap. Nilai 0 berarti hanya membuat label zona.</p>'+
+ '<div class="row" style="align-items:flex-end">'+inputs+'</div>'+
+ '<div class="row" style="margin-top:10px"><button '+(role?'':'disabled')+' onclick="locGenPreview()">Tinjau lokasi yang akan dibuat</button><button class="g" onclick="LOCGEN.counts={kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,mesincuci:0,tv:0};LOCGEN.preview=null;render()">Kembalikan perkiraan awal</button></div>'+
+ (role?'':'<p class="mu" style="font-size:12px">Masuk menggunakan akun Admin untuk membuat lokasi otomatis.</p>')+
+ locGenPreviewHtml()+'</div>';
+}
+function locGenPreviewHtml(){
+ const p=LOCGEN.preview;if(!p)return "";
+ const rows=p.items.slice(0,12).map(x=>'<tr><td><b>'+esc(x.kode)+'</b></td><td>'+esc(x.nama)+'</td><td>'+esc(x.area)+'</td></tr>').join("");
+ return '<div class="card" style="margin-top:10px;background:var(--panel2,#f7f8fa)"><b>Pratinjau sebelum disimpan</b><p class="mu">'+p.items.length.toLocaleString("id-ID")+' lokasi baru akan dibuat. '+p.skipped.toLocaleString("id-ID")+' kode yang sudah ada akan dilewati dan tidak diubah.</p>'+
+ (rows?table(["Kode","Nama lokasi","Area"],rows):'<p class="mu">Tidak ada lokasi baru. Semua kode yang direncanakan sudah ada.</p>')+
+ (p.items.length>12?'<p class="mu">Menampilkan 12 contoh pertama; seluruh lokasi akan disimpan.</p>':'')+
+ '<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" onclick="locGenCancel()">Batal</button><button '+(p.items.length?'':'disabled')+' onclick="locGenCommit()">Simpan '+p.items.length.toLocaleString("id-ID")+' lokasi</button></div></div>';
+}
+function locGenPreview(){
+ if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat membuat lokasi otomatis.");
+ const desired=locGenBuild(),have=new Set((S.locs||[]).map(x=>String(x.kode||"").trim().toLowerCase()));
+ const items=desired.filter(x=>!have.has(x.kode.toLowerCase()));
+ LOCGEN.preview={items,skipped:desired.length-items.length,requested:desired.length};
+ render();
+}
+function locGenCancel(){LOCGEN.preview=null;render()}
+function locGenCommit(){
+ if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menyimpan lokasi otomatis.");
+ const p=LOCGEN.preview;if(!p)return alert("Buat pratinjau terlebih dahulu.");
+ let added=0,skipped=0;
+ for(const x of p.items){
+  const code=String(x.kode||"").trim().toLowerCase();
+  if((S.locs||[]).some(y=>String(y.kode||"").trim().toLowerCase()===code)||(S.locs||[]).some(y=>y.id===x.id)){skipped++;continue}
+  S.locs.push(x);added++;
+  audit("buat lokasi otomatis","locs",x.id,{},{kode:x.kode,nama:x.nama,generatedBy:x.generatedBy});
+ }
+ LOCGEN.preview=null;
+ if(added)save("generator_lokasi_otomatis");
+ render();
+ toast(added.toLocaleString("id-ID")+" lokasi baru dibuat. "+skipped.toLocaleString("id-ID")+" dilewati tanpa mengubah lokasi lama.");
+}
+
 function locRows(){
  const q=(ui.q||"").trim().toLowerCase(),typ=ui.locType||"",st=ui.locStatus||"",items=live("items"),
  L=live("locs").filter(x=>(!q||LF.some(a=>String(x[a[0]]||"").toLowerCase().includes(q)))&&(!typ||(x.jenis||"Rak")===typ)&&(!st||(x.status||"Aktif")===st));
@@ -805,7 +901,7 @@ function locPage(){
  rak=active.filter(x=>(x.jenis||"Rak")==="Rak").length,lantai=active.filter(x=>x.jenis==="Lantai").length,tumpukan=active.filter(x=>x.jenis==="Tumpukan").length;
  return `<section class="dash-hero" style="margin-bottom:14px"><div class="dash-hero-copy"><div class="dash-eyebrow">MASTER DATA · PENEMPATAN BARANG</div><h2>Lokasi dan Rak</h2><p>Atur lokasi seharusnya, pantau barang yang terhubung, dan cetak label barcode untuk membantu proses Stock Opname.</p></div><div class="dash-hero-mark">${ico("pin")}</div></section>
  <div class="dash-stats" style="margin-bottom:14px"><div class="tile"><span>Total lokasi aktif</span><b>${active.length.toLocaleString("id-ID")}</b><small>Master lokasi tersedia</small></div><div class="tile"><span>Sudah digunakan</span><b>${used.toLocaleString("id-ID")}</b><small>Lokasi memiliki barang terkait</small></div><div class="tile"><span>Belum digunakan</span><b>${unused.toLocaleString("id-ID")}</b><small>Belum ditetapkan ke barang</small></div><div class="tile"><span>Jenis lokasi</span><b>${rak}/${lantai}/${tumpukan}</b><small>Rak / Lantai / Tumpukan</small></div></div>
- <div class="card"><div class="row" style="justify-content:space-between"><div><b>Tambah lokasi baru</b><div class="mu" style="font-size:12px">Kode dan nama wajib diisi. Pilih jenis lokasi agar penempatan lebih konsisten.</div></div><span class="tg">MASTER LOKASI</span></div><div class="row">${LF.map(a=>a[0]==="jenis"?jenisSel("l_jenis"):`<input id="l_${a[0]}" placeholder="${a[1]}" ${a[0]==="kode"||a[0]==="nama"?"required":""}>`).join("")}<button onclick="addLoc()">${ico("plus")} Tambah lokasi</button></div><div class="mu" style="font-size:11px;margin-top:8px">Contoh struktur: Area / Ruangan → Rak → Tingkat. Untuk lokasi Lantai atau Tumpukan, isi bagian Rak sesuai kebutuhan atau kosongkan.</div><div class="row" style="margin:10px 0 0"><button class="g" onclick="$('locf').click()">${ico("plus")} Impor lokasi (.xlsx / .csv)</button><button class="g" onclick="dlLokTpl()">Unduh template lokasi</button><input type="file" id="locf" accept=".xlsx,.xls,.csv" hidden onchange="impLok(this)"></div><div class="mu" style="font-size:11px;margin-top:6px">Kolom file: Kode lokasi, Nama lokasi, Jenis, Area / ruangan, Nomor rak, Tingkat / posisi, Keterangan. Kode yang sudah ada dilewati.</div></div>
+ locGenSettingsHtml()
  <div class="card"><div class="row" style="justify-content:space-between"><div><b>Daftar lokasi</b><div class="mu" style="font-size:12px">Jumlah barang dihitung dari katalog aktif berdasarkan lokasi seharusnya.</div></div><span class="tg">${all.length.toLocaleString("id-ID")} LOKASI · ${active.length.toLocaleString("id-ID")} AKTIF</span></div><div class="row"><input id="locQ" placeholder="Cari kode, nama, area, rak, tingkat" value="${esc(ui.q||"")}" oninput="ui.q=this.value;$('lt').innerHTML=locRows()"><select aria-label="Filter jenis lokasi" onchange="ui.locType=this.value;$('lt').innerHTML=locRows()"><option value="">Semua jenis</option>${JNL.map(j=>`<option value="${j}"${(ui.locType||"")===j?" selected":""}>${j}</option>`).join("")}</select><select aria-label="Filter status lokasi" onchange="ui.locStatus=this.value;$('lt').innerHTML=locRows()"><option value="">Semua status</option><option value="Aktif"${(ui.locStatus||"")==="Aktif"?" selected":""}>Aktif</option><option value="Nonaktif"${(ui.locStatus||"")==="Nonaktif"?" selected":""}>Nonaktif</option></select><button class="g" onclick="ui.q='';ui.locType='';ui.locStatus='';render()">Reset filter</button><button class="g" onclick="cetakLabel()">Cetak semua label</button>${scanBtn("lokpage")}</div><div id="lt">${locRows()}</div></div>
  <div class="card"><b>Petunjuk penggunaan lokasi</b><ul class="mu" style="margin:8px 0 0;padding-left:20px"><li>Lokasi seharusnya ditetapkan pada barang melalui Data Barang → Edit.</li><li>Lokasi ditemukan dicatat saat Stock Opname melalui tombol Bukti; label lokasi dapat dipindai.</li><li>Lokasi fleksibel diatur pada Kategori, dengan pengecualian per barang di Data Barang → Edit.</li><li>Gunakan tombol Label untuk mencetak barcode satu lokasi, atau Cetak semua label untuk seluruh lokasi aktif.</li></ul></div>`+trash("locs");
 }
