@@ -18,10 +18,11 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
+    if(activeTab==="nilai"&&typeof sm96RenderHighValue==="function")sm96RenderHighValue();
   }
   function tabBody(tabs,d,sessions,thresholds){
     if(activeTab==="backup")return backupPanel(d);
@@ -30,6 +31,8 @@
     if(activeTab==="ambang")return thresholdPanel(thresholds);
     if(activeTab==="perangkat")return devicePanel();
     if(activeTab==="simulasi")return simulationPanel();\n    if(activeTab==="kualitas")return qualityPanel(d);\n    if(activeTab==="nilai")return highValuePanel(d);\n    if(activeTab==="riwayat")return historyPanel(d);
+    if(activeTab==="konversi")return conversionPanel(d);
+    if(activeTab==="banding")return comparisonPanel(d);
     return summaryPanel(d,sessions,thresholds);
   }
   function summaryPanel(d,sessions,t){
@@ -120,6 +123,17 @@
     const rows=(d.audit||[]).slice().reverse().slice(0,250);
     return card("Riwayat perubahan data dan aktivitas Admin","Menampilkan catatan audit yang memang sudah direkam; bukan rekaman semua klik atau aktivitas sebelum audit tersedia.",`<input id="sm96-audit-q" placeholder="Cari tindakan, pelaku, atau jenis data" oninput="sm96FilterAudit()" style="width:100%"><div id="sm96-audit-list" style="max-height:440px;overflow:auto;margin-top:10px">${auditRows(rows)}</div>`);
   }
+
+  function conversionPanel(d){
+    const items=(d.items||[]).filter(x=>!x.del);
+    const opts=items.map(x=>"<option value='"+safe(x.id)+"'>"+safe(x.nama)+" · "+safe(x.sku||x.kode||"")+"</option>").join("");
+    return card("Konversi satuan barang","Atur satuan kemasan ke satuan dasar.",'<div class="grid2"><label>Barang<select id="sm96-unit-item">'+opts+'</select></label><label>Satuan dasar<input id="sm96-base-unit" placeholder="contoh: pcs"></label><label>Satuan kemasan<input id="sm96-alt-unit" placeholder="contoh: dus"></label><label>Isi per kemasan<input id="sm96-factor" type="number" min="0.000001" step="any" placeholder="contoh: 12"></label></div><button onclick="sm96SaveUnitConversion()">Simpan konversi</button><div id="sm96-unit-status" class="mu" role="status"></div>');
+  }
+  function comparisonPanel(d){
+    const sessions=(d.sos||[]).filter(x=>x&&x.done&&!x.del);
+    return card("Perbandingan hasil SO","Bandingkan supplier, lokasi, saldo Snapshot, jumlah fisik, selisih, dan bukti antar sesi yang selesai.",'<p>Arsip selesai tersedia: <b>'+sessions.length+'</b></p><div class="row"><button onclick="go(\\'Analitik\\')">Buka Analitik & Bandingkan Sesi</button><button class="g" onclick="go(\\'Laporan\\')">Buka Laporan</button></div><p class="mu">Perbandingan bersifat baca-saja dan tidak mengubah arsip, Snapshot, atau stok.</p>');
+  }
+
   function auditRows(rows){return rows.length?`<table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Tindakan</th><th>Jenis</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.at||"")}</td><td>${safe(x.who||"")}</td><td>${safe(x.act||"")}</td><td>${safe(x.k||"")}</td></tr>`).join("")}</tbody></table>`:"<p class='mu'>Belum ada catatan audit.</p>";}
   window.sm96RenderHighValue=function(){
     const q=String($x("sm96-highvalue-q")?.value||"").toLowerCase(),el=$x("sm96-highvalue-list");if(!el)return;
@@ -130,6 +144,17 @@
     if(!admin())return alert("Hanya Admin.");const it=(data().items||[]).find(x=>x.id===id);if(!it)return;
     const old=!!it.highValue;it.highValue=!!value;if(typeof audit==="function")audit("ubah penanda barang bernilai tinggi","items",id,{highValue:old},{highValue:it.highValue});if(typeof save==="function")save();sm96RenderHighValue();
   };
+
+  window.sm96SaveUnitConversion=function(){
+    if(!admin())return alert("Hanya Admin.");
+    const id=$x("sm96-unit-item")?.value,it=(data().items||[]).find(x=>x.id===id),base=String($x("sm96-base-unit")?.value||"").trim(),unit=String($x("sm96-alt-unit")?.value||"").trim(),factor=Number($x("sm96-factor")?.value);
+    if(!it||!base||!unit||!Number.isFinite(factor)||factor<=0)return alert("Lengkapi barang, satuan dasar, satuan kemasan, dan faktor positif.");
+    it.baseUnit=base;it.unitConversions=Array.isArray(it.unitConversions)?it.unitConversions:[];const old=it.unitConversions.find(x=>String(x.unit||"").toLowerCase()===unit.toLowerCase());
+    if(old)old.factor=factor;else it.unitConversions.push({unit,factor});
+    if(typeof audit==="function")audit("atur konversi satuan","items",id,null,{baseUnit:base,unit,factor});if(typeof save==="function")save();
+    const e=$x("sm96-unit-status");if(e)e.textContent="Konversi disimpan: 1 "+unit+" = "+factor+" "+base+".";
+  };
+
   window.sm96FilterAudit=function(){
     const q=String($x("sm96-audit-q")?.value||"").toLowerCase(),rows=(data().audit||[]).slice().reverse().filter(x=>[x.who,x.act,x.k,x.ref].some(v=>String(v||"").toLowerCase().includes(q))).slice(0,250);
     const el=$x("sm96-audit-list");if(el)el.innerHTML=auditRows(rows);
@@ -149,6 +174,7 @@
       return originalExport();
     };
   }
-\n  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
+\n  if(typeof soPositionRecord==="function"){const originalPositionRecord=soPositionRecord;soPositionRecord=function(s,locationId){const r=originalPositionRecord(s,locationId);r.history=r.history||[];r.updatedAt=new Date().toISOString();return r;};}
+  nav=navWithCenter;go=goWithCenter;render=renderWithCenter;
   nav();
 })();
