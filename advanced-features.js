@@ -31,7 +31,9 @@
     if(activeTab==="ambang")return thresholdPanel(thresholds);
     if(activeTab==="perangkat")return devicePanel();
     if(activeTab==="simulasi")return simulationPanel();
-    if(activeTab==="kualitas")return qualityPanel(d);\n    if(activeTab==="nilai")return highValuePanel(d);\n    if(activeTab==="riwayat")return historyPanel(d);
+    if(activeTab==="kualitas")return qualityPanel(d);
+    if(activeTab==="nilai")return highValuePanel(d);
+    if(activeTab==="riwayat")return historyPanel(d);
     if(activeTab==="konversi")return conversionPanel(d);
     if(activeTab==="banding")return comparisonPanel(d);
     if(activeTab==="global")return globalSearchPanel();
