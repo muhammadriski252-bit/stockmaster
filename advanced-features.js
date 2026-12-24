@@ -174,10 +174,33 @@
   }
   function comparisonPanel(d){
     const sessions=(d.sos||[]).filter(x=>x&&x.done&&!x.del);
-    return card("Perbandingan hasil SO","Bandingkan supplier, lokasi, saldo Snapshot, jumlah fisik, selisih, dan bukti antar sesi yang selesai.",'<p>Arsip selesai tersedia: <b>'+sessions.length+'</b></p><div class="row"><button onclick="go(\'Analitik\')">Buka Analitik & Bandingkan Sesi</button><button class="g" onclick="go(\'Laporan\')">Buka Laporan</button></div><p class="mu">Perbandingan bersifat baca-saja dan tidak mengubah arsip, Snapshot, atau stok.</p>');
+    const opts=sessions.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.no||x.id)+' · '+safe(x.sup||"")+'</option>').join("");
+    return card("Perbandingan hasil SO per supplier dan lokasi","Pilih dua arsip selesai. Perbandingan hanya membaca hasil final dan rincian lokasi; tidak mengubah arsip, Snapshot, atau stok.",'<div class="grid2"><label>SO pembanding A<select id="sm96-cmp-a">'+opts+'</select></label><label>SO pembanding B<select id="sm96-cmp-b">'+opts+'</select></label></div><button onclick="sm96CompareSessions()">Bandingkan hasil</button><div id="sm96-cmp-result" style="margin-top:12px;overflow:auto" role="status">'+(sessions.length<2?"Perlu minimal dua arsip selesai untuk membandingkan.":"Pilih dua sesi, lalu tekan Bandingkan hasil.")+'</div>');
   }
-
-
+  window.sm96CompareSessions=function(){
+    const idA=$x("sm96-cmp-a")?.value,idB=$x("sm96-cmp-b")?.value,el=$x("sm96-cmp-result");
+    if(!el)return;
+    if(!idA||!idB||idA===idB){el.textContent="Pilih dua sesi arsip yang berbeda.";return;}
+    const sessions=data().sos||[],a=sessions.find(x=>x.id===idA&&x.done&&!x.del),b=sessions.find(x=>x.id===idB&&x.done&&!x.del);
+    if(!a||!b){el.textContent="Sesi tidak ditemukan atau belum menjadi arsip selesai.";return;}
+    const collect=s=>{
+      const out=new Map();
+      (s.lines||[]).filter(l=>l&&!l.batal).forEach(l=>{
+        const supplier=typeof supOf==="function"?supOf(s,l)||"-":l.supplier||s.sup||"-";
+        const locations=Array.isArray(l.locationCounts)&&l.locationCounts.length?l.locationCounts:[{locationId:"",locationName:l.temuNama||l.lokasi||"Lokasi tidak tercatat",quantity:typeof phys==="function"?(phys(l)??0):0}];
+        locations.forEach(loc=>{
+          const item=l.itemId||l.sku||l.kode||l.nama||"Barang",location=loc.locationName||loc.locationCode||loc.locationId||"Lokasi tidak tercatat";
+          const key=JSON.stringify([item,supplier,location]),prior=out.get(key)||{itemName:l.nama||l.sku||l.kode||"Barang",supplier,location,physical:0,system:Number(l.sys)||0};
+          prior.physical+=Number(loc.quantity)||0;out.set(key,prior);
+        });
+      });
+      return out;
+    };
+    const A=collect(a),B=collect(b),keys=new Set([...A.keys(),...B.keys()]);
+    const rows=[...keys].map(k=>{const x=A.get(k),y=B.get(k),v=x||y;return{...v,a:x?.physical??0,b:y?.physical??0,delta:(y?.physical??0)-(x?.physical??0)}}).sort((x,y)=>x.supplier.localeCompare(y.supplier,"id")||x.location.localeCompare(y.location,"id")||x.itemName.localeCompare(y.itemName,"id"));
+    const body=rows.map(x=>'<tr><td>'+safe(x.itemName)+'</td><td>'+safe(x.supplier)+'</td><td>'+safe(x.location)+'</td><td>'+x.a+'</td><td>'+x.b+'</td><td><b>'+((x.delta>0?"+":"")+x.delta)+'</b></td></tr>').join("")||"<tr><td colspan='6'>Tidak ada rincian untuk dibandingkan.</td></tr>";
+    el.innerHTML='<p><b>'+safe(a.no||a.id)+'</b> dibandingkan dengan <b>'+safe(b.no||b.id)+'</b> · '+rows.length+' kombinasi barang/supplier/lokasi</p><table><thead><tr><th>Barang</th><th>Supplier</th><th>Lokasi</th><th>Fisik A</th><th>Fisik B</th><th>Perubahan</th></tr></thead><tbody>'+body+'</tbody></table><p class="mu">Angka fisik dibaca per lokasi. Lokasi yang tidak tercatat ditampilkan terpisah; perbandingan ini bukan penyesuaian stok.</p>';
+  };
   function globalSearchPanel(){
     return card("Pencarian global","Cari barang, supplier, kategori, lokasi, Snapshot, sesi SO, dan catatan penanganan dari satu tempat.",'<input id="sm96-global-q" placeholder="Ketik nama, SKU, barcode, supplier, lokasi, atau nomor SO" oninput="sm96SearchEverywhere()" style="width:100%"><div id="sm96-global-results" style="margin-top:10px;max-height:460px;overflow:auto"></div>');
   }
