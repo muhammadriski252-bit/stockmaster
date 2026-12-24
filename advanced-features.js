@@ -94,6 +94,7 @@
   window.sm96Tab=tab;
   window.sm96ExportSelected=async function(){
     if(!admin())return alert("Hanya Admin yang dapat membuat backup pilihan.");
+    if(!globalThis.crypto?.subtle?.digest)return alert("Browser ini tidak menyediakan Web Crypto untuk checksum SHA-256. Gunakan browser yang mendukung Web Crypto agar backup dapat diverifikasi.");
     const issues=typeof valid==="function"?valid(data()):[];const integrity=issues.length?issues:(typeof integ==="function"?integ(data()):[]);if(integrity.length)return alert("Backup diblokir. Perbaiki integritas data terlebih dahulu: "+integrity.slice(0,8).join("; "));
     const keys=[...document.querySelectorAll(".sm96-backup:checked")].map(x=>x.value);if(!keys.length)return alert("Pilih minimal satu bagian.");
     const d=data(),picked={};keys.forEach(k=>picked[k]=Array.isArray(d[k])?JSON.parse(JSON.stringify(d[k])):[]);
@@ -104,7 +105,7 @@
     const el=$x("sm96-backup-status");if(el)el.textContent="Backup selektif berhasil disiapkan. Simpan file di luar perangkat ini.";
   };
   window.sm96FindDuplicates=async function(){
-    const el=$x("sm96-duplicates");if(!el)return;const rows=(data().photos||[]).filter(p=>!p.del);el.textContent="Memeriksa file…";
+    const el=$x("sm96-duplicates");if(!el)return;if(!globalThis.crypto?.subtle?.digest){el.textContent="Pemeriksaan duplikasi memerlukan Web Crypto SHA-256 yang tidak tersedia pada browser ini.";return;}const rows=(data().photos||[]).filter(p=>!p.del);el.textContent="Memeriksa file…";
     const seen=new Map(),dups=[];let checked=0,missing=0;
     for(const p of rows){const raw=await getK("ph:"+p.id)||await getK("th:"+p.id);if(!raw){missing++;continue;}
       const bytes=new TextEncoder().encode(String(raw));const hash=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
