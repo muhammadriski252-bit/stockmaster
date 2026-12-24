@@ -235,11 +235,11 @@
   function photoRows(rows){return rows.length?'<table><thead><tr><th>Barang / Referensi</th><th>Jenis</th><th>Waktu</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+safe(p.item||p.id)+'</td><td>'+safe(p.type||"-")+'</td><td>'+safe(p.at||"-")+'</td></tr>').join("")+'</tbody></table>':"<p class='mu'>Tidak ada metadata foto.</p>";}
   function reminderPanel(d){
     const open=(d.sos||[]).map((s,i)=>({s,i})).filter(x=>x.s&&!x.s.done&&!x.s.del);
-    const queue=open.flatMap(x=>(x.s.scanReviewQueue||[]).filter(q=>q.status!=="Selesai").map(q=>({...q,session:x.s,index:x.i})));
+    const queue=open.flatMap(x=>(x.s.scanReviewQueue||[]).map((q,qi)=>({...q,session:x.s,index:x.i,queueIndex:qi})).filter(q=>!["Selesai","Identitas ditemukan","Bukan barcode barang"].includes(q.status)));
     const pending=(d.notes||[]).map((x,i)=>({...x,index:i})).filter(x=>!x.del&&(!x.status||!["Selesai","Ditutup","Layak Dijual"].includes(x.status)));
     const recount=open.reduce((n,x)=>n+(x.s.lines||[]).filter(l=>!l.batal&&l.recount).length,0);
     const sessionRows=open.map(x=>'<tr><td>'+safe(x.s.no||x.s.id)+'</td><td>'+safe(x.s.sup||"-")+'</td><td>'+((x.s.lines||[]).filter(l=>!l.batal&&l.recount).length)+'</td><td><button class="g" onclick="sm96OpenRecountByIndex('+x.i+')">Buka sesi</button></td></tr>').join("")||"<tr><td colspan='4'>Tidak ada sesi aktif.</td></tr>";
-    const barcodeRows=queue.slice(0,100).map(x=>'<tr><td>'+safe(x.code||x.barcode||"-")+'</td><td>'+safe(x.session.no||x.session.id)+'</td><td>'+safe(x.at||"-")+'</td><td><button class="g" onclick="sm96OpenRecountByIndex('+x.index+')">Tinjau</button></td></tr>').join("")||"<tr><td colspan='4'>Tidak ada barcode yang menunggu Admin.</td></tr>";
+    const barcodeRows=queue.slice(0,100).map(x=>'<tr><td>'+safe(x.code||x.barcode||"-")+'</td><td>'+safe(x.session.no||x.session.id)+'</td><td>'+safe(x.lastSeen||x.at||"-")+'</td><td><button class="g" onclick="sm96ReviewUnknownByIndex('+x.index+','+x.queueIndex+')">Tinjau barcode</button></td></tr>').join("")||"<tr><td colspan='4'>Tidak ada barcode yang menunggu Admin.</td></tr>";
     const noteRows=pending.slice(0,100).map(x=>'<tr><td>'+safe(x.nama||x.kode||x.id)+'</td><td>'+safe(x.status||"Belum ditindaklanjuti")+'</td><td>'+safe(x.supplier||"-")+'</td></tr>').join("")||"<tr><td colspan='3'>Tidak ada catatan penanganan terbuka.</td></tr>";
     return card("Papan kerja tindak lanjut Admin","Daftar kerja dihitung dari data yang tersimpan. Buka sesi untuk melanjutkan recount atau meninjau antrean barcode. Tidak ada status yang diubah otomatis.",'<div class="dash-stats"><div class="tile"><span>SO masih berjalan</span><b>'+open.length+'</b></div><div class="tile"><span>Barang perlu recount</span><b>'+recount+'</b></div><div class="tile"><span>Barcode menunggu Admin</span><b>'+queue.length+'</b></div><div class="tile"><span>Catatan penanganan terbuka</span><b>'+pending.length+'</b></div></div><h4>Sesi yang masih berjalan</h4><div style="overflow:auto;max-height:300px"><table><thead><tr><th>Sesi</th><th>Supplier</th><th>Recount</th><th>Aksi</th></tr></thead><tbody>'+sessionRows+'</tbody></table></div><h4>Barcode belum teridentifikasi</h4><div style="overflow:auto;max-height:300px"><table><thead><tr><th>Kode</th><th>Sesi</th><th>Waktu</th><th>Aksi</th></tr></thead><tbody>'+barcodeRows+'</tbody></table></div><h4>Penanganan barang terbuka</h4><div style="overflow:auto;max-height:300px"><table><thead><tr><th>Barang</th><th>Status</th><th>Supplier</th></tr></thead><tbody>'+noteRows+'</tbody></table></div><div class="row"><button class="g" onclick="go(\'Penanganan Barang\')">Buka Penanganan Barang</button></div>');
   }
@@ -306,6 +306,13 @@
     const body=rows.length?rows.map(x=>'<tr><td><b>'+safe(x.l.nama||x.l.sku||x.l.kode||"Barang")+'</b><small class="mu" style="display:block">'+safe(x.s.no||x.s.id)+'</small></td><td>'+safe(typeof supOf==="function"?supOf(x.s,x.l)||"-":x.l.supplier||"-")+'</td><td>'+safe(typeof phys==="function"?(phys(x.l)??"Belum ada"):"Belum ada")+'</td><td><button class="g" onclick="sm96OpenRecountByIndex('+x.i+')">Buka sesi</button></td></tr>').join(""):"<tr><td colspan='4'>Tidak ada barang yang menunggu hitung ulang pada sesi aktif.</td></tr>";
     return card("Mode pemeriksaan ulang terarah","Daftar ini hanya menampilkan barang pada sesi aktif yang ditandai Perlu Recount. Membuka sesi tidak mengubah hasil hitung atau status barang.",'<p>Barang menunggu hitung ulang: <b>'+rows.length+'</b></p><div style="overflow:auto;max-height:440px"><table><thead><tr><th>Barang / Sesi</th><th>Supplier</th><th>Fisik terakhir</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table></div>');
   }
+  window.sm96ReviewUnknownByIndex=function(sessionIndex,queueIndex){
+    if(!admin())return alert("Hanya Admin yang dapat meninjau barcode.");
+    const s=(data().sos||[])[Number(sessionIndex)],q=s?.scanReviewQueue?.[Number(queueIndex)];
+    if(!s||s.done||s.del||!q)return alert("Antrean barcode sudah berubah atau sesi tidak tersedia.");
+    if(typeof reviewUnknownScan!=="function")return alert("Form tinjauan barcode belum tersedia.");
+    reviewUnknownScan(Number(sessionIndex),q.id);
+  };
   window.sm96OpenRecountByIndex=function(i){
     const s=(data().sos||[])[Number(i)];
     if(!s||s.done||s.del)return alert("Sesi tidak lagi aktif atau tidak ditemukan.");
