@@ -712,4 +712,12 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(advanced).toContain('Pemeriksaan hanya membaca data');
   });
 
+  it('pemeriksaan kualitas katalog mendeteksi barcode/alias berulang, spasi, dan karakter kontrol', () => {
+    expect(advanced).toContain('withinItem.has(key)');
+    expect(advanced).toContain('Barcode/alias berulang pada barang yang sama');
+    expect(advanced).toContain('Barcode/alias memiliki spasi di awal/akhir');
+    expect(advanced).toContain('Barcode/alias mengandung spasi atau karakter kontrol');
+    expect(advanced).toContain('Barcode/alias ganda');
+  });
+
 });
