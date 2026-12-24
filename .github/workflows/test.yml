@@ -3,6 +3,7 @@ name: STOCKMASTER PRO Tests
 on:
   push:
     branches:
+      - main
       - feature/stockmaster-pro-so-refresh
       - feature/stockmaster-pro-approved-100-integration
   pull_request:
