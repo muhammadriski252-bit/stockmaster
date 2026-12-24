@@ -53,6 +53,7 @@
   function summaryPanel(d,sessions,t){
     const active=(d.sos||[]).filter(s=>!s.done&&!s.del).length;
     const photos=(d.photos||[]).filter(p=>!p.del).length,scans=(d.scans||[]).length;
+    const unknown=(d.sos||[]).filter(s=>s&&!s.done&&!s.del).reduce((n,s)=>n+(s.scanReviewQueue||[]).filter(isPendingUnknownScan).length,0);
     const pendingSync=(d.queue||[]).filter(q=>q.status!=="Tersinkronisasi").length;
     const photoReview=(d.photos||[]).filter(p=>!p.del&&p.quality&&p.quality.status&&p.quality.status!=="Layak").length;
     const approvalPending=sessions.filter(s=>["Menunggu Pemeriksaan","Diperiksa Admin"].includes(typeof soApprovalStage==="function"?soApprovalStage(s):s.approval?.stage||"Menunggu Pemeriksaan")).length;
