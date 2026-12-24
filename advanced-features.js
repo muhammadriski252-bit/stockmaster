@@ -18,7 +18,7 @@
   function tab(name){activeTab=name;paint();}
   function paint(){
     const main=$x("main"); if(!main)return;
-    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"],["kesehatan","Kesehatan aplikasi"],["masalah","Data bermasalah"],["tampilan","Tampilan"],["recount","Recount terarah"]];
+    const tabs=[["ringkasan","Ringkasan"],["backup","Backup pilihan"],["media","Duplikasi foto"],["arsip","Arsip lama"],["ambang","Ambang peringatan"],["perangkat","Kesiapan perangkat"],["simulasi","Simulasi"],["kualitas","Kualitas katalog"],["nilai","Barang bernilai tinggi"],["seri","Seri & IMEI"],["riwayat","Riwayat perubahan"],["konversi","Konversi satuan"],["banding","Bandingkan SO"],["global","Pencarian global"],["foto","Dokumentasi foto"],["pengingat","Pengingat"],["bantuan","Pusat bantuan"],["kesehatan","Kesehatan aplikasi"],["masalah","Data bermasalah"],["tampilan","Tampilan"],["recount","Recount terarah"]];
     const d=data(),sessions=(d.sos||[]).filter(s=>s&&s.done&&!s.del),thresholds=meta().alertThresholds||{foto:20,barcode:5,approval:3};
     main.innerHTML=`<div class="top"><div><small>STOCKMASTER PRO · FITUR TAMBAHAN</small><h2>Pusat Fitur Tambahan</h2><p class="mu">Perangkat bantu Admin untuk pengelolaan arsip, keamanan data, dan kesiapan operasional.</p></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([k,v])=>`<button class="${activeTab===k?"":"g"}" onclick="sm96Tab('${k}')">${v}</button>`).join("")}</div>${tabBody(tabs,d,sessions,thresholds)}`;
@@ -33,6 +33,7 @@
     if(activeTab==="simulasi")return simulationPanel();
     if(activeTab==="kualitas")return qualityPanel(d);
     if(activeTab==="nilai")return highValuePanel(d);
+    if(activeTab==="seri")return serialAuditPanel(d);
     if(activeTab==="riwayat")return historyPanel(d);
     if(activeTab==="konversi")return conversionPanel(d);
     if(activeTab==="banding")return comparisonPanel(d);
@@ -161,6 +162,19 @@
   function highValuePanel(d){
     const items=(d.items||[]).filter(x=>!x.del);
     return card("Mode pemeriksaan barang bernilai tinggi","Admin dapat menandai barang yang memerlukan pemeriksaan lebih teliti. Penandaan tidak mengubah stok atau Snapshot.",`<input id="sm96-highvalue-q" placeholder="Cari nama / SKU barang" oninput="sm96RenderHighValue()" style="width:100%"><div id="sm96-highvalue-list" style="max-height:420px;overflow:auto;margin-top:10px"></div>`);
+  }
+  function serialAuditPanel(d){
+    const rows=[];
+    (d.sos||[]).filter(s=>s&&!s.del).forEach(s=>(s.lines||[]).forEach(l=>{
+      if(!l||l.batal)return;
+      (l.serialNumbers||[]).forEach(raw=>{
+        const serial=String(raw||"").trim();if(!serial)return;
+        rows.push({serial,key:serial.toLocaleUpperCase("id-ID"),item:l.nama||l.sku||l.kode||"Barang",sku:l.sku||l.kode||"",session:s.no||s.id,supplier:typeof supOf==="function"?supOf(s,l)||s.sup||"-":l.supplier||s.sup||"-",status:s.done?"Arsip selesai":"Sesi aktif",physical:typeof phys==="function"?(phys(l)??"Belum dihitung"):"Belum dihitung"});
+      });
+    }));
+    const counts=new Map();rows.forEach(x=>counts.set(x.key,(counts.get(x.key)||0)+1));
+    const duplicate=rows.filter(x=>counts.get(x.key)>1).length;
+    return card("Pemeriksaan nomor seri dan IMEI lintas sesi","Menelusuri nomor seri yang sudah dicatat pada seluruh sesi aktif dan arsip selesai. Pemeriksaan hanya membaca data; temuan duplikasi perlu ditinjau Admin dan tidak mengubah hasil SO.",'<div class="dash-stats"><div class="tile"><span>Nomor seri tercatat</span><b>'+rows.length+'</b></div><div class="tile"><span>Catatan pada nomor duplikat</span><b>'+duplicate+'</b></div><div class="tile"><span>Nomor unik</span><b>'+new Set(rows.map(x=>x.key)).size+'</b></div></div><input id="sm96-serial-q" placeholder="Cari nomor seri, barang, SKU, supplier, atau sesi" oninput="sm96RenderSerialAudit()" style="width:100%"><div id="sm96-serial-list" style="max-height:440px;overflow:auto;margin-top:10px"></div>');
   }
   function historyPanel(d){
     const rows=(d.audit||[]).slice().reverse().slice(0,250);
@@ -319,6 +333,17 @@
     const e=$x("sm96-unit-status");if(e)e.textContent="Konversi disimpan: 1 "+unit+" = "+factor+" "+base+".";
   };
 
+  window.sm96RenderSerialAudit=function(){
+    const q=String($x("sm96-serial-q")?.value||"").toLocaleLowerCase("id-ID"),el=$x("sm96-serial-list");if(!el)return;
+    const rows=[];
+    (data().sos||[]).filter(s=>s&&!s.del).forEach(s=>(s.lines||[]).forEach(l=>{
+      if(!l||l.batal)return;
+      (l.serialNumbers||[]).forEach(raw=>{const serial=String(raw||"").trim();if(serial)rows.push({serial,key:serial.toLocaleUpperCase("id-ID"),item:l.nama||l.sku||l.kode||"Barang",sku:l.sku||l.kode||"",session:s.no||s.id,supplier:typeof supOf==="function"?supOf(s,l)||s.sup||"-":l.supplier||s.sup||"-",status:s.done?"Arsip selesai":"Sesi aktif",physical:typeof phys==="function"?(phys(l)??"Belum dihitung"):"Belum dihitung"});});
+    }));
+    const counts=new Map();rows.forEach(x=>counts.set(x.key,(counts.get(x.key)||0)+1));
+    const filtered=rows.filter(x=>[x.serial,x.item,x.sku,x.session,x.supplier].some(v=>String(v||"").toLocaleLowerCase("id-ID").includes(q))).sort((a,b)=>(counts.get(b.key)>1)-(counts.get(a.key)>1)||a.serial.localeCompare(b.serial,"id"));
+    el.innerHTML=filtered.length?'<table><thead><tr><th>Nomor seri / IMEI</th><th>Barang</th><th>Supplier</th><th>Sesi</th><th>Status</th><th>Fisik</th></tr></thead><tbody>'+filtered.slice(0,500).map(x=>'<tr><td><b>'+safe(x.serial)+'</b>'+(counts.get(x.key)>1?' <span class="tg wa">Duplikat · '+counts.get(x.key)+' catatan</span>':'')+'</td><td>'+safe(x.item)+'<small class="mu" style="display:block">'+safe(x.sku)+'</small></td><td>'+safe(x.supplier)+'</td><td>'+safe(x.session)+'</td><td>'+safe(x.status)+'</td><td>'+safe(x.physical)+'</td></tr>').join("")+'</tbody></table><p class="mu">Menampilkan '+Math.min(filtered.length,500)+' dari '+filtered.length+' catatan. Duplikasi ditandai berdasarkan nomor seri tanpa membedakan huruf besar/kecil.</p>':"<p class='mu'>Belum ada nomor seri yang cocok atau belum ada nomor seri tercatat.</p>";
+  };
   window.sm96FilterAudit=function(){
     const q=String($x("sm96-audit-q")?.value||"").toLowerCase(),rows=(data().audit||[]).slice().reverse().filter(x=>[x.who,x.act,x.k,x.ref].some(v=>String(v||"").toLowerCase().includes(q))).slice(0,250);
     const el=$x("sm96-audit-list");if(el)el.innerHTML=auditRows(rows);
