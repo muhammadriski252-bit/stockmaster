@@ -28,7 +28,7 @@ const fn = name => {
 };
 
 const invoke = (name, bindings = {}) => {
-  const sandbox = { ...bindings };
+  const sandbox = { ...bindings };\n  sandbox.S = { items: [], suppliers: [], locs: [], photos: [], sos: [], snaps: [], cats: [], brands: [], audit: [], queue: [], ...(bindings.S || {}) };
   new Script(fn(name) + '\n' + 'globalThis.__fn = ' + name + ';', { filename: 'runtime-' + name }).runInNewContext(sandbox);
   return sandbox.__fn;
 };
@@ -750,7 +750,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('papan kerja Admin membuka formulir tinjauan untuk antrean barcode yang dipilih', () => {
     expect(advanced).toContain('sm96ReviewUnknownByIndex');
     expect(advanced).toContain('reviewUnknownScan(Number(sessionIndex),q.id)');
-    expect(advanced).toContain('q.queueIndex');
+    expect(advanced).toContain('queueIndex:qi');
     expect(advanced).toContain('Tinjau barcode');
     expect(advanced).toContain('Identitas ditemukan');
     expect(advanced).toContain('Bukan barcode barang');
