@@ -747,4 +747,13 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('x.id!==so.id&&!x.del');
   });
 
+  it('papan kerja Admin membuka formulir tinjauan untuk antrean barcode yang dipilih', () => {
+    expect(advanced).toContain('sm96ReviewUnknownByIndex');
+    expect(advanced).toContain('reviewUnknownScan(Number(sessionIndex),q.id)');
+    expect(advanced).toContain('q.queueIndex');
+    expect(advanced).toContain('Tinjau barcode');
+    expect(advanced).toContain('Identitas ditemukan');
+    expect(advanced).toContain('Bukan barcode barang');
+  });
+
 });
