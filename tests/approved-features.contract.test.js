@@ -720,4 +720,17 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(advanced).toContain('Barcode/alias ganda');
   });
 
+  it('mode barang bernilai tinggi mewajibkan hasil checklist, menyimpan audit, dan menampilkan catatan pada arsip', () => {
+    expect(advanced).toContain('Checklist barang bernilai tinggi');
+    expect(advanced).toContain('Pilih hasil checklist barang bernilai tinggi sebelum menyimpan.');
+    expect(advanced).toContain('highValueInspection={status:state,note,checkedAt');
+    expect(advanced).toContain('pemeriksaan barang bernilai tinggi');
+    expect(advanced).toContain('Riwayat checklist barang bernilai tinggi');
+    expect(advanced).toContain('Belum tercatat');
+  });
+
+  it('audit nomor seri langsung dirender saat tab Seri & IMEI dibuka', () => {
+    expect(advanced).toContain('if(activeTab==="seri"&&typeof sm96RenderSerialAudit==="function")sm96RenderSerialAudit()');
+  });
+
 });
