@@ -116,10 +116,10 @@
    const locs=master.filter(root.test),tiers=new Map();
    locs.forEach(x=>{const t=String(x.tingkat||"Lantai").trim()||"Lantai";if(!tiers.has(t))tiers.set(t,[]);tiers.get(t).push(x)});
    const ids=locs.map(x=>x.id);
-   const tierHtml=[...tiers.entries()].sort((a,b)=>{const rank=t=>/^lantai/i.test(t)?0:(Number((t.match(/\\d+/)||[])[0])||99);return rank(a[0])-rank(b[0])||a[0].localeCompare(b[0],"id",{numeric:true})}).map(([tier,items])=>{
+   const tierHtml=[...tiers.entries()].sort((a,b)=>{const rank=t=>/^lantai/i.test(t)?0:(Number((t.match(/\d+/)||[])[0])||99);return rank(a[0])-rank(b[0])||a[0].localeCompare(b[0],"id",{numeric:true})}).map(([tier,items])=>{
     items.sort((x,y)=>String(x.kode||"").localeCompare(String(y.kode||""),"id",{numeric:true}));
     const rows=items.map(x=>{
-     const sec=(String(x.ket||"").match(/sekat\\s*\\d+/i)||String(x.nama||"").match(/sekat\\s*\\d+/i)||String(x.kode||"").match(/S\\d+/i)||[])[0]||"Lokasi";
+     const sec=(String(x.ket||"").match(/sekat\\s*\d+/i)||String(x.nama||"").match(/sekat\\s*\d+/i)||String(x.kode||"").match(/S\d+/i)||[])[0]||"Lokasi";
      return '<div class="row" style="justify-content:space-between;gap:8px;padding:7px 4px;border-top:1px solid var(--line)"><div style="min-width:0;flex:1"><b>'+E(sec)+'</b><div class="mu" style="font-size:12px">'+E(x.kode)+' · '+E(x.nama)+'</div></div><button class="g" style="white-space:nowrap" onclick="cetakLabel(\''+E(x.id)+'\')">Cetak label</button></div>';
     }).join("");
     const tierIds=items.map(x=>x.id);
