@@ -25,7 +25,27 @@
  function table(rs,cols){if(!rs.length)return '<div class="em">Belum ada data yang cocok dari Stock Opname selesai.</div>';return '<div class="tw"><table><thead><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>'+rs.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+c[1](r)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>'}
  function card(title,body,desc){return '<section class="card lr-suite-card"><b>'+esc(title)+'</b>'+(desc?'<p class="mu">'+esc(desc)+'</p>':"")+body+'</section>'}
  function dashboard(rs,cur,mv,issues){var placed=cur.filter(function(x){return x.id&&x.qty>0}),ss=sessions();return '<section class="dash-hero"><div class="dash-hero-copy"><div class="dash-eyebrow">ARSIP STOCK OPNAME · READ ONLY</div><h2>Lokasi & Rak</h2><p>9 modul otomatis dari SO selesai. SO aktif tidak menggantikan posisi terakhir.</p><span class="tg ok">Sumber: SO selesai</span></div><div class="dash-hero-mark">⌖</div></section><div class="dash-stats">'+tile("Sesi SO selesai",ss.length,"Satu sesi dihitung satu kali")+tile("Barang terpetakan",new Set(placed.map(function(x){return x.key})).size,"Identitas barang + supplier")+tile("Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size,"Dari hasil SO")+tile("Perubahan posisi",mv.length,"Antarobservasi barang")+tile("Temuan validasi",issues.length,"Perlu ditinjau")+'</div>'+card("SO terakhir selesai",ss.length?'<h3>'+esc(V(ss[ss.length-1].no,ss[ss.length-1].id))+'</h3><p class="mu">'+esc(date(ss[ss.length-1]))+' · '+A(ss[ss.length-1].lines).length+' baris</p>':'<div class="em">Belum ada sesi SO selesai.</div>')+card("Akses cepat",'<div class="row"><button onclick="LR_SUITE_TAB(\'map\')">Peta Gudang</button><button class="g" onclick="LR_SUITE_TAB(\'search\')">Cari Barang</button><button class="g" onclick="LR_SUITE_TAB(\'monitor\')">Pemantauan</button><button class="g" onclick="LR_SUITE_TAB(\'reports\')">Laporan</button></div>')+'<p class="mu">Barang tidak ditemukan tidak otomatis dianggap berpindah. Perubahan jumlah tanpa perubahan lokasi bukan perpindahan.</p>'}
- function mapPage(rs){var cur=filt(current(rs)).filter(function(x){return x.id&&x.qty>0}),g=new Map();cur.forEach(function(x){var a=x.area||"Area belum tercatat",r=x.rack||"Rak belum tercatat",t=x.tier||"Tingkat belum tercatat";if(!g.has(a))g.set(a,new Map());var rm=g.get(a);if(!rm.has(r))rm.set(r,new Map());var tm=rm.get(r);if(!tm.has(t))tm.set(t,[]);tm.get(t).push(x)});var html=filters(rs);if(!cur.length)return html+card("Peta Gudang",'<div class="em">Belum ada posisi barang dari SO selesai.</div>');g.forEach(function(racks,a){var b="";racks.forEach(function(tiers,r){var inn="";tiers.forEach(function(items,t){inn+='<div style="margin:8px 0"><b>'+esc(t)+'</b><div class="row">'+items.map(function(x){return '<div class="tile"><b>'+esc(x.code||x.locName)+'</b><span>'+esc(x.name)+'</span><small>'+x.qty+' unit · '+esc(x.supplier)+'</small></div>'}).join("")+'</div></div>'});b+='<details open style="padding:8px;border:1px solid var(--edge);border-radius:10px;margin:8px 0"><summary>'+esc(r)+' · '+[...tiers.values()].reduce(function(n,x){return n+x.length},0)+' posisi</summary>'+inn+'</details>'});html+=card(a,b)});return html}
+ function mapPage(rs){
+  var cur=filt(current(rs)).filter(function(x){return x.id&&x.qty>0});
+  var areas=new Map();
+  cur.forEach(function(x){
+   var area=x.area||"Area belum tercatat";
+   if(!areas.has(area))areas.set(area,[]);
+   areas.get(area).push(x);
+  });
+  var html=filters(rs);
+  if(!cur.length)return html+card("Peta Gudang",'<div class="em">Belum ada posisi barang dari SO selesai.</div>');
+  areas.forEach(function(items,area){
+   var groups=new Map();
+   items.forEach(function(x){var key=(x.rack||"Rak belum tercatat")+" · "+(x.tier||"Tingkat belum tercatat");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});
+   var body="";
+   groups.forEach(function(list,label){
+    body+='<div style="margin:8px 0"><b>'+esc(label)+'</b><div class="row">'+list.map(function(x){return '<div class="tile"><b>'+esc(x.code||x.locName)+'</b><span>'+esc(x.name)+'</span><small>'+x.qty+' unit · '+esc(x.supplier)+'</small></div>'}).join("")+'</div></div>';
+   });
+   html+=card(area,body);
+  });
+  return html;
+ }
  function searchPage(rs){
   var a=filt(current(rs));
   var cols=[
