@@ -13,7 +13,7 @@
   const out=[];
   sessions.forEach(s=>(s.lines||[]).filter(l=>l&&!l.batal).forEach(l=>{
    const lc=Array.isArray(l.locationCounts)?l.locationCounts:[];
-   if(lc.length)lc.forEach(p=>out.push({soId:s.id,no:s.no||s.id,date:DATE(s),supplier:SUP(s,l),itemId:l.itemId||"",sku:l.sku||l.kode||ITEM(l).sku||"",name:l.nama||ITEM(l).nama||"Barang",locId:p.locationId||"",code:p.locationCode||"",loc:p.locationName||"",qty:Number(p.quantity)||0,status:p.complete===false?"Belum selesai dihitung":"Tercatat",notFound:false}));
+   if(lc.length)lc.forEach(p=>out.push({soId:s.id,no:s.no||s.id,date:DATE(s),supplier:SUP(s,l),itemId:l.itemId||"",sku:l.sku||l.kode||ITEM(l).sku||"",name:l.nama||ITEM(l).nama||"Barang",locId:p.locationId||"",code:p.locationCode||"",loc:p.locationName||"",area:p.locationArea||"",rack:p.locationRack||"",tier:p.locationTier||"",section:p.locationSection||"",qty:Number(p.quantity)||0,status:p.complete===false?"Belum selesai dihitung":"Tercatat",notFound:false}));
    else {const r=Array.isArray(l.rounds)?l.rounds[l.final]:null,nf=!!l.auto||!!r?.nf||(r&&!r.nf&&Number(r.v)===0);out.push({soId:s.id,no:s.no||s.id,date:DATE(s),supplier:SUP(s,l),itemId:l.itemId||"",sku:l.sku||l.kode||ITEM(l).sku||"",name:l.nama||ITEM(l).nama||"Barang",locId:"",code:"",loc:nf?"Tidak ditemukan":"Lokasi belum dicatat",qty:nf?0:Number(r?.v)||0,status:nf?"Tidak ditemukan pada SO":"Lokasi belum dicatat",notFound:nf})}
   }));
   return out.sort((a,b)=>b.date.localeCompare(a.date));
@@ -39,7 +39,7 @@
  function scanPage(){
   return '<div class="card"><b>Scan Lokasi saat Stock Opname</b><p class="mu">Tidak perlu mengisi riwayat lokasi secara manual. Pemindaian lokasi dilakukan melalui proses Stock Opname aktif. Pilih sesi, scan barcode lokasi terlebih dahulu, lalu scan barang dan simpan jumlah per lokasi. Data posisi otomatis tampil di sini setelah sesi diselesaikan.</p><div class="row"><button onclick="go(\'Stock Opname\')">Buka Stock Opname</button><button class="g" onclick="go(\'Scanner\')">Buka Scanner</button></div></div><div class="card"><b>Aturan pencatatan</b><p class="mu">Tidak ada input lokasi, saldo awal, atau perpindahan manual di menu ini. Jika barang berada di beberapa lokasi, catat masing-masing lokasi pada sesi SO yang sama.</p></div>';
  }
- function meta(x){const m=META(x.locId);return {area:m.area||"Area belum tercatat",rack:m.rak||m.namaRak||"Rak belum tercatat",level:m.tingkat||m.level||m.lantai||"Tingkat belum tercatat"}}
+ function meta(x){return {area:x.area||"Area belum tercatat",rack:x.rack||"Rak belum tercatat",level:x.tier||"Tingkat belum tercatat",section:x.section||x.code||x.loc||"Sekat belum tercatat"}}
  function mapPage(){
   const a=filtered(CURRENT()).filter(x=>x.locId),g=new Map();
   a.forEach(x=>{const z=meta(x);if(!g.has(z.area))g.set(z.area,new Map());const r=g.get(z.area);if(!r.has(z.rack))r.set(z.rack,new Map());const l=r.get(z.rack);if(!l.has(z.level))l.set(z.level,[]);l.get(z.level).push(x)});
