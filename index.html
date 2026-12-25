@@ -827,7 +827,7 @@ function flexSel(v){return`<label style="display:block;margin-bottom:8px">Lokasi
 function fleksi(l){const it=S.items.find(x=>x.id===l.itemId);if(!it)return false;if(it.flex==="Ya")return true;if(it.flex==="Tidak")return false;const c=S.cats.find(x=>x.id===it.kategoriId);return!!(c&&c.flex)}
 
 /* ---- Generator lokasi gudang fleksibel: kode dan ID permanen, tanpa menimpa lokasi lama ---- */
-const LOCGEN={counts:{kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,mesincuci:0,tv:0},preview:null};
+const LOCGEN={counts:{kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,r5:0,mesincuci:0},preview:null};
 function locGenCount(key){
  const n=Number(LOCGEN.counts[key]);
  return Number.isInteger(n)?Math.max(0,Math.min(99,n)):0;
@@ -844,14 +844,12 @@ function locGenBuild(){
  add("KASUR-AREA","Area Kasur","Lantai","Area Kasur","","","Label zona utama. Jumlah sekat belum ditetapkan.");
  add("KULKAS-LANTAI","Area Kulkas · Lantai","Lantai","Lantai Kulkas","","","Label zona utama. Jumlah sekat belum ditetapkan.");
  add("MESIN-CUCI-LANTAI","Area Mesin Cuci · Lantai","Lantai","Lantai Mesin Cuci","","","Label zona utama. Jumlah sekat belum ditetapkan.");
- add("RAK-TV-AREA","Rak TV","Rak","Rak TV","TV","","Label zona utama. Jumlah sekat belum ditetapkan.");
  add("DISPLAY-AREA","Area Display","Lantai","Area Display","","","Area utama Display. Isi/posisi akan ditentukan kemudian.")
  add("PERAKIT-AREA","Area Perakit","Lantai","Area Perakit","","","Area utama Perakit. Isi/posisi akan ditentukan kemudian.");
  const zones=[
   {key:"kasur",prefix:"KASUR",name:"Area Kasur",jenis:"Lantai",area:"Area Kasur",rack:""},
   {key:"kulkas",prefix:"KULKAS",name:"Area Kulkas",jenis:"Lantai",area:"Lantai Kulkas",rack:""},
   {key:"mesincuci",prefix:"MESIN-CUCI",name:"Area Mesin Cuci",jenis:"Lantai",area:"Lantai Mesin Cuci",rack:""},
-  {key:"tv",prefix:"TV",name:"Rak TV",jenis:"Rak",area:"Rak TV",rack:"TV"}
  ];
  zones.forEach(z=>{
   for(let i=1;i<=locGenCount(z.key);i++){
@@ -859,7 +857,7 @@ function locGenBuild(){
    add(code,z.name+" · Sekat "+n,z.jenis,z.area,z.rack,"Sekat "+n,note);
   }
  });
- for(let r=1;r<=4;r++){
+ for(let r=1;r<=5;r++){
   const count=locGenCount("r"+r),levels=[["LANTAI","Lantai 1"],["T1","Tingkat 1"],["T2","Tingkat 2"]];
   for(let s=1;s<=count;s++){
    const sn=String(s).padStart(2,"0");
@@ -880,21 +878,21 @@ function locGenSettingsHtml(){
   ["r2","Sekat Rak 2 (perkiraan awal 6)"],
   ["r3","Sekat Rak 3 (perkiraan awal 6)"],
   ["r4","Sekat Rak 4 (perkiraan awal 8)"],
-  ["mesincuci","Sekat Lantai Mesin Cuci (belum pasti)"],
-  ["tv","Sekat Rak TV (belum pasti)"]
+  ["r5","Sekat Rak 5 (atur jumlah sekat)"],
+  ["mesincuci","Sekat Lantai Mesin Cuci (belum pasti)"]
  ];
  const inputs=fields.map(f=>'<label style="display:block;min-width:190px;flex:1">'+f[1]+'<input type="number" min="0" max="99" step="1" value="'+locGenCount(f[0])+'" style="width:100%;margin-top:4px" oninput="LOCGEN.counts.'+f[0]+'=Math.max(0,Math.min(99,Math.floor(Number(this.value)||0)));LOCGEN.preview=null"></label>').join("");
  const role=locGenIsAdmin();
  return '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Buat lokasi otomatis</b><div class="mu" style="font-size:12px">Buat kode lokasi dan barcode untuk zona gudang serta posisi rak.</div></div><span class="tg">GENERATOR LOKASI</span></div>'+
  '<p class="mu" style="font-size:12px">Jumlah sekat dapat diubah. Nilai 6 untuk Rak 1–3 dan 8 untuk Rak 4 hanyalah perkiraan awal dari rancangan kasar, bukan ukuran final. Area yang belum diketahui dimulai dari label zona; isi jumlah sekatnya jika sudah siap. Nilai 0 berarti hanya membuat label zona.</p>'+
  '<div class="row" style="align-items:flex-end">'+inputs+'</div>'+
- '<div class="row" style="margin-top:10px"><button '+(role?'':'disabled')+' onclick="locGenPreview()">Tinjau lokasi yang akan dibuat</button><button class="g" onclick="LOCGEN.counts={kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,mesincuci:0,tv:0};LOCGEN.preview=null;render()">Kembalikan perkiraan awal</button></div>'+
+ '<div class="row" style="margin-top:10px"><button '+(role?'':'disabled')+' onclick="locGenPreview()">Tinjau lokasi yang akan dibuat</button><button class="g" onclick="LOCGEN.counts={kasur:0,r1:6,kulkas:0,r2:6,r3:6,r4:8,r5:0,mesincuci:0};LOCGEN.preview=null;render()">Kembalikan perkiraan awal</button></div>'+
  (role?'':'<p class="mu" style="font-size:12px">Masuk menggunakan akun Admin untuk membuat lokasi otomatis.</p>')+
  locGenPreviewHtml()+'</div>'+sekatCard();
 }
 /* Tambah sekat: nomor dilanjutkan dari sekat terakhir tiap tingkat. */
 const SEKAT={area:"R1",n:1,levels:["LANTAI","T1","T2"],baru:[]};
-const SEKAT_AREA={R1:["Rak 1","Rak","Rak 1","1"],R2:["Rak 2","Rak","Rak 2","2"],R3:["Rak 3","Rak","Rak 3","3"],R4:["Rak 4","Rak","Rak 4","4"],KASUR:["Area Kasur","Lantai","Area Kasur",""],KULKAS:["Area Kulkas","Lantai","Lantai Kulkas",""],"MESIN-CUCI":["Area Mesin Cuci","Lantai","Lantai Mesin Cuci",""],TV:["Rak TV","Rak","Rak TV","TV"],DISPLAY:["Area Display","Lantai","Area Display",""],PERAKIT:["Area Perakit","Lantai","Area Perakit",""]};
+const SEKAT_AREA={R1:["Rak 1","Rak","Rak 1","1"],R2:["Rak 2","Rak","Rak 2","2"],R3:["Rak 3","Rak","Rak 3","3"],R4:["Rak 4","Rak","Rak 4","4"],R5:["Rak 5","Rak","Rak 5","5"],KASUR:["Area Kasur","Lantai","Area Kasur",""],KULKAS:["Area Kulkas","Lantai","Lantai Kulkas",""],"MESIN-CUCI":["Area Mesin Cuci","Lantai","Lantai Mesin Cuci",""],DISPLAY:["Area Display","Lantai","Area Display",""],PERAKIT:["Area Perakit","Lantai","Area Perakit",""]};
 const SEKAT_TINGKAT={LANTAI:"Lantai 1",T1:"Tingkat 1",T2:"Tingkat 2",T3:"Tingkat 3",T4:"Tingkat 4"};
 function sekatLast(prefix,level){
  const re=new RegExp("^"+prefix+"-S(\\d+)"+(level?"-"+level:"")+"$","i");
@@ -986,8 +984,10 @@ function locRows(){
  };
  const groups=new Map();
  L.forEach(x=>{
-  const area=String(x.area||"Tanpa Area");
-  const rack=/^Rak\s/i.test(area)?area:(x.rak?(/^Rak\s/i.test(String(x.rak))?String(x.rak):"Rak "+String(x.rak)):String(x.nama||"Lokasi lain"));
+  const rawArea=String(x.area||"Tanpa Area");
+  const area=/^Rak TV$/i.test(rawArea)?"Rak 5":rawArea;
+  const rawRack=String(x.rak||"");
+  const rack=/^TV$/i.test(rawRack)?"Rak 5":(/^Rak\s/i.test(area)?area:(rawRack?(/^Rak\s/i.test(rawRack)?rawRack:"Rak "+rawRack):String(x.nama||"Lokasi lain")));
   const key=area+"::"+rack;
   if(!groups.has(key))groups.set(key,{area,rack,items:[]});
   groups.get(key).items.push(x);
