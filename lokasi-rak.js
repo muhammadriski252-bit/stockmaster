@@ -34,6 +34,41 @@
   const last=new Map();a.forEach(x=>{const k=(x.itemId||x.sku||x.name)+"|"+x.locId;if(!last.has(k)||last.get(k).date<x.date)last.set(k,x)});
   return table(["Tanggal SO","Sesi","Supplier","Barang","Lokasi","Qty","Status"],a.map(x=>{const k=(x.itemId||x.sku||x.name)+"|"+x.locId,latest=last.get(k)===x;return '<tr><td>'+D(x.date)+'</td><td>'+E(x.no)+'</td><td>'+E(x.supplier)+'</td><td><b>'+E(x.name)+'</b><div class="mu">'+E(x.sku)+'</div></td><td><b>'+E(x.code)+'</b><div class="mu">'+E(x.loc)+'</div></td><td>'+x.qty+'</td><td><span class="tg '+(latest?"ok":"mu")+'">'+(latest?"Terakhir tercatat":"Riwayat sebelumnya")+'</span><div class="mu">'+E(x.status)+'</div></td></tr>'}).join(""));
  }
+ function locationBalance(itemId,locationId){
+  let known=false,balance=0;
+  const events=(S.audit||[]).filter(a=>!a.del&&a.ref===itemId&&a.at&&(
+   a.act==="saldo awal lokasi"||a.act==="pindah lokasi barang"
+  )).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  for(const a of events){
+   const o=a.old||{},n=a.neu||{};
+   if(a.act==="saldo awal lokasi"&&n.locationId===locationId){known=true;balance=Number(n.quantity)||0;}
+   if(a.act==="pindah lokasi barang"){
+    const qty=Number(n.quantity)||0;
+    if(o.fromId===locationId){if(!known)return null;balance-=qty;}
+    if(n.toId===locationId){if(!known){known=true;balance=0;}balance+=qty;}
+   }
+  }
+  return known?Number(balance.toFixed(3)):null;
+ }
+ function setOpeningBalance(){
+  const it=(S.items||[]).find(x=>x.id===LR.moveItem&&!x.del),loc=document.getElementById("lr-opening-loc")?.value,raw=document.getElementById("lr-opening-qty")?.value;
+  if(!it)return alert("Pilih barang terlebih dahulu.");
+  if(!loc)return alert("Pilih lokasi untuk saldo awal.");
+  if(raw===""||!Number.isFinite(Number(raw))||Number(raw)<0)return alert("Saldo awal harus angka 0 atau lebih.");
+  const l=(S.locs||[]).find(x=>x.id===loc&&(x.status||"Aktif")==="Aktif");if(!l)return alert("Lokasi tidak aktif.");
+  const current=locationBalance(it.id,loc);
+  if(current!==null&&!confirm("Lokasi ini sudah memiliki saldo terverifikasi "+current+" unit. Buat saldo awal baru akan menjadi titik awal baru untuk perhitungan berikutnya. Lanjutkan?"))return;
+  const qty=Number(raw),supplier=(S.suppliers||[]).find(x=>x.id===it.supplierId)?.nama||it.supplier||"";
+  audit("saldo awal lokasi","items",it.id,{},{itemId:it.id,nama:it.nama,sku:it.sku||it.kode||"",supplier,locationId:loc,locationCode:l.kode,locationName:l.nama,quantity:qty,verified:true});
+  save("saldo_awal_lokasi");render();toast("Saldo awal lokasi tersimpan sebagai dasar pelacakan. Total stok utama tidak berubah.");
+ }
+ window.lokasiRakSetOpeningBalance=setOpeningBalance;
+ window.lokasiRakExport=()=>{
+  const a=filtered(rows()),head=["Tanggal","Sesi","Supplier","Barang","SKU","Kode Lokasi","Nama Lokasi","Jumlah","Status"];
+  const data=[head,...a.map(x=>[x.date,x.no,x.supplier,x.name,x.sku,x.code,x.loc,x.qty,x.status])];
+  const csv=data.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),el=document.createElement("a");el.href=u;el.download="laporan-posisi-lokasi.csv";el.click();URL.revokeObjectURL(u);
+ };
  function moveCandidates(){
   const q=String(LR.moveQ||"").trim().toLowerCase();if(q.length<2)return '<div class="mu">Ketik minimal 2 karakter untuk mencari barang.</div>';
   const hits=(S.items||[]).filter(i=>!i.del&&(i.status||"Aktif")!=="Nonaktif"&&[i.nama,i.sku,i.kode,i.barcode,i.alias,i.merek,...(i.barcodes||[]),(S.suppliers||[]).find(s=>s.id===i.supplierId)?.nama].some(v=>String(v||"").toLowerCase().includes(q))).slice(0,8);
@@ -49,13 +84,16 @@
   if(!reason)return alert("Alasan perpindahan wajib diisi.");
   const a=(S.locs||[]).find(x=>x.id===from&&(x.status||"Aktif")==="Aktif"),b=(S.locs||[]).find(x=>x.id===to&&(x.status||"Aktif")==="Aktif");
   if(!a||!b)return alert("Lokasi asal atau tujuan tidak aktif. Periksa kembali sebelum menyimpan.");
+  const qty=Number(qtyRaw),fromBalance=locationBalance(it.id,from),toBalance=locationBalance(it.id,to);
+  if(fromBalance===null)return alert("Saldo barang di lokasi asal belum memiliki saldo awal terverifikasi. Tetapkan saldo awal lokasi terlebih dahulu agar sistem tidak mengira-ngira jumlah.");
+  if(fromBalance<qty)return alert("Jumlah di lokasi asal tidak cukup. Saldo terverifikasi: "+fromBalance+" unit.");
   const supplier=(S.suppliers||[]).find(x=>x.id===it.supplierId)?.nama||it.supplier||"";
-  audit("pindah lokasi barang","items",it.id,{fromId:a.id,fromCode:a.kode,fromName:a.nama,nama:it.nama,sku:it.sku||it.kode||"",supplier},{toId:b.id,toCode:b.kode,toName:b.nama,nama:it.nama,sku:it.sku||it.kode||"",supplier,quantity:Number(qtyRaw),reason});
-  save("pindah_lokasi_barang");LR.moveItem="";LR.moveQ="";render();toast("Riwayat perpindahan lokasi tersimpan. Stok utama dan hasil Stock Opname tidak diubah.");
+  audit("pindah lokasi barang","items",it.id,{fromId:a.id,fromCode:a.kode,fromName:a.nama,fromQtyBefore:fromBalance,fromQtyAfter:Number((fromBalance-qty).toFixed(3)),nama:it.nama,sku:it.sku||it.kode||"",supplier},{toId:b.id,toCode:b.kode,toName:b.nama,toQtyBefore:toBalance===null?0:toBalance,toQtyAfter:Number(((toBalance===null?0:toBalance)+qty).toFixed(3)),nama:it.nama,sku:it.sku||it.kode||"",supplier,quantity:qty,reason});
+  save("pindah_lokasi_barang");LR.moveItem="";LR.moveQ="";render();toast("Perpindahan tersimpan. Saldo lokasi asal dan tujuan diperbarui; total stok utama tidak berubah.");
  };
  function scan(){const locs=(S.locs||[]).filter(x=>(x.status||"Aktif")==="Aktif"),selected=(S.items||[]).find(x=>x.id===LR.moveItem),moves=(S.audit||[]).filter(a=>!a.del&&a.act==="pindah lokasi barang").length;
   return '<div class="card"><b>Ringkasan Lokasi & Rak</b><div class="dash-stats" style="margin:12px 0"><div class="tile"><span>Lokasi aktif</span><b>'+locs.length+'</b><small>Siap digunakan</small></div><div class="tile"><span>Lokasi nonaktif</span><b>'+(S.locs||[]).filter(x=>(x.status||"Aktif")!=="Aktif"&&!x.del).length+'</b><small>Riwayat tetap dipertahankan</small></div><div class="tile"><span>Lokasi tercatat</span><b>'+new Set(rows().map(x=>x.locId).filter(Boolean)).size+'</b><small>Pernah memiliki catatan posisi</small></div><div class="tile"><span>Perpindahan</span><b>'+moves+'</b><small>Jejak perpindahan barang</small></div></div><p class="mu">Ringkasan hanya membaca data lokasi dan riwayat. Tidak mengubah stok, Snapshot, atau hasil Stock Opname.</p></div>'+
-  '<div class="card"><b>Catat perpindahan barang</b><p class="mu">Gunakan saat barang benar-benar dipindahkan. Riwayat mencatat barang, jumlah, lokasi asal/tujuan, waktu, alasan, dan petugas. Catatan ini tidak mengubah saldo stok maupun hasil SO.</p><div class="row"><input style="flex:1;min-width:220px" placeholder="Cari nama, SKU, barcode, supplier" value="'+E(LR.moveQ)+'" oninput="LOKASI_RAK.moveQ=this.value;lokasiRakMoveCandidates()"><span class="tg">'+(selected?E(selected.nama):"Belum memilih barang")+'</span></div><div id="lr-move-candidates">'+moveCandidates()+'</div><div class="row"><select id="lr-move-from" style="flex:1;min-width:180px"><option value="">Lokasi asal</option>'+locs.map(x=>'<option value="'+E(x.id)+'">'+E(x.kode)+' · '+E(x.nama)+'</option>').join("")+'</select><select id="lr-move-to" style="flex:1;min-width:180px"><option value="">Lokasi tujuan</option>'+locs.map(x=>'<option value="'+E(x.id)+'">'+E(x.kode)+' · '+E(x.nama)+'</option>').join("")+'</select><input id="lr-move-qty" type="number" min="1" step="1" placeholder="Jumlah unit" style="width:130px"></div><div class="row"><input id="lr-move-reason" style="flex:1;min-width:220px" placeholder="Alasan perpindahan (wajib)"><button onclick="lokasiRakSaveMove()">Simpan perpindahan</button></div></div>'+
+  '<div class="card"><b>Catat perpindahan barang</b><p class="mu">Perpindahan memakai saldo lokasi terverifikasi. Jika belum ada saldo, tetapkan saldo awal berdasarkan pemeriksaan fisik terlebih dahulu. Perpindahan mengurangi lokasi asal dan menambah tujuan; total stok utama tidak berubah.</p><div class="row"><select id="lr-opening-loc" style="flex:1;min-width:180px"><option value="">Lokasi saldo awal</option>'+locs.map(x=>'<option value="'+E(x.id)+'">'+E(x.kode)+' · '+E(x.nama)+'</option>').join("")+'</select><input id="lr-opening-qty" type="number" min="0" step="1" placeholder="Saldo terverifikasi" style="width:150px"><button class="g" onclick="lokasiRakSetOpeningBalance()">Tetapkan saldo awal</button></div><div class="row"><input style="flex:1;min-width:220px" placeholder="Cari nama, SKU, barcode, supplier" value="'+E(LR.moveQ)+'" oninput="LOKASI_RAK.moveQ=this.value;lokasiRakMoveCandidates()"><span class="tg">'+(selected?E(selected.nama):"Belum memilih barang")+'</span></div><div id="lr-move-candidates">'+moveCandidates()+'</div><div class="row"><select id="lr-move-from" style="flex:1;min-width:180px"><option value="">Lokasi asal</option>'+locs.map(x=>'<option value="'+E(x.id)+'">'+E(x.kode)+' · '+E(x.nama)+'</option>').join("")+'</select><select id="lr-move-to" style="flex:1;min-width:180px"><option value="">Lokasi tujuan</option>'+locs.map(x=>'<option value="'+E(x.id)+'">'+E(x.kode)+' · '+E(x.nama)+'</option>').join("")+'</select><input id="lr-move-qty" type="number" min="1" step="1" placeholder="Jumlah unit" style="width:130px"></div><div class="row"><input id="lr-move-reason" style="flex:1;min-width:220px" placeholder="Alasan perpindahan (wajib)"><button onclick="lokasiRakSaveMove()">Simpan perpindahan</button></div></div>'+
   '<div class="card"><b>Posisi barang saat Stock Opname</b><p class="mu">Tidak perlu mengisi riwayat lokasi secara manual. Untuk pencatatan hasil pemeriksaan, pilih atau scan barcode lokasi terlebih dahulu, lalu scan/pilih barang, isi jumlah fisik, dan simpan hitungan lokasi. Jika barang berada di beberapa rak, catat setiap lokasi secara terpisah. Jumlah lokasi akan digabung ke hasil SO sesuai alur yang sudah ada.</p></div><div class="card"><b>Scan lokasi dan barang</b>'+scannerPage()+'</div>';
  }
  function map(){
@@ -69,7 +107,7 @@
  function search(){const a=rows(),r=filtered(a);return '<div class="card"><b>Cari Posisi Barang</b><p class="mu">Satu barang dapat memiliki beberapa posisi. Hasil menampilkan seluruh lokasi yang tercatat.</p>'+filters(a)+'<p class="mu">'+r.length+' catatan ditemukan.</p>'+tableRows(r)+'</div>'}
  function history(){const a=rows(),r=filtered(a),moves=(S.audit||[]).filter(x=>!x.del&&x.act==="pindah lokasi barang").filter(x=>{const n=x.neu||{},o=x.old||{},q=String(LR.q||"").toLowerCase(),d=String(x.at||"").slice(0,7);return (!LR.period||d===LR.period)&&(!LR.supplier||String(n.supplier||o.supplier||"").toLowerCase()===LR.supplier)&&(!LR.location||n.toId===LR.location||o.fromId===LR.location)&&(!q||[n.nama,n.sku,n.toCode,n.toName,o.fromCode,o.fromName,n.supplier,n.reason].some(v=>String(v||"").toLowerCase().includes(q)))});
   const moveTable=moves.length?table(["Waktu","Barang","Jumlah","Dari","Ke","Alasan","Petugas"],moves.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(x=>{const n=x.neu||{},o=x.old||{};return '<tr><td>'+new Date(x.at).toLocaleString("id-ID")+'</td><td><b>'+E(n.nama||o.nama)+'</b><div class="mu">'+E(n.sku||o.sku||"")+'</div></td><td>'+Number(n.quantity||0)+'</td><td>'+E(o.fromCode||"-")+' · '+E(o.fromName||"")+'</td><td>'+E(n.toCode||"-")+' · '+E(n.toName||"")+'</td><td>'+E(n.reason||"-")+'</td><td>'+E(x.who||"-")+'</td></tr>'}).join("")):'<div class="em">Belum ada riwayat perpindahan yang dicatat melalui formulir ini.</div>';
-  return '<div class="card"><b>Riwayat Posisi · '+r.length+' catatan</b>'+filters(a)+tableRows(r)+'</div><div class="card"><b>Riwayat Perpindahan Barang · '+moves.length+' catatan</b><p class="mu">Riwayat ini mencatat perpindahan yang dimasukkan petugas. Tidak mengubah stok atau hasil Stock Opname.</p>'+moveTable+'</div>';
+  return '<div class="card"><b>Riwayat Posisi · '+r.length+' catatan</b>'+filters(a)+'<div class="row"><button class="g" onclick="lokasiRakExport()">Ekspor laporan posisi CSV</button></div>'+tableRows(r)+'</div><div class="card"><b>Riwayat Perpindahan Barang · '+moves.length+' catatan</b><p class="mu">Riwayat ini mencatat perpindahan yang dimasukkan petugas. Tidak mengubah stok atau hasil Stock Opname.</p>'+moveTable+'</div>';
  }
  const tabs=[["scan","Scan Lokasi"],["map","Peta Lokasi"],["search","Cari Posisi Barang"],["history","Riwayat Posisi"],["manage","Kelola Lokasi"]];
  function body(){return LR.tab==="scan"?scan():LR.tab==="map"?map():LR.tab==="search"?search():LR.tab==="manage"?manage():history()}
