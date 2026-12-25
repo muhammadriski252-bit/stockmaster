@@ -184,3 +184,42 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
   });
 
 });
+
+
+describe('STOCKMASTER PRO — kestabilan Lokasi & Rak', () => {
+  const scanner = readFileSync('scanner.js', 'utf8');
+  const locationModule = readFileSync('lokasi-rak.js', 'utf8');
+
+  it('memisahkan jumlah barang per lokasi dan menghitung total lintas lokasi dalam sesi yang sama', () => {
+    const sync = scanner.slice(scanner.indexOf('function scannerSyncSoLine('), scanner.indexOf('function scannerSaveEntry('));
+    expect(sync).toContain('records.filter(x=>x.soId===so.id)');
+    expect(sync).toContain('locationId:r.locationId');
+    expect(sync).toContain('quantity:es.reduce');
+    expect(sync).toContain('line.locationCounts=byLoc');
+    expect(sync).toContain('line.scannerLastTotal=total');
+  });
+
+  it('mewajibkan sesi SO aktif dan lokasi yang dipilih sebelum menyimpan posisi', () => {
+    const save = scanner.slice(scanner.indexOf('function scannerSaveEntry('), scanner.indexOf('function scannerNotFound('));
+    expect(save).toContain('if(!so||so.done)return alert');
+    expect(save).toContain('if(!loc)return alert("Pilih lokasi penyimpanan.")');
+    expect(save).toContain('scannerRecord(so,loc,true)');
+    expect(save).toContain('save("scanner_simpan")');
+  });
+
+  it('mempertahankan sumber riwayat dari Scanner dan rincian posisi pada baris SO', () => {
+    expect(locationModule).toContain('(S.scans||[]).filter(r=>Array.isArray(r.entries)&&r.locationId)');
+    expect(locationModule).toContain('(S.sos||[]).filter(s=>s&&!s.del&&!s.purged)');
+    expect(locationModule).toContain('(l.locationCounts||[])');
+    expect(locationModule).toContain('Riwayat sebelumnya');
+  });
+
+  it('tidak mengubah katalog barang, Snapshot, atau saldo stok ketika Scanner menyimpan lokasi', () => {
+    const save = scanner.slice(scanner.indexOf('function scannerSaveEntry('), scanner.indexOf('function scannerNotFound('));
+    const sync = scanner.slice(scanner.indexOf('function scannerSyncSoLine('), scanner.indexOf('function scannerSaveEntry('));
+    expect(save).not.toMatch(/S\.items\s*\[[^\]]+\]\s*=|S\.snaps\s*=|\.stock\s*[+\-]?=/);
+    expect(sync).not.toMatch(/S\.items\s*\[[^\]]+\]\s*=|S\.snaps\s*=|\.stock\s*[+\-]?=/);
+    expect(save).toContain('scannerRecord(so,loc,true)');
+    expect(sync).toContain('line.locationCounts=byLoc');
+  });
+});
