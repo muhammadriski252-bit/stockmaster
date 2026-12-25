@@ -192,7 +192,7 @@ describe('STOCKMASTER PRO — kestabilan Lokasi & Rak', () => {
 
   it('memisahkan jumlah barang per lokasi dan menghitung total lintas lokasi dalam sesi yang sama', () => {
     const sync = scanner.slice(scanner.indexOf('function scannerSyncSoLine('), scanner.indexOf('function scannerSaveEntry('));
-    expect(sync).toContain('records.filter(x=>x.soId===so.id)');
+    expect(sync).toContain('(S.scans||[]).filter(x=>x.soId===so.id)');
     expect(sync).toContain('locationId:r.locationId');
     expect(sync).toContain('quantity:es.reduce');
     expect(sync).toContain('line.locationCounts=byLoc');
