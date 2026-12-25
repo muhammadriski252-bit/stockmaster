@@ -72,6 +72,13 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     }
   });
 
+  it('ekspor dan tabel riwayat menampilkan struktur lokasi lengkap', () => {
+    const locationModule = readFileSync('lokasi-rak.js', 'utf8');
+    for (const token of ['"Area","Rak","Tingkat","Sekat"', 'x.area,x.rack,x.tier,x.section', 'Struktur lokasi belum tercatat']) {
+      expect(locationModule).toContain(token);
+    }
+  });
+
   it('grafik perpindahan menghitung transisi antar sesi, bukan jumlah catatan posisi', () => {
     const locationModule = readFileSync('lokasi-rak.js', 'utf8');
     expect(locationModule).toContain('transitions.push({fromSO:z.prev.soId,toSO:x.soId');
