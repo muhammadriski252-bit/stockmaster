@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- RIWAYAT REVISI MASTER
+37 | Lokasi & Rak | Tambahkan 9 modul terintegrasi berbasis analisis read-only dari SO selesai: Dashboard, Kelola Lokasi, Peta Gudang, Pencarian & Pelacakan, Riwayat & Pergerakan, Analisis Rak & Area, Supplier/Merek/Kategori, Pemantauan & Validasi, Simulasi & Rekomendasi. Tidak mengubah stok, Snapshot, arsip SO, atau Supabase.
 36 | Lokasi & Rak | Struktur Kelola Lokasi dinormalisasi menjadi kelompok Lantai 1, Tingkat 1, Tingkat 2, dst. dengan Sekat 1, 2, 3 di dalam setiap kelompok; format data lama dibaca tanpa mengganti kode. Memperbaiki akses tombol Edit, Hapus, Tambah Sekat/Tingkat, dan label cetak. Generator memakai nama sekat ringkas dan menyimpan tingkat terpisah; tidak mengubah stok atau arsip SO.
 33 | Lokasi & Rak | Bangun Dashboard, Scan Lokasi, Peta Lokasi, Cari Posisi Barang, Riwayat Posisi, Barang Sering Berpindah, Grafik & Statistik, dan Kelola Lokasi berbasis arsip Stock Opname selesai. Semua posisi dibaca dari snapshot tiap sesi SO; sesi aktif tidak menggantikan posisi terbaru, riwayat lama dipertahankan, satu barang dapat memiliki beberapa posisi, dan perpindahan dihitung hanya dari perubahan lokasi antar sesi. Hilangkan alur pengisian lokasi/saldo awal/mutasi/pemeriksaan manual dari modul Lokasi & Rak. Hanya baca; tidak mengubah stok, Snapshot, atau hasil SO.
 31 | Analitik | Bandingkan Sesi: barang "Tidak masuk sesi" kini disertai alasan dari Snapshot (stok 0, tidak ada, atau tidak dipilih). Hanya baca.
@@ -4909,6 +4910,8 @@ async function bootStorage(){
 <script src="./scanner.js"></script>
 <script src="./advanced-features.js"></script>
 <script src="./lokasi-rak.js"></script>
+<script src="./lokasi-rak-suite.js"></script>
+<style id="lr-suite-style">.lr-suite-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px}.lr-suite-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.lr-suite-nav button{min-height:54px;white-space:normal}.lr-suite-filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.lr-suite-filters input{flex:1;min-width:190px}.lr-suite-card{margin:10px 0}.lr-suite-level{margin:10px 0}.lr-suite-rack{margin:8px 0}.lr-suite-locations{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}.lr-suite-locations .tile{min-width:0}.lr-suite-nav button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px}.lr-suite-nav button small{font-size:11px;opacity:.75}@media(max-width:760px){.lr-suite-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.lr-suite-head{align-items:flex-start}.lr-suite-filters>*{min-width:0;max-width:100%}.lr-suite-filters input{width:100%}}</style>
 <script>bootStorage();</script>
 
 
