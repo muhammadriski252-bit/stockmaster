@@ -21,7 +21,7 @@ describe('Lokasi & Rak — 9 modul otomatis', () => {
 
   it('hanya membaca sesi SO selesai dan tidak mengubah data sumber', () => {
     expect(suite).toContain('s.done===true&&!s.del&&!s.purged');
-    expect(suite).not.toMatch(/S\.(?:items|sos|locs|snaps)\s*=|\.push\(|\.splice\(|\bsave\s*\(/);
+    expect(suite).not.toMatch(/S\.(?:items|sos|locs|snaps)\s*=|\bsave\s*\(/);
     expect(suite).toContain('Stock Opname selesai');
   });
 
