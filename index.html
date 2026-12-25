@@ -865,7 +865,7 @@ function locGenBuild(){
    const sn=String(s).padStart(2,"0");
    levels.forEach(level=>{
     const code="R"+r+"-S"+sn+"-"+level[0];
-    add(code,"Rak "+r+" · Sekat "+sn+" · "+level[1],"Rak","Rak "+r,String(r),"Sekat "+sn+" · "+level[1],note);
+    add(code,"Rak "+r+" · Sekat "+sn+" · "+level[1],"Rak","Rak "+r,String(r),level[1],"Sekat "+sn+" · "+note);
    });
   }
  }
