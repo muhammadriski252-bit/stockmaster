@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- RIWAYAT REVISI MASTER
-35 | Lokasi & Rak | Kelola Lokasi menampilkan 8 kelompok utama tertutup; urutan Lantai lalu Tingkat 1, 2, dst.; setiap tingkat berisi sekat berurutan. Tambah tingkat/sekat, edit nama/keterangan tanpa mengubah kode, hapus hanya jika belum direferensikan barang/riwayat SO, dan cetak label satuan/per tingkat/per kelompok/semua. Tidak mengubah stok atau arsip SO.
+36 | Lokasi & Rak | Struktur Kelola Lokasi dinormalisasi menjadi kelompok Lantai 1, Tingkat 1, Tingkat 2, dst. dengan Sekat 1, 2, 3 di dalam setiap kelompok; format data lama dibaca tanpa mengganti kode. Memperbaiki akses tombol Edit, Hapus, Tambah Sekat/Tingkat, dan label cetak. Generator memakai nama sekat ringkas dan menyimpan tingkat terpisah; tidak mengubah stok atau arsip SO.
 33 | Lokasi & Rak | Bangun Dashboard, Scan Lokasi, Peta Lokasi, Cari Posisi Barang, Riwayat Posisi, Barang Sering Berpindah, Grafik & Statistik, dan Kelola Lokasi berbasis arsip Stock Opname selesai. Semua posisi dibaca dari snapshot tiap sesi SO; sesi aktif tidak menggantikan posisi terbaru, riwayat lama dipertahankan, satu barang dapat memiliki beberapa posisi, dan perpindahan dihitung hanya dari perubahan lokasi antar sesi. Hilangkan alur pengisian lokasi/saldo awal/mutasi/pemeriksaan manual dari modul Lokasi & Rak. Hanya baca; tidak mengubah stok, Snapshot, atau hasil SO.
 31 | Analitik | Bandingkan Sesi: barang "Tidak masuk sesi" kini disertai alasan dari Snapshot (stok 0, tidak ada, atau tidak dipilih). Hanya baca.
 30 | Stock Opname | Perbaiki pemetaan merek dan supplier dari baris Snapshot ke katalog: pencocokan memakai itemId, SKU/kode, barcode, lalu nama; dukung variasi nama field merek dan supplier. Dropdown merek menampilkan pesan jelas bila data belum terhubung. Pemulihan sesi terhapus tetap dipertahankan.
@@ -889,7 +889,7 @@ function locGenBuild(){
  zones.forEach(z=>{
   for(let i=1;i<=locGenCount(z.key);i++){
    const n=String(i).padStart(2,"0"),code=z.prefix+"-S"+n;
-   add(code,z.name+" · Sekat "+n,z.jenis,z.area,z.rack,"Sekat "+n,note);
+   add(code,"Sekat "+i,z.jenis,z.area,z.rack,"Lantai 1","Sekat "+i+" · Lantai 1 · "+note);
   }
  });
  for(let r=1;r<=5;r++){
@@ -898,7 +898,7 @@ function locGenBuild(){
    const sn=String(s).padStart(2,"0");
    levels.forEach(level=>{
     const code="R"+r+"-S"+sn+"-"+level[0];
-    add(code,"Rak "+r+" · Sekat "+sn+" · "+level[1],"Rak","Rak "+r,String(r),level[1],"Sekat "+sn+" · "+note);
+    add(code,"Sekat "+s,"Rak","Rak "+r,String(r),level[1],"Rak "+r+" · Sekat "+s+" · "+level[1]+" · "+note);
    });
   }
  }
