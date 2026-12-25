@@ -2,6 +2,22 @@
    Modul hanya-baca; tidak membuat lokasi, saldo awal, mutasi, atau pemeriksaan manual. */
 (function(){
  const LR=window.LOKASI_RAK={tab:"dashboard",q:"",supplier:"",category:"",period:"",session:"",location:"",area:"",rack:"",tier:"",section:"",chart:"barang",sessions:[]};
+ if(!window.__lrClickFix){
+  window.__lrClickFix=true;
+  document.addEventListener("click",function(ev){
+   const b=ev.target.closest("#lr-body button[onclick]");if(!b)return;
+   const src=b.getAttribute("onclick")||"";
+   const m=src.match(/^window\.(cetakLabel|locEdit|locDelete|locAddSections|locAddTier)\(([\s\S]*)\)$/);if(!m)return;
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   try{const args=(new Function("return ["+m[2]+"]"))();
+    if(m[1]==="cetakLabel")window.cetakLabel(...args);
+    else if(m[1]==="locEdit")locEdit(...args);
+    else if(m[1]==="locDelete")locDelete(...args);
+    else if(m[1]==="locAddSections")locAddSections(...args);
+    else if(m[1]==="locAddTier")locAddTier(...args);
+   }catch(err){alert("Aksi lokasi gagal: "+(err.message||err));}
+  },true);
+ }
  const E=v=>esc(String(v??"")),D=v=>v?new Date(v).toLocaleDateString("id-ID"):"-";
  const SO=()=> (S.sos||[]).filter(s=>s&&!s.del&&!s.purged&&s.done===true).sort((a,b)=>String(b.doneAt||b.endedAt||b.at||"").localeCompare(String(a.doneAt||a.endedAt||a.at||"")));
  const DATE=s=>String(s.doneAt||s.endedAt||s.at||s.tanggal||s.tgl||s.date||"").slice(0,10);
