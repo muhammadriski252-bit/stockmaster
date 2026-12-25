@@ -1,5 +1,5 @@
 /* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v19"; // add Scanner HP petugas
+const V = "stockmaster-v20"; // add Scanner HP petugas
 const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js", "./scanner-phone.html"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
