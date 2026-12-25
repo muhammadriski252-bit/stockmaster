@@ -98,20 +98,81 @@
   w.document.close();w.focus();
  }
  window.printLocationBarcodes=printLocationBarcodes;
- function manage(){
-  const a=CURRENT().filter(x=>x.locId&&x.qty>0),g=new Map(),barcodeCount=locationBarcodeData().length,master=(S.locs||[]).filter(x=>!x.del&&(x.status||"Aktif")==="Aktif");
-  a.forEach(x=>{const z=meta(x);if(!g.has(z.area))g.set(z.area,new Map());const r=g.get(z.area);if(!r.has(z.rack))r.set(z.rack,new Map());const l=r.get(z.rack);if(!l.has(z.level))l.set(z.level,[]);l.get(z.level).push(x)});
-  const generator=typeof locGenSettingsHtml==="function"?locGenSettingsHtml():'<div class="card em">Generator lokasi belum siap. Muat ulang aplikasi.</div>';
-  const roots=[
-   {title:"Rak 1",test:x=>String(x.rak||"")==="1"||String(x.area||"").toLowerCase()==="rak 1"||/^R1-/i.test(x.kode||"")},
-   {title:"Rak 2",test:x=>String(x.rak||"")==="2"||String(x.area||"").toLowerCase()==="rak 2"||/^R2-/i.test(x.kode||"")},
-   {title:"Rak 3",test:x=>String(x.rak||"")==="3"||String(x.area||"").toLowerCase()==="rak 3"||/^R3-/i.test(x.kode||"")},
-   {title:"Rak 4",test:x=>String(x.rak||"")==="4"||String(x.area||"").toLowerCase()==="rak 4"||/^R4-/i.test(x.kode||"")},
-   {title:"Rak 5",test:x=>String(x.rak||"")==="5"||String(x.area||"").toLowerCase()==="rak 5"||/^R5-/i.test(x.kode||"")},
-   {title:"Area Kasur",test:x=>/kasur/i.test([x.kode,x.nama,x.area].join(" "))},
-   {title:"Area Kulkas",test:x=>/kulkas/i.test([x.kode,x.nama,x.area].join(" "))},
-   {title:"Area Mesin Cuci",test:x=>/mesin.?cuci/i.test([x.kode,x.nama,x.area].join(" "))}
+ function rootSpecs(){
+  return [
+   {title:"Rak 1",prefix:"R1",area:"Rak 1",rack:"1",test:x=>String(x.rak||"")==="1"||String(x.area||"").toLowerCase()==="rak 1"||/^R1-/i.test(x.kode||"")},
+   {title:"Rak 2",prefix:"R2",area:"Rak 2",rack:"2",test:x=>String(x.rak||"")==="2"||String(x.area||"").toLowerCase()==="rak 2"||/^R2-/i.test(x.kode||"")},
+   {title:"Rak 3",prefix:"R3",area:"Rak 3",rack:"3",test:x=>String(x.rak||"")==="3"||String(x.area||"").toLowerCase()==="rak 3"||/^R3-/i.test(x.kode||"")},
+   {title:"Rak 4",prefix:"R4",area:"Rak 4",rack:"4",test:x=>String(x.rak||"")==="4"||String(x.area||"").toLowerCase()==="rak 4"||/^R4-/i.test(x.kode||"")},
+   {title:"Rak 5",prefix:"R5",area:"Rak 5",rack:"5",test:x=>String(x.rak||"")==="5"||String(x.area||"").toLowerCase()==="rak 5"||/^R5-/i.test(x.kode||"")},
+   {title:"Area Kasur",prefix:"KASUR",area:"Area Kasur",rack:"",test:x=>/kasur/i.test([x.kode,x.nama,x.area].join(" "))},
+   {title:"Area Kulkas",prefix:"KULKAS",area:"Area Kulkas",rack:"",test:x=>/kulkas/i.test([x.kode,x.nama,x.area].join(" "))},
+   {title:"Area Mesin Cuci",prefix:"MESINCUCI",area:"Area Mesin Cuci",rack:"",test:x=>/mesin.?cuci/i.test([x.kode,x.nama,x.area].join(" "))}
   ];
+ }
+ function locUsed(id){
+  const item=(S.items||[]).some(x=>!x.del&&x.lokasiId===id);
+  const so=(S.sos||[]).some(s=>(s.lines||[]).some(l=>(l.locationCounts||[]).some(p=>p.locationId===id))||(s.positionChecks||[]).some(p=>p.locationId===id));
+  return {item,so,used:item||so};
+ }
+ function locEdit(id){
+  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat mengedit lokasi.");
+  const x=(S.locs||[]).find(z=>z.id===id);if(!x)return alert("Lokasi tidak ditemukan.");
+  const name=prompt("Nama sekat/lokasi:",x.nama||"");if(name===null)return;
+  const clean=name.trim();if(!clean)return alert("Nama lokasi wajib diisi.");
+  const note=prompt("Keterangan (boleh kosong):",x.ket||"");if(note===null)return;
+  const before={nama:x.nama,ket:x.ket,tingkat:x.tingkat};
+  x.nama=clean;x.ket=note.trim();
+  if(typeof audit==="function")audit("edit","locs",id,before,{nama:x.nama,ket:x.ket,tingkat:x.tingkat});
+  if(typeof save==="function")save("edit_lokasi");
+  lokasiRakRefresh();if(typeof toast==="function")toast("Nama lokasi diperbarui. Kode lokasi tetap.");
+ }
+ function locDelete(id){
+  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menghapus lokasi.");
+  const x=(S.locs||[]).find(z=>z.id===id);if(!x)return alert("Lokasi tidak ditemukan.");
+  const used=locUsed(id);
+  if(used.used)return alert("Lokasi tidak dapat dihapus karena masih dipakai."+(used.item?"\nMasih terhubung ke barang katalog.":"")+(used.so?"\nMasih tercatat pada riwayat Stock Opname.":"")+"\nRiwayat dan hubungan data harus dipertahankan.");
+  if(!confirm("Hapus lokasi "+(x.kode||"")+" · "+(x.nama||"")+"?\nTindakan ini hanya menghapus master lokasi yang belum pernah dipakai."))return;
+  const before={kode:x.kode,nama:x.nama,tingkat:x.tingkat,status:x.status};
+  S.locs=S.locs.filter(z=>z.id!==id);
+  if(typeof audit==="function")audit("hapus","locs",id,before,{dihapus:true});
+  if(typeof save==="function")save("hapus_lokasi");
+  lokasiRakRefresh();if(typeof toast==="function")toast("Lokasi dihapus.");
+ }
+ function locAddSections(prefix,title,tier,area,rack,jenis){
+  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menambah sekat.");
+  const raw=prompt("Jumlah sekat baru untuk "+title+" · "+tier+" (1–50):","1");
+  if(raw===null)return;const count=Number(raw);
+  if(!Number.isInteger(count)||count<1||count>50)return alert("Masukkan jumlah 1 sampai 50.");
+  const tierCode=/^Lantai$/i.test(tier)?"LANTAI":"T"+((tier.match(/\d+/)||[])[0]||"1");
+  const used=new Set((S.locs||[]).map(x=>String(x.kode||"").toLowerCase()));
+  let last=0;
+  const re=new RegExp("^"+prefix+"-S(\\d+)-"+tierCode+"$","i");
+  (S.locs||[]).forEach(x=>{const m=re.exec(String(x.kode||""));if(m)last=Math.max(last,Number(m[1]))});
+  const added=[];
+  for(let i=last+1;i<=last+count;i++){
+   const sn=String(i).padStart(2,"0"),code=prefix+"-S"+sn+"-"+tierCode;
+   if(used.has(code.toLowerCase()))continue;
+   added.push({id:uid(),kode:code,nama:"Sekat "+i,jenis:jenis||"Rak",area:area,rak:rack||"",tingkat:tier,ket:"Sekat "+i,status:"Aktif",createdAt:new Date().toISOString()});
+  }
+  if(!added.length)return alert("Tidak ada kode baru yang dapat dibuat.");
+  S.locs.push.apply(S.locs,added);
+  if(typeof audit==="function")added.forEach(x=>audit("tambah","locs",x.id,{}, {kode:x.kode,nama:x.nama,tingkat:x.tingkat}));
+  if(typeof save==="function")save("tambah_sekat_lokasi");
+  lokasiRakRefresh();if(typeof toast==="function")toast(added.length+" sekat ditambahkan ke "+title+" · "+tier+".");
+ }
+ function locAddTier(prefix,title,area,rack,jenis){
+  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menambah tingkat.");
+  const current=(S.locs||[]).filter(x=>String(x.kode||"").toUpperCase().startsWith(prefix+"-S")&&/^Tingkat\s*\d+$/i.test(String(x.tingkat||"")));
+  const next=current.reduce((m,x)=>Math.max(m,Number((String(x.tingkat).match(/\d+/)||[])[0])||0),0)+1;
+  const tier="Tingkat "+next;
+  if(!confirm("Tambahkan "+tier+" pada "+title+"? Setelah itu Anda dapat menambahkan sekat di tingkat ini."))return;
+  locAddSections(prefix,title,tier,area,rack,jenis);
+ }
+ function manage(){
+  const a=CURRENT().filter(x=>x.locId&&x.qty>0),barcodeCount=locationBarcodeData().length,master=(S.locs||[]).filter(x=>!x.del&&(x.status||"Aktif")==="Aktif");
+  const generator=typeof locGenSettingsHtml==="function"?locGenSettingsHtml():'<div class="card em">Generator lokasi belum siap. Muat ulang aplikasi.</div>';
+  const roots=rootSpecs();
   const hierarchy=roots.map(root=>{
    const locs=master.filter(root.test),tiers=new Map();
    locs.forEach(x=>{const t=String(x.tingkat||"Lantai").trim()||"Lantai";if(!tiers.has(t))tiers.set(t,[]);tiers.get(t).push(x)});
@@ -119,16 +180,16 @@
    const tierHtml=[...tiers.entries()].sort((a,b)=>{const rank=t=>/^lantai/i.test(t)?0:(Number((t.match(/\d+/)||[])[0])||99);return rank(a[0])-rank(b[0])||a[0].localeCompare(b[0],"id",{numeric:true})}).map(([tier,items])=>{
     items.sort((x,y)=>String(x.kode||"").localeCompare(String(y.kode||""),"id",{numeric:true}));
     const rows=items.map(x=>{
-     const sec=(String(x.ket||"").match(/sekat\\s*\d+/i)||String(x.nama||"").match(/sekat\\s*\d+/i)||String(x.kode||"").match(/S\d+/i)||[])[0]||"Lokasi";
-     return '<div class="row" style="justify-content:space-between;gap:8px;padding:7px 4px;border-top:1px solid var(--line)"><div style="min-width:0;flex:1"><b>'+E(sec)+'</b><div class="mu" style="font-size:12px">'+E(x.kode)+' · '+E(x.nama)+'</div></div><button class="g" style="white-space:nowrap" onclick="cetakLabel(\''+E(x.id)+'\')">Cetak label</button></div>';
+     const m=String(x.kode||"").match(/-S(\d+)/i),sec=m?"Sekat "+Number(m[1]):(x.nama||"Lokasi");
+     return '<div class="row" style="justify-content:space-between;gap:8px;padding:8px 4px;border-top:1px solid var(--line)"><div style="min-width:0;flex:1"><b>'+E(sec)+'</b><div class="mu" style="font-size:12px">'+E(x.kode)+' · '+E(x.nama)+'</div></div><button class="g" onclick="cetakLabel('+JSON.stringify(x.id)+')">Label</button><button class="g" onclick="locEdit('+JSON.stringify(x.id)+')">Edit</button><button class="g" onclick="locDelete('+JSON.stringify(x.id)+')">Hapus</button></div>';
     }).join("");
     const tierIds=items.map(x=>x.id);
-    return '<details style="margin:6px 0;border:1px solid var(--line);border-radius:9px"><summary style="cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;gap:8px"><b>'+E(tier)+'</b><span class="mu">'+items.length+' lokasi · buka/tutup</span></summary><div style="padding:0 9px 8px">'+rows+'<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" onclick=\'cetakLabel('+JSON.stringify(tierIds)+')\'>Cetak semua sekat tingkat ini</button></div></div></details>';
+    return '<details style="margin:6px 0;border:1px solid var(--line);border-radius:9px"><summary style="cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;gap:8px"><b>'+E(tier)+'</b><span class="mu">'+items.length+' sekat · buka/tutup</span></summary><div style="padding:0 9px 8px">'+(rows||'<div class="em">Belum ada sekat.</div>')+'<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" onclick="locAddSections('+JSON.stringify(root.prefix)+','+JSON.stringify(root.title)+','+JSON.stringify(tier)+','+JSON.stringify(root.area)+','+JSON.stringify(root.rack)+','+JSON.stringify(root.rack?"Rak":"Lantai")+')">+ Tambah sekat</button><button class="g" onclick="cetakLabel('+JSON.stringify(tierIds)+')">Cetak semua sekat tingkat ini</button></div></div></details>';
    }).join("");
-   const safeIds=JSON.stringify(ids);
-   return '<details style="border:1px solid var(--line);border-radius:11px;margin:7px 0"><summary style="cursor:pointer;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+E(root.title)+'</b><span class="mu">'+locs.length+' lokasi ▾</span></summary><div style="padding:0 10px 10px">'+(tierHtml||'<div class="em">Belum ada lokasi tersimpan untuk kelompok ini.</div>')+'<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" '+(ids.length?'':'disabled')+' onclick=\'cetakLabel('+safeIds+')\'>Cetak semua lokasi '+E(root.title)+'</button></div></div></details>';
+   const addButtons='<div class="row" style="justify-content:flex-end;flex-wrap:wrap;margin:8px 0"><button class="g" onclick="locAddTier('+JSON.stringify(root.prefix)+','+JSON.stringify(root.title)+','+JSON.stringify(root.area)+','+JSON.stringify(root.rack)+','+JSON.stringify(root.rack?"Rak":"Lantai")+')">+ Tambah tingkat</button><button class="g" onclick="locAddSections('+JSON.stringify(root.prefix)+','+JSON.stringify(root.title)+',\\'Lantai\\','+JSON.stringify(root.area)+','+JSON.stringify(root.rack)+','+JSON.stringify(root.rack?"Rak":"Lantai")+')">+ Tambah sekat Lantai</button><button class="g" '+(ids.length?'':'disabled')+' onclick="cetakLabel('+JSON.stringify(ids)+')">Cetak semua</button></div>';
+   return '<details style="border:1px solid var(--line);border-radius:11px;margin:7px 0"><summary style="cursor:pointer;padding:12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+E(root.title)+'</b><span class="mu">'+locs.length+' lokasi ▾</span></summary><div style="padding:0 10px 10px">'+(tierHtml||'<div class="em">Belum ada lokasi tersimpan untuk kelompok ini.</div>')+addButtons+'</div></details>';
   }).join("");
-  return '<div class="card"><b>Kelola Lokasi</b><p class="mu">Kelola generator, susunan lokasi master, dan label barcode. Daftar utama dibuat ringkas; buka kelompok untuk melihat lantai/tingkat dan sekat.</p><div class="row" style="margin:10px 0"><button '+(typeof cetakLabel==="function"?'':'disabled')+' onclick="cetakLabel()">Cetak semua label master ('+master.length+')</button><button class="g" onclick="printLocationBarcodes()">Cetak barcode dari SO ('+barcodeCount+')</button></div><div class="dash-stats">'+tile("Lokasi master aktif",master.length,"Semua kelompok lokasi") +tile("Lokasi dari SO",new Set(a.map(x=>x.locId)).size,"Lokasi terpakai pada SO terbaru")+tile("Barang berposisi",new Set(a.map(x=>x.itemId||x.sku||x.name)).size,"Identitas unik dari SO")+'</div></div>'+generator+'<div class="card"><b>Susunan Rak & Area</b><p class="mu">Buka Rak 1–5 atau Area Kasur, Kulkas, dan Mesin Cuci. Di dalamnya, lantai/tingkat dan sekat juga dapat dibuka-tutup. Cetak label bisa dilakukan per sekat, per tingkat, per rak/area, atau seluruh master.</p>'+hierarchy+'</div><div class="card"><b>Struktur posisi dari Stock Opname selesai</b><p class="mu">Bagian ini menampilkan posisi yang benar-benar tercatat dari SO. Detail yang tidak tersedia tidak ditebak.</p>'+([...g.entries()].map(([area,racks])=>'<details style="border:1px solid var(--edge);border-radius:12px;padding:10px;margin:8px 0"><summary><b>'+E(area)+'</b></summary>'+[...racks.entries()].map(([rack,levels])=>'<details style="margin:8px;padding:8px;border:1px solid var(--edge);border-radius:10px"><summary><b>'+E(rack)+'</b></summary>'+[...levels.entries()].map(([level,items])=>'<div style="margin:8px 0"><b>'+E(level)+'</b>'+tableRows(items)+'</div>').join('')+'</details>').join('')+'</details>').join('')||'<div class="em">Belum ada struktur posisi dari arsip SO selesai.</div>')+'</div>';
+  return '<div class="card"><b>Kelola Lokasi</b><p class="mu">Kelompok utama selalu ditampilkan ringkas dan tertutup. Urutan setiap kelompok: Lantai, lalu Tingkat 1, Tingkat 2, dan seterusnya. Setiap tingkat berisi Sekat 1, 2, 3, dan seterusnya.</p><div class="row" style="margin:10px 0"><button onclick="cetakLabel()">Cetak semua label master ('+master.length+')</button><button class="g" onclick="printLocationBarcodes()">Cetak barcode dari SO ('+barcodeCount+')</button></div><div class="dash-stats">'+tile("Lokasi master aktif",master.length,"Semua kelompok lokasi")+tile("Lokasi dari SO",new Set(a.map(x=>x.locId)).size,"Lokasi terpakai pada SO terbaru")+tile("Barang berposisi",new Set(a.map(x=>x.itemId||x.sku||x.name)).size,"Identitas unik dari SO")+'</div></div>'+generator+'<div class="card"><b>Susunan Rak & Area</b><p class="mu">Edit hanya memperbarui nama/keterangan, kode lokasi tidak berubah. Hapus ditolak jika lokasi sudah terhubung ke barang atau riwayat SO. Penambahan tingkat/sekat tidak mengubah stok atau hasil SO.</p>'+hierarchy+'</div>';
  }
  const tabs=[["dashboard","Dashboard"],["scan","Scan Lokasi"],["map","Peta Lokasi"],["search","Cari Posisi Barang"],["history","Riwayat Posisi"],["frequent","Barang Sering Berpindah"],["charts","Grafik & Statistik"],["manage","Kelola Lokasi"]];
  function body(){return ({dashboard,scan:scanPage,map:mapPage,search:searchPage,history:historyPage,frequent:frequentPage,charts:chartPage,manage})[LR.tab]?.()||dashboard()}
