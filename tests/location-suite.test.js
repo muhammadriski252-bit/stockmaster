@@ -26,7 +26,7 @@ describe('Lokasi & Rak — 9 modul otomatis', () => {
   });
 
   it('membedakan identitas barang dengan supplier dan mendukung beberapa lokasi', () => {
-    expect(suite).toContain('var key=sup+"|"');
+    expect(suite).toContain('key=sup+"|"');
     expect(suite).toContain('if(lc.length)lc.forEach');
   });
 
