@@ -42,10 +42,10 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('localCleanedAt');
   });
 
-  it('modul Lokasi & Rak valid dan menyediakan lima menu terpisah', () => {
+  it('modul Lokasi & Rak valid dan menyediakan delapan menu terpisah', () => {
     const locationModule = readFileSync('lokasi-rak.js', 'utf8');
     expect(() => new Script(locationModule, { filename: 'lokasi-rak.js' })).not.toThrow();
-    for (const label of ['Scan Lokasi', 'Peta Lokasi', 'Cari Posisi Barang', 'Riwayat Posisi', 'Kelola Lokasi']) {
+    for (const label of ['Dashboard', 'Scan Lokasi', 'Peta Lokasi', 'Cari Posisi Barang', 'Riwayat Posisi', 'Barang Sering Berpindah', 'Grafik & Statistik', 'Kelola Lokasi']) {
       expect(locationModule).toContain(label);
     }
     expect(locationModule).toContain('window.lokasiRakPage=function()');
@@ -61,6 +61,8 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(scanner).toContain('function scannerHandleCode(mode, code)');
     expect(scanner).toContain('if(mode==="location")');
     expect(readFileSync('lokasi-rak.js', 'utf8')).toContain('Tidak perlu mengisi riwayat lokasi secara manual');
+    expect(readFileSync('lokasi-rak.js', 'utf8')).toContain('s.done===true');
+    expect(readFileSync('lokasi-rak.js', 'utf8')).not.toContain('(S.scans||[])');
   });
 
   it('service worker menyimpan aset aplikasi yang benar dan mengecualikan Supabase dari cache', () => {
