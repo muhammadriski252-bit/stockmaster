@@ -5,17 +5,10 @@
  if(!window.__lrClickFix){
   window.__lrClickFix=true;
   document.addEventListener("click",function(ev){
-   const b=ev.target.closest("#lr-body button[onclick]");if(!b)return;
-   const src=b.getAttribute("onclick")||"";
-   const m=src.match(/^window\.(cetakLabel|locEdit|locDelete|locAddSections|locAddTier)\(([\s\S]*)\)$/);if(!m)return;
-   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-   try{const args=(new Function("return ["+m[2]+"]"))();
-    if(m[1]==="cetakLabel")window.cetakLabel(...args);
-    else if(m[1]==="locEdit")locEdit(...args);
-    else if(m[1]==="locDelete")locDelete(...args);
-    else if(m[1]==="locAddSections")locAddSections(...args);
-    else if(m[1]==="locAddTier")locAddTier(...args);
-   }catch(err){alert("Aksi lokasi gagal: "+(err.message||err));}
+   const b=ev.target.closest("#lr-body [data-lr-action]");if(!b)return;
+   ev.preventDefault();ev.stopPropagation();
+   let args=[];try{args=JSON.parse(decodeURIComponent(b.getAttribute("data-lr-args")||"%5B%5D"))}catch(e){alert("Parameter tombol tidak valid.");return}
+   window.__lrAction(b.getAttribute("data-lr-action"),args);
   },true);
  }
  const E=v=>esc(String(v??"")),D=v=>v?new Date(v).toLocaleDateString("id-ID"):"-";
