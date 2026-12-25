@@ -534,3 +534,56 @@ if(typeof arcDetail==="function"){
     return html+'<div class="card"><b>Hitungan Scanner per rak</b>'+table(["Rak","Barang","Fisik","Petugas","Kondisi","Foto"],all.sort((a,b)=>String(a.r.locationCode).localeCompare(String(b.r.locationCode),"id",{numeric:true})).map(({r,e})=>'<tr><td>'+esc(r.locationCode||"")+'</td><td>'+esc(e.name)+'</td><td>'+Number(e.quantity)+'</td><td>'+esc(e.by||"-")+'</td><td>'+esc(e.condition||"")+'</td><td>'+S.photos.filter(p=>p.item==="scan:"+e.id&&!p.del).map(p=>'<img data-k="th:'+esc(p.id)+'" alt="Foto" style="width:34px;height:34px;object-fit:cover">').join("")+'</td></tr>').join(""))+'</div>';
   };
 }
+
+
+/* Mode Scanner HP petugas tanpa akun: kode dibuat dan dicabut oleh Admin. */
+async function scannerAdminAccessCall(payload){
+  let token="";
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);if(!k||!k.includes("auth-token"))continue;
+      const v=JSON.parse(localStorage.getItem(k)||"{}");if(v.access_token){token=v.access_token;break;}
+    }
+  }catch(e){}
+  if(!token)throw new Error("Sesi login Admin tidak ditemukan. Silakan login ulang.");
+  const res=await fetch("https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access",{
+    method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body:JSON.stringify(payload)
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw new Error(data.message||"Permintaan Scanner gagal.");
+  return data;
+}
+async function scannerAdminCreateCode(){
+  const so=scannerActiveSO();if(!so)return alert("Pilih sesi Stock Opname aktif.");
+  try{
+    const d=await scannerAdminAccessCall({action:"create",soId:so.id});
+    const url=new URL("scanner-phone.html",location.href).href;
+    alert("KODE SCANNER PETUGAS\n\n"+d.code+"\n\nBerlaku sampai: "+new Date(d.expiresAt).toLocaleString("id-ID")+
+      "\n\nBuka alamat ini di HP petugas:\n"+url+"\n\nBagikan kode hanya kepada petugas untuk sesi ini.");
+    scannerAdminListCodes();
+  }catch(e){alert(e.message);}
+}
+async function scannerAdminListCodes(){
+  try{
+    const d=await scannerAdminAccessCall({action:"list"});
+    const rows=d.sessions||[];
+    const html=rows.map(x=>'<tr><td>'+esc(x.so_id)+'</td><td>'+(x.is_active?'Aktif':'Dicabut')+'</td><td>'+esc(new Date(x.expires_at).toLocaleString("id-ID"))+'</td><td>'+(x.is_active?'<button class="g" onclick="scannerAdminRevoke(\''+esc(x.id)+'\')">Cabut</button>':'-')+'</td></tr>').join("");
+    const w=window.open("","_blank","width=760,height=600");
+    if(!w)return alert("Izinkan pop-up untuk melihat daftar kode Scanner.");
+    w.document.write('<title>Kode Scanner</title><meta name="viewport" content="width=device-width"><body style="font:14px system-ui;padding:18px"><h2>Riwayat Kode Scanner</h2><p>Daftar hanya menampilkan kode aktif/nonaktif; kode akses tidak dapat dilihat kembali setelah dibuat.</p><table border="1" cellpadding="8" cellspacing="0"><tr><th>Sesi SO</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr>'+rows.map(x=>'<tr><td>'+String(x.so_id)+'</td><td>'+(x.is_active?'Aktif':'Dicabut')+'</td><td>'+new Date(x.expires_at).toLocaleString('id-ID')+'</td><td>'+(x.is_active?'<button onclick="alert(\'Cabut kode melalui menu Scanner Admin.\')">Aktif</button>':'-')+'</td></tr>').join("")+'</table></body>');
+    w.document.close();
+  }catch(e){alert(e.message);}
+}
+async function scannerAdminRevoke(id){
+  if(!confirm("Cabut kode akses ini? HP petugas tidak bisa mengirim hitungan lagi."))return;
+  try{await scannerAdminAccessCall({action:"revoke",id});toast("Kode Scanner berhasil dicabut.");scannerAdminListCodes();}
+  catch(e){alert(e.message);}
+}
+const scannerPhoneAdminBase=scannerPage;
+scannerPage=function(){
+  const html=scannerPhoneAdminBase();
+  if(pendamping())return html;
+  const panel='<div class="card"><div class="row" style="justify-content:space-between"><div><b>Scanner HP Petugas</b><div class="mu" style="font-size:12px">Buat kode sementara untuk petugas tanpa akun. Terhubung ke sesi SO aktif.</div></div><span class="tg ok">Admin</span></div><div class="row"><button onclick="scannerAdminCreateCode()">Aktifkan Scanner & Buat Kode</button><button class="g" onclick="scannerAdminListCodes()">Riwayat / Cabut Kode</button></div><p class="mu" style="font-size:11px">Kode berlaku 12 jam dan hanya untuk sesi SO yang dipilih. Petugas memilih supplier, kategori, barang, lokasi/sekat, lalu mengisi jumlah fisik dari HP.</p></div>';
+  return panel+html;
+};
