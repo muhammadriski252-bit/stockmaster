@@ -22,7 +22,8 @@ describe('Generator Lokasi & Rak fleksibel', () => {
   it('menampilkan generator dan pencetak barcode kembali di Kelola Lokasi tanpa jumlah perkiraan', () => {
     expect(html).toContain('const LOCGEN={counts:{kasur:0,r1:0,kulkas:0,r2:0,r3:0,r4:0,r5:0,mesincuci:0},preview:null}');
     expect(locationModule).toContain('locGenSettingsHtml()');
-    expect(locationModule).toContain('onclick="window.cetakLabel()"');
+    expect(locationModule).toContain('data-lr-action="label"');
+    expect(locationModule).toContain('window.__lrAction');
     expect(locationModule).toContain('printLocationBarcodes()');
   });
 
