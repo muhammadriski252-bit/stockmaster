@@ -2,6 +2,17 @@
    Modul hanya-baca; tidak membuat lokasi, saldo awal, mutasi, atau pemeriksaan manual. */
 (function(){
  const LR=window.LOKASI_RAK={tab:"dashboard",q:"",supplier:"",category:"",period:"",session:"",location:"",area:"",rack:"",tier:"",section:"",chart:"barang",sessions:[]};
+ window.__lrAction=function(name,args){
+  try{switch(name){
+   case "label": if(typeof window.cetakLabel!=="function")throw Error("Fungsi cetakLabel tidak ditemukan");return window.cetakLabel.apply(window,args||[]);
+   case "edit": return locEdit.apply(null,args||[]);
+   case "delete": return locDelete.apply(null,args||[]);
+   case "add-sections": return locAddSections.apply(null,args||[]);
+   case "add-tier": return locAddTier.apply(null,args||[]);
+   case "print-so": if(typeof window.printLocationBarcodes!=="function")throw Error("Fungsi cetak barcode SO tidak ditemukan");return window.printLocationBarcodes();
+   default: throw Error("Aksi lokasi tidak dikenal: "+name);
+  }}catch(e){alert("Aksi lokasi gagal: "+(e.message||e));console.error("STOCKMASTER location action",name,e)}
+ };
  if(!window.__lrClickFix){
   window.__lrClickFix=true;
   document.addEventListener("click",function(ev){
