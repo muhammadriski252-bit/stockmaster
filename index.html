@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- RIWAYAT REVISI MASTER
+32 | Lokasi & Rak | Tambah ringkasan lokasi, pencarian peta lintas barang/lokasi, pencatatan perpindahan barang dengan jejak asal-tujuan/waktu/petugas/alasan, serta riwayat perpindahan. Data perpindahan masuk Audit Aktivitas; tidak mengubah stok, Snapshot, atau hasil SO. Pertahankan pemeriksaan jumlah per lokasi yang sudah ada.
 31 | Analitik | Bandingkan Sesi: barang "Tidak masuk sesi" kini disertai alasan dari Snapshot (stok 0, tidak ada, atau tidak dipilih). Hanya baca.
 30 | Stock Opname | Perbaiki pemetaan merek dan supplier dari baris Snapshot ke katalog: pencocokan memakai itemId, SKU/kode, barcode, lalu nama; dukung variasi nama field merek dan supplier. Dropdown merek menampilkan pesan jelas bila data belum terhubung. Pemulihan sesi terhapus tetap dipertahankan.
 29 | Penanganan Barang | Selisih Barang: alasan dibatasi menjadi Salah input atau Barang double; hapus Referensi SO, Rencana tindak lanjut, Keputusan/koreksi, Lokasi terkait, dan Catatan tambahan dari formulir. Nilai selisih (+/-) tetap tidak mengubah stok atau Snapshot.
