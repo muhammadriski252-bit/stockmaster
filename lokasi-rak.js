@@ -134,7 +134,7 @@
   if(used.used)return alert("Lokasi tidak dapat dihapus karena masih dipakai."+(used.item?"\nMasih terhubung ke barang katalog.":"")+(used.so?"\nMasih tercatat pada riwayat Stock Opname.":"")+"\nRiwayat dan hubungan data harus dipertahankan.");
   if(!confirm("Hapus lokasi "+(x.kode||"")+" · "+(x.nama||"")+"?\nTindakan ini hanya menghapus master lokasi yang belum pernah dipakai."))return;
   const before={kode:x.kode,nama:x.nama,tingkat:x.tingkat,status:x.status};
-  S.locs=S.locs.filter(z=>z.id!==id);
+  if(typeof buang==="function")buang("locs",id);else S.locs=S.locs.filter(z=>z.id!==id);
   if(typeof audit==="function")audit("hapus","locs",id,before,{dihapus:true});
   if(typeof save==="function")save("hapus_lokasi");
   lokasiRakRefresh();if(typeof toast==="function")toast("Lokasi dihapus.");
