@@ -1,0 +1,216 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const suite = readFileSync('lokasi-rak-suite.js', 'utf8');
+
+function app() {
+  const dom = new JSDOM('<!doctype html><div id="app"></div>', { runScripts: 'outside-only' });
+  const locs = [
+    { id: 'L1', kode: 'R1-S01-LANTAI', nama: 'Nama Sekat Satu', area: 'Area Depan', rak: 'Rak 1', tingkat: 'Lantai 1', sekat: 'Sekat 1' },
+    { id: 'L2', kode: 'R1-S02-LANTAI', nama: 'Nama Sekat Dua', area: 'Area Depan', rak: 'Rak 1', tingkat: 'Lantai 1', sekat: 'Sekat 2' },
+    { id: 'L3', kode: 'R2-S01-T1', nama: 'Nama Sekat Tiga', area: 'Area Belakang', rak: 'Rak 2', tingkat: 'Tingkat 1', sekat: 'Sekat 1' }
+  ];
+  const line = (itemId, supplierId, locationCounts, extra = {}) => ({
+    itemId, supplierId, rounds: [{ v: 2 }], final: 0, locationCounts, ...extra
+  });
+  const position = (locationId, locationCode, quantity) => ({
+    locationId, locationCode, quantity, complete: true
+  });
+  dom.window.S = {
+    items: [
+      { id: 'I1', nama: 'Kulkas Panasonic A', sku: 'SKU-A', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I2', nama: 'Mesin Cuci Panasonic B', sku: 'SKU-B', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I3', nama: 'AC Panasonic C', sku: 'SKU-C', merek: 'Panasonic', categoryId: 'C2' },
+      { id: 'I4', nama: 'Microwave A', sku: 'SKU-D', merek: 'Panasonic', categoryId: 'C2' },
+      { id: 'I5', nama: 'TV Konflik', sku: 'SKU-E', merek: 'Panasonic', categoryId: 'C1' }
+    ],
+    suppliers: [
+      { id: 'A', nama: 'Supplier A' },
+      { id: 'B', nama: 'Supplier B' },
+      { id: 'C', nama: 'Supplier C' }
+    ],
+    cats: [{ id: 'C1', nama: 'Elektronik Besar' }, { id: 'C2', nama: 'Elektronik Kecil' }],
+    brands: [], locs,
+    sos: [
+      { id: 'SO1', no: 'SO-001', done: true, doneAt: '2026-01-01T10:00:00Z', lines: [line('I1', 'A', [position('L1', 'R1-S01-LANTAI', 2)])] },
+      { id: 'SO2', no: 'SO-002', done: true, doneAt: '2026-02-01T10:00:00Z', lines: [line('I1', 'A', [position('L2', 'R1-S02-LANTAI', 2)])] },
+      { id: 'SO-ACTIVE', no: 'SO-AKTIF', done: false, at: '2026-06-01T10:00:00Z', lines: [line('I1', 'A', [position('L3', 'R2-S01-T1', 99)])] },
+      { id: 'SO-MULTI', no: 'SO-GABUNGAN', done: true, doneAt: '2026-03-01T10:00:00Z', sup: 'Sesi gabungan', lines: [
+        line('I2', 'B', [position('L1', 'R1-S01-LANTAI', 1)]),
+        line('I3', 'C', [position('L2', 'R1-S02-LANTAI', 1)])
+      ] },
+      { id: 'SO-MULTILOC', no: 'SO-MULTILOKASI', done: true, doneAt: '2026-04-01T10:00:00Z', lines: [
+        line('I4', 'A', [position('L1', 'R1-S01-LANTAI', 1), position('L2', 'R1-S02-LANTAI', 3)])
+      ] },
+      { id: 'SO-CONFLICT-A', no: 'SO-KONFLIK-A', done: true, doneAt: '2026-05-01T10:00:00Z', lines: [
+        line('I5', 'C', [position('L1', 'R1-S01-LANTAI', 1)])
+      ] },
+      { id: 'SO-CONFLICT-B', no: 'SO-KONFLIK-B', done: true, doneAt: '2026-05-01T10:00:00Z', lines: [
+        line('I5', 'C', [position('L2', 'R1-S02-LANTAI', 1)])
+      ] }
+    ]
+  };
+  dom.window.lokasiRakPage = () => '<div>Struktur Kelola Lokasi lama</div>';
+  dom.window.render = () => {
+    dom.window.document.querySelector('#app').innerHTML = dom.window.lokasiRakPage();
+  };
+  dom.window.eval(suite);
+  dom.window.render();
+  return dom;
+}
+
+describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
+  it('menampilkan sembilan modul dan memakai SO selesai saja', () => {
+    const dom = app();
+    const html = dom.window.document.querySelector('#app').textContent;
+    for (const label of [
+      'Dashboard & Laporan', 'Kelola Lokasi', 'Peta Gudang',
+      'Pencarian & Pelacakan', 'Riwayat & Pergerakan',
+      'Analisis Rak & Area', 'Supplier, Merek & Kategori',
+      'Pemantauan & Validasi', 'Simulasi & Rekomendasi'
+    ]) expect(html).toContain(label);
+    expect(html).not.toContain('SO-AKTIF');
+    dom.window.close();
+  });
+
+  it('mengambil posisi terbaru dan tidak membiarkan SO aktif menimpa posisi', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('R1-S02-LANTAI');
+    expect(html).not.toContain('R2-S01-T1');
+    dom.window.close();
+  });
+
+  it('mempertahankan satu sesi gabungan dengan beberapa supplier dan merek yang sama', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Supplier B');
+    expect(html).toContain('Supplier C');
+    expect(html).toContain('Mesin Cuci Panasonic B');
+    expect(html).toContain('AC Panasonic C');
+    dom.window.close();
+  });
+
+  it('menampilkan satu barang yang berada di beberapa lokasi pada sesi yang sama', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('R1-S01-LANTAI');
+    expect(html).toContain('R1-S02-LANTAI');
+    expect(html).toContain('Microwave A');
+    dom.window.close();
+  });
+
+  it('menggabungkan catatan lokasi ganda agar jumlah tidak terduplikasi', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Area Depan · Rak 1 · Lantai 1 · Sekat 1');
+    expect(html).not.toContain('Area Depan · Rak 1 · Lantai 1 · Nama Sekat Satu');
+    dom.window.close();
+  });
+
+  it('menandai konflik dua SO dengan waktu sama tanpa memilih satu posisi secara diam-diam', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Konflik sesi');
+    const conflicts = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')].filter(row => row.textContent.includes('Konflik sesi'));
+    expect(conflicts).toHaveLength(2);
+    expect(conflicts.map(row => row.textContent).join(' ')).toContain('R1-S01-LANTAI');
+    expect(conflicts.map(row => row.textContent).join(' ')).toContain('R1-S02-LANTAI');
+    dom.window.close();
+  });
+
+  it('menghitung perpindahan hanya saat posisi berubah dan mengabaikan observasi konflik', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('history');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('1 perubahan posisi terdeteksi');
+    expect(html).toContain('SO-001');
+    expect(html).toContain('SO-002');
+    expect(html).not.toContain('SO-KONFLIK-A → SO-KONFLIK-B');
+    dom.window.close();
+  });
+
+
+  it('dashboard menampilkan ringkasan arsip SO dan metrik lokasi', () => {
+    const dom = app();
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Sesi SO selesai');
+    expect(html).toContain('Barang terpetakan');
+    expect(html).toContain('SO terakhir selesai');
+    dom.window.close();
+  });
+
+  it('Kelola Lokasi tetap meneruskan ke pengelola struktur yang sudah ada', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('manage');
+    expect(dom.window.document.querySelector('#app').textContent).toContain('Struktur Kelola Lokasi lama');
+    dom.window.close();
+  });
+
+  it('peta gudang mengelompokkan posisi menurut area, rak, dan tingkat', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('map');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Area Depan');
+    expect(html).toContain('Rak 1');
+    expect(html).toContain('Lantai 1');
+    expect(html).toContain('Kulkas Panasonic A');
+    dom.window.close();
+  });
+
+  it('analisis rak tidak mengarang kapasitas dan menghitung barang/lokasi', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('racks');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Analisis Rak & Area');
+    expect(html).toContain('Kapasitas tidak ditebak');
+    expect(html).toContain('Barang unik');
+    dom.window.close();
+  });
+
+  it('analisis distribusi menampilkan kelompok supplier, merek, dan kategori', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('groups');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Distribusi Supplier');
+    expect(html).toContain('Distribusi Merek');
+    expect(html).toContain('Distribusi Kategori');
+    dom.window.close();
+  });
+
+  it('pemantauan menampilkan konflik sebagai temuan dan tidak menyebutnya perpindahan', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('monitor');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Konflik sesi terbaru');
+    expect(html).toContain('posisi berbeda');
+    dom.window.close();
+  });
+
+  it('simulasi hanya memberi saran dan tidak mengubah posisi aktual', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('simulation');
+    const html = dom.window.document.querySelector('#app').textContent;
+    expect(html).toContain('Simulasi & Rekomendasi');
+    expect(html).toContain('tidak mengubah data aktual');
+    dom.window.close();
+  });
+
+  it('filter supplier menyaring hasil tanpa mengubah data sumber', () => {
+    const dom = app();
+    const before = dom.window.S.sos.length;
+    dom.window.LR_SUITE_TAB('search');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier B');
+    const html = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')].map(row => row.textContent).join(' ');
+    expect(html).toContain('Supplier B');
+    expect(html).not.toContain('Supplier C');
+    expect(dom.window.S.sos).toHaveLength(before);
+    dom.window.close();
+  });
+});
