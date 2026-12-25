@@ -855,6 +855,7 @@ function cetakLabel(id){
  document.getElementById("lr-do-print").addEventListener("click",()=>{window.focus();window.print()});
  document.getElementById("lr-close-print").addEventListener("click",()=>{root.remove();style.remove()});
 }
+window.cetakLabel=cetakLabel;
 /* ---- Jenis lokasi (Rak/Lantai/Tumpukan) dan lokasi fleksibel (per kategori, pengecualian per barang) ---- */
 const JNL=["Rak","Lantai","Tumpukan"];
 function jenisSel(id,v){return`<select id="${id}" aria-label="Jenis lokasi">${JNL.map(j=>`<option${(v||"Rak")===j?" selected":""}>${j}</option>`).join("")}</select>`}
