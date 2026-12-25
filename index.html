@@ -906,7 +906,7 @@ function sekatPlan(){
   const last=sekatLast(a,lv);
   for(let i=last+1;i<=last+n;i++){
    const sn=String(i).padStart(2,"0"),kode=a+"-S"+sn+(lv?"-"+lv:""),tk="Sekat "+sn+(lv?" · "+SEKAT_TINGKAT[lv]:"");
-   out.push({id:"loc_auto_"+kode.toLowerCase().replace(/[^a-z0-9]+/g,"_"),kode,nama:name+" · "+tk,jenis,area,rak,tingkat:tk,ket:"Sekat tambahan",status:"Aktif",generatedBy:"STOCKMASTER_AUTO_LOCATION",generatedCode:kode});
+   out.push({id:"loc_auto_"+kode.toLowerCase().replace(/[^a-z0-9]+/g,"_"),kode,nama:name+" · "+tk,jenis,area,rak,tingkat:lv?SEKAT_TINGKAT[lv]:"",ket:"Sekat "+sn,status:"Aktif",generatedBy:"STOCKMASTER_AUTO_LOCATION",generatedCode:kode});
   }
  }
  return out;
@@ -962,6 +962,24 @@ function locRows(){
  const q=(ui.q||"").trim().toLowerCase(),typ=ui.locType||"",st=ui.locStatus||"",items=live("items");
  const L=live("locs").filter(x=>(!q||LF.some(a=>String(x[a[0]]||"").toLowerCase().includes(q)))&&(!typ||(x.jenis||"Rak")===typ)&&(!st||(x.status||"Aktif")===st));
  if(!L.length)return `<div class="mu" style="padding:16px;text-align:center">${q||typ||st?"Tidak ada lokasi yang cocok dengan pencarian atau filter.":"Belum ada lokasi. Tambahkan lokasi pertama melalui formulir di atas."}</div>`;
+ // Data lama menyimpan "Sekat 01 · Lantai" di kolom tingkat.
+ // Normalisasi saat ditampilkan agar susunannya menjadi Rak > Tingkat/Lantai > Sekat.
+ const levelOf=x=>{
+  const raw=String(x.tingkat||"").trim();
+  const m=raw.match(/(?:Sekat\\s*\\d+\\s*[·-]\\s*)(.+)$/i);
+  if(m)return m[1].trim();
+  if(/^Sekat\\s*\\d+$/i.test(raw))return "Lantai";
+  return raw||"Tanpa Tingkat";
+ };
+ const sectionOf=x=>{
+  const code=String(x.kode||"");
+  const m=code.match(/-S(\\d+)(?:-|$)/i);
+  if(m)return "Sekat "+Number(m[1]);
+  const name=String(x.nama||"").match(/Sekat\\s*(\\d+)/i);
+  if(name)return "Sekat "+Number(name[1]);
+  const ket=String(x.ket||"").match(/Sekat\\s*(\\d+)/i);
+  return ket?"Sekat "+Number(ket[1]):"Sekat / posisi";
+ };
  const groups=new Map();
  L.forEach(x=>{
   const area=String(x.area||"Tanpa Area"),rack=String(x.rak||x.nama||"Lokasi lain");
@@ -971,24 +989,27 @@ function locRows(){
  });
  const byArea=new Map();
  for(const g of groups.values()){if(!byArea.has(g.area))byArea.set(g.area,[]);byArea.get(g.area).push(g);}
- let html='<div class="mu" style="font-size:12px;margin:12px 0 8px">'+L.length.toLocaleString("id-ID")+' lokasi ditemukan · '+groups.size.toLocaleString("id-ID")+' kelompok rak. Buka kelompok yang ingin dilihat agar daftar tidak memanjang.</div>';
+ let html='<div class="mu" style="font-size:12px;margin:12px 0 8px">'+L.length.toLocaleString("id-ID")+' lokasi ditemukan · '+groups.size.toLocaleString("id-ID")+' kelompok rak. Buka rak, lalu pilih lantai/tingkat dan sekat.</div>';
  for(const [area,gs] of byArea){
   const areaCount=gs.reduce((n,g)=>n+g.items.length,0);
   html+='<section style="border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden"><div style="padding:10px 12px;background:var(--panel2);display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(area)+'</b><span class="tg">'+areaCount.toLocaleString("id-ID")+' lokasi</span></div>';
   for(const g of gs){
    g.items.sort((a,b)=>String(a.kode||"").localeCompare(String(b.kode||""),"id",{numeric:true}));
    const levels=new Map();
-   g.items.forEach(x=>{const level=String(x.tingkat||"Tanpa Tingkat");if(!levels.has(level))levels.set(level,[]);levels.get(level).push(x);});
+   g.items.forEach(x=>{const level=levelOf(x);if(!levels.has(level))levels.set(level,[]);levels.get(level).push(x);});
    const levelNames=[...levels.keys()].sort((a,b)=>a.localeCompare(b,"id",{numeric:true,sensitivity:"base"}));
    let levelHtml="";
    for(const level of levelNames){
-    const rows=levels.get(level).map(x=>{
+    const sections=new Map();
+    levels.get(level).forEach(x=>{const section=sectionOf(x);if(!sections.has(section))sections.set(section,[]);sections.get(section).push(x);});
+    const sectionNames=[...sections.keys()].sort((a,b)=>a.localeCompare(b,"id",{numeric:true,sensitivity:"base"}));
+    const rows=sectionNames.map(section=>sections.get(section).map(x=>{
      const n=items.filter(i=>i.lokasiId===x.id&&(i.status||"Aktif")==="Aktif").length,jenis=x.jenis||"Rak";
-     return `<tr><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td><b>${n.toLocaleString("id-ID")}</b></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`;
-    }).join("");
-    levelHtml+='<details style="margin:6px 0;border:1px solid var(--line);border-radius:9px" '+(q?'open':'')+'><summary style="cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(level)+'</b><span class="mu" style="font-size:12px">'+levels.get(level).length+' posisi ▾</span></summary><div style="overflow-x:auto;padding:0 8px 8px">'+table(["Kode","Nama lokasi","Jenis","Barang","Status","Aksi"],rows)+'</div></details>';
+     return `<tr><td><b>${esc(section)}</b></td><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td><b>${n.toLocaleString("id-ID")}</b></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`;
+    })).flat().join("");
+    levelHtml+='<details style="margin:6px 0;border:1px solid var(--line);border-radius:9px" '+(q?'open':'')+'><summary style="cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(level)+'</b><span class="mu" style="font-size:12px">'+sectionNames.length+' sekat ▾</span></summary><div style="overflow-x:auto;padding:0 8px 8px">'+table(["Sekat","Kode lokasi","Nama lokasi","Jenis","Barang","Status","Aksi"],rows)+'</div></details>';
    }
-   html+='<details style="border-top:1px solid var(--line)" '+(q?'open':'')+'><summary style="cursor:pointer;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style-position:inside"><span><b>'+esc(g.rack)+'</b> <span class="mu" style="font-size:12px">· '+g.items.length+' posisi</span></span><span class="mu" style="font-size:12px">Lihat tingkat ▾</span></summary><div style="padding:0 10px 8px">'+levelHtml+'</div></details>';
+   html+='<details style="border-top:1px solid var(--line)" '+(q?'open':'')+'><summary style="cursor:pointer;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style-position:inside"><span><b>'+esc(g.rack)+'</b> <span class="mu" style="font-size:12px">· '+g.items.length+' posisi</span></span><span class="mu" style="font-size:12px">Lihat lantai/tingkat ▾</span></summary><div style="padding:0 10px 8px">'+levelHtml+'</div></details>';
   }
   html+='</section>';
  }
