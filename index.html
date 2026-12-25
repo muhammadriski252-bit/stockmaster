@@ -975,11 +975,18 @@ function locRows(){
   html+='<section style="border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden"><div style="padding:10px 12px;background:var(--panel2);display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(area)+'</b><span class="tg">'+areaCount.toLocaleString("id-ID")+' lokasi</span></div>';
   for(const g of gs){
    g.items.sort((a,b)=>String(a.kode||"").localeCompare(String(b.kode||""),"id",{numeric:true}));
-   const rows=g.items.map(x=>{
-    const n=items.filter(i=>i.lokasiId===x.id&&(i.status||"Aktif")==="Aktif").length,jenis=x.jenis||"Rak";
-    return `<tr><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td>${esc(x.tingkat||"-")}</td><td><b>${n.toLocaleString("id-ID")}</b></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`;
-   }).join("");
-   html+='<details style="border-top:1px solid var(--line)" '+(q?'open':'')+'><summary style="cursor:pointer;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style-position:inside"><span><b>'+esc(g.rack)+'</b> <span class="mu" style="font-size:12px">· '+g.items.length+' posisi</span></span><span class="mu" style="font-size:12px">Lihat / sembunyikan ▾</span></summary><div style="overflow-x:auto;padding:0 8px 8px">'+table(["Kode","Nama lokasi","Jenis","Tingkat","Barang","Status","Aksi"],rows)+'</div></details>';
+   const levels=new Map();
+   g.items.forEach(x=>{const level=String(x.tingkat||"Tanpa Tingkat");if(!levels.has(level))levels.set(level,[]);levels.get(level).push(x);});
+   const levelNames=[...levels.keys()].sort((a,b)=>a.localeCompare(b,"id",{numeric:true,sensitivity:"base"}));
+   let levelHtml="";
+   for(const level of levelNames){
+    const rows=levels.get(level).map(x=>{
+     const n=items.filter(i=>i.lokasiId===x.id&&(i.status||"Aktif")==="Aktif").length,jenis=x.jenis||"Rak";
+     return `<tr><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td><b>${n.toLocaleString("id-ID")}</b></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`;
+    }).join("");
+    levelHtml+='<details style="margin:6px 0;border:1px solid var(--line);border-radius:9px" '+(q?'open':'')+'><summary style="cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(level)+'</b><span class="mu" style="font-size:12px">'+levels.get(level).length+' posisi ▾</span></summary><div style="overflow-x:auto;padding:0 8px 8px">'+table(["Kode","Nama lokasi","Jenis","Barang","Status","Aksi"],rows)+'</div></details>';
+   }
+   html+='<details style="border-top:1px solid var(--line)" '+(q?'open':'')+'><summary style="cursor:pointer;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style-position:inside"><span><b>'+esc(g.rack)+'</b> <span class="mu" style="font-size:12px">· '+g.items.length+' posisi</span></span><span class="mu" style="font-size:12px">Lihat tingkat ▾</span></summary><div style="padding:0 10px 8px">'+levelHtml+'</div></details>';
   }
   html+='</section>';
  }
