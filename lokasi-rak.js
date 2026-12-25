@@ -100,11 +100,11 @@
  window.printLocationBarcodes=printLocationBarcodes;
  function rootSpecs(){
   return [
-   {title:"Rak 1",prefix:"R1",area:"Rak 1",rack:"1",test:x=>String(x.rak||"").replace(/^Rak\\s*/i,"")==="1"||String(x.area||"").toLowerCase()==="rak 1"||/^R1-/i.test(x.kode||"")},
-   {title:"Rak 2",prefix:"R2",area:"Rak 2",rack:"2",test:x=>String(x.rak||"").replace(/^Rak\\s*/i,"")==="2"||String(x.area||"").toLowerCase()==="rak 2"||/^R2-/i.test(x.kode||"")},
-   {title:"Rak 3",prefix:"R3",area:"Rak 3",rack:"3",test:x=>String(x.rak||"").replace(/^Rak\\s*/i,"")==="3"||String(x.area||"").toLowerCase()==="rak 3"||/^R3-/i.test(x.kode||"")},
-   {title:"Rak 4",prefix:"R4",area:"Rak 4",rack:"4",test:x=>String(x.rak||"").replace(/^Rak\\s*/i,"")==="4"||String(x.area||"").toLowerCase()==="rak 4"||/^R4-/i.test(x.kode||"")},
-   {title:"Rak 5",prefix:"R5",area:"Rak 5",rack:"5",test:x=>String(x.rak||"").replace(/^Rak\\s*/i,"")==="5"||String(x.area||"").toLowerCase()==="rak 5"||/^R5-/i.test(x.kode||"")},
+   {title:"Rak 1",prefix:"R1",area:"Rak 1",rack:"1",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="1"||String(x.area||"").toLowerCase()==="rak 1"||/^R1-/i.test(x.kode||"")},
+   {title:"Rak 2",prefix:"R2",area:"Rak 2",rack:"2",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="2"||String(x.area||"").toLowerCase()==="rak 2"||/^R2-/i.test(x.kode||"")},
+   {title:"Rak 3",prefix:"R3",area:"Rak 3",rack:"3",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="3"||String(x.area||"").toLowerCase()==="rak 3"||/^R3-/i.test(x.kode||"")},
+   {title:"Rak 4",prefix:"R4",area:"Rak 4",rack:"4",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="4"||String(x.area||"").toLowerCase()==="rak 4"||/^R4-/i.test(x.kode||"")},
+   {title:"Rak 5",prefix:"R5",area:"Rak 5",rack:"5",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="5"||String(x.area||"").toLowerCase()==="rak 5"||/^R5-/i.test(x.kode||"")},
    {title:"Area Kasur",prefix:"KASUR",area:"Area Kasur",rack:"",test:x=>/kasur/i.test([x.kode,x.nama,x.area].join(" "))},
    {title:"Area Kulkas",prefix:"KULKAS",area:"Area Kulkas",rack:"",test:x=>/kulkas/i.test([x.kode,x.nama,x.area].join(" "))},
    {title:"Area Mesin Cuci",prefix:"MESINCUCI",area:"Area Mesin Cuci",rack:"",test:x=>/mesin.?cuci/i.test([x.kode,x.nama,x.area].join(" "))}
