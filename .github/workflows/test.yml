@@ -23,5 +23,9 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Audit dependency vulnerabilities
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e "const r=require('./audit-report.json');const v=r.vulnerabilities||{};for(const [n,x] of Object.entries(v))console.log(n+': '+x.severity+'; direct='+x.isDirect+'; fixAvailable='+JSON.stringify(x.fixAvailable));console.log('TOTAL',JSON.stringify(r.metadata&&r.metadata.vulnerabilities||{}))"
       - name: Run baseline tests
         run: npm test
