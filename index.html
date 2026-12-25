@@ -1794,9 +1794,20 @@ const KINDS=["items","suppliers","cats","locs","snaps","sos","notes","pairs","ph
 let AU=null,SY={rev:{},cur:"",up:{},conf:{}},syBusy=false,syMsg="Belum sinkron",syState="",syAt="";
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(n=>[n,v[n]])):v);
 const rid=x=>String(x.id||"h"+hsh(canon(x)));
-async function api(path,opt={},auth=true){if(auth&&Date.now()>AU.exp-6e4)await token("refresh_token",{refresh_token:AU.refresh});
- const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,...(auth?{Authorization:"Bearer "+AU.access}:{}),...(typeof opt.body==="string"?{"Content-Type":"application/json"}:{}),...opt.headers}});
- if(!r.ok){const e=Error(await r.text());e.status=r.status;throw e}return r}
+async function api(path,opt={},auth=true){
+ if(auth&&Date.now()>AU.exp-6e4)await token("refresh_token",{refresh_token:AU.refresh});
+ const verify=path.startsWith("/auth/v1/user")||path.startsWith("/rest/v1/rpc/my_role");
+ const controller=verify?new AbortController():null;
+ const timer=controller?setTimeout(()=>controller.abort(),12000):null;
+ let r;
+ try{
+  r=await fetch(SB+path,{...opt,...(controller?{signal:controller.signal}:{}),headers:{apikey:KEY,...(auth?{Authorization:"Bearer "+AU.access}:{}),...(typeof opt.body==="string"?{"Content-Type":"application/json"}:{}),...opt.headers}});
+ }catch(e){
+  if(controller&&e.name==="AbortError")throw new Error("Pemeriksaan sesi Supabase melewati batas waktu. Periksa koneksi internet lalu coba lagi.");
+  throw e;
+ }finally{if(timer)clearTimeout(timer)}
+ if(!r.ok){const e=Error(await r.text());e.status=r.status;throw e}return r
+}
 async function token(type,body){const d=await(await api("/auth/v1/token?grant_type="+type,{method:"POST",body:JSON.stringify(body)},false)).json();AU={uid:d.user.id,role:AU&&AU.uid===d.user.id?AU.role:null,access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000,email:d.user.email};await put("auth",AU)}
 async function rawGet(k){return new Promise(r=>{if(!db)return r(null);try{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)}catch(e){r(null)}})}
 async function migrateLegacyForAdmin(uid){
