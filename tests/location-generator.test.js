@@ -13,7 +13,7 @@ describe('Generator Lokasi & Rak fleksibel', () => {
     expect(html).toContain('r5:0');
     expect(html).not.toContain('RAK-TV-AREA');
     expect(html).toContain('const code="R"+r+"-S"+sn+"-"+level[0]');
-    expect(html).toContain('["LANTAI","Lantai"]');
+    expect(html).toContain('["LANTAI","Lantai 1"]');
     expect(html).toContain('["T1","Tingkat 1"]');
     expect(html).toContain('["T2","Tingkat 2"]');
   });
