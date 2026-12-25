@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- RIWAYAT REVISI MASTER
+34 | Lokasi & Rak | Tambahkan susunan Kelola Lokasi berbentuk accordion untuk Rak 1–5 dan Area Kasur/Kulkas/Mesin Cuci; tingkat/sekat dapat dibuka-tutup, label dapat dicetak satuan/per tingkat/per rak/area/semua, dan penambahan sekat mendukung tingkat pada semua kelompok. Pertahankan lokasi lama dan kode yang sudah ada.
 33 | Lokasi & Rak | Bangun Dashboard, Scan Lokasi, Peta Lokasi, Cari Posisi Barang, Riwayat Posisi, Barang Sering Berpindah, Grafik & Statistik, dan Kelola Lokasi berbasis arsip Stock Opname selesai. Semua posisi dibaca dari snapshot tiap sesi SO; sesi aktif tidak menggantikan posisi terbaru, riwayat lama dipertahankan, satu barang dapat memiliki beberapa posisi, dan perpindahan dihitung hanya dari perubahan lokasi antar sesi. Hilangkan alur pengisian lokasi/saldo awal/mutasi/pemeriksaan manual dari modul Lokasi & Rak. Hanya baca; tidak mengubah stok, Snapshot, atau hasil SO.
 31 | Analitik | Bandingkan Sesi: barang "Tidak masuk sesi" kini disertai alasan dari Snapshot (stok 0, tidak ada, atau tidak dipilih). Hanya baca.
 30 | Stock Opname | Perbaiki pemetaan merek dan supplier dari baris Snapshot ke katalog: pencocokan memakai itemId, SKU/kode, barcode, lalu nama; dukung variasi nama field merek dan supplier. Dropdown merek menampilkan pesan jelas bila data belum terhubung. Pemulihan sesi terhapus tetap dipertahankan.
@@ -929,7 +930,8 @@ const SEKAT={area:"R1",n:1,levels:["LANTAI","T1","T2"],baru:[]};
 const SEKAT_AREA={R1:["Rak 1","Rak","Rak 1","1"],R2:["Rak 2","Rak","Rak 2","2"],R3:["Rak 3","Rak","Rak 3","3"],R4:["Rak 4","Rak","Rak 4","4"],R5:["Rak 5","Rak","Rak 5","5"],KASUR:["Area Kasur","Lantai","Area Kasur",""],KULKAS:["Area Kulkas","Lantai","Lantai Kulkas",""],"MESIN-CUCI":["Area Mesin Cuci","Lantai","Lantai Mesin Cuci",""],DISPLAY:["Area Display","Lantai","Area Display",""],PERAKIT:["Area Perakit","Lantai","Area Perakit",""]};
 const SEKAT_TINGKAT={LANTAI:"Lantai 1",T1:"Tingkat 1",T2:"Tingkat 2",T3:"Tingkat 3",T4:"Tingkat 4"};
 function sekatLast(prefix,level){
- const re=new RegExp("^"+prefix+"-S(\\d+)"+(level?"-"+level:"")+"$","i");
+ const suffix=level?(level==="LANTAI"?"(?:-LANTAI)?":"-"+level):"";
+ const re=new RegExp("^"+prefix+"-S(\\d+)"+suffix+"$","i");
  return (S.locs||[]).reduce((m,x)=>{const r=re.exec(String(x.kode||"").trim());return r?Math.max(m,Number(r[1])):m},0);
 }
 function sekatPlan(){
