@@ -127,6 +127,7 @@
   if(typeof save==="function")save("edit_lokasi");
   lokasiRakRefresh();if(typeof toast==="function")toast("Nama lokasi diperbarui. Kode lokasi tetap.");
  }
+ window.locEdit=locEdit;
  function locDelete(id){
   if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menghapus lokasi.");
   const x=(S.locs||[]).find(z=>z.id===id);if(!x)return alert("Lokasi tidak ditemukan.");
@@ -139,6 +140,7 @@
   if(typeof save==="function")save("hapus_lokasi");
   lokasiRakRefresh();if(typeof toast==="function")toast("Lokasi dihapus.");
  }
+ window.locDelete=locDelete;
  function locAddSections(prefix,title,tier,area,rack,jenis){
   if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menambah sekat.");
   const raw=prompt("Jumlah sekat baru untuk "+title+" · "+tier+" (1–50):","1");
@@ -161,21 +163,35 @@
   if(typeof save==="function")save("tambah_sekat_lokasi");
   lokasiRakRefresh();if(typeof toast==="function")toast(added.length+" sekat ditambahkan ke "+title+" · "+tier+".");
  }
+ window.locAddSections=locAddSections;
+ function tierOf(x){
+  const code=String(x.kode||"").toUpperCase(),raw=String(x.tingkat||""),name=String(x.nama||"");
+  const tm=code.match(/-T(\\d+)$/);if(tm)return "Tingkat "+Number(tm[1]);
+  const rm=raw.match(/Tingkat\\s*(\\d+)/i)||name.match(/Tingkat\\s*(\\d+)/i);if(rm)return "Tingkat "+Number(rm[1]);
+  if(/LANTAI$/.test(code)||/Lantai/i.test(raw)||/Lantai/i.test(name)||/^Sekat\\s*\\d+$/i.test(raw))return "Lantai 1";
+  return raw.trim()||"Lantai 1";
+ }
+ function sectionOf(x){
+  const code=String(x.kode||""),raw=String(x.nama||"");
+  const a=code.match(/-S(\\d+)/i)||raw.match(/Sekat\\s*0*(\\d+)/i)||String(x.tingkat||"").match(/Sekat\\s*0*(\\d+)/i);
+  return a?"Sekat "+Number(a[1]):(raw||"Lokasi");
+ }
  function locAddTier(prefix,title,area,rack,jenis){
   if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menambah tingkat.");
-  const current=(S.locs||[]).filter(x=>String(x.kode||"").toUpperCase().startsWith(prefix+"-S")&&/^Tingkat\s*\d+$/i.test(String(x.tingkat||"")));
-  const next=current.reduce((m,x)=>Math.max(m,Number((String(x.tingkat).match(/\d+/)||[])[0])||0),0)+1;
+  const current=(S.locs||[]).filter(x=>String(x.kode||"").toUpperCase().startsWith(prefix+"-S")&&/^Tingkat\\s*\\d+$/i.test(tierOf(x)));
+  const next=current.reduce((m,x)=>Math.max(m,Number((tierOf(x).match(/\\d+/)||[])[0])||0),0)+1;
   const tier="Tingkat "+next;
   if(!confirm("Tambahkan "+tier+" pada "+title+"? Setelah itu Anda dapat menambahkan sekat di tingkat ini."))return;
   locAddSections(prefix,title,tier,area,rack,jenis);
  }
+ window.locAddTier=locAddTier;
  function manage(){
   const a=CURRENT().filter(x=>x.locId&&x.qty>0),barcodeCount=locationBarcodeData().length,master=(S.locs||[]).filter(x=>!x.del&&(x.status||"Aktif")==="Aktif");
   const generator=typeof locGenSettingsHtml==="function"?locGenSettingsHtml():'<div class="card em">Generator lokasi belum siap. Muat ulang aplikasi.</div>';
   const roots=rootSpecs();
   const hierarchy=roots.map(root=>{
    const locs=master.filter(root.test),tiers=new Map();
-   locs.forEach(x=>{const t=String(x.tingkat||"Lantai").trim()||"Lantai";if(!tiers.has(t))tiers.set(t,[]);tiers.get(t).push(x)});
+   locs.forEach(x=>{const t=tierOf(x);if(!tiers.has(t))tiers.set(t,[]);tiers.get(t).push(x)});
    const ids=locs.map(x=>x.id);
    const tierHtml=[...tiers.entries()].sort((a,b)=>{const rank=t=>/^lantai/i.test(t)?0:(Number((t.match(/\d+/)||[])[0])||99);return rank(a[0])-rank(b[0])||a[0].localeCompare(b[0],"id",{numeric:true})}).map(([tier,items])=>{
     items.sort((x,y)=>String(x.kode||"").localeCompare(String(y.kode||""),"id",{numeric:true}));
