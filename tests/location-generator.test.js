@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
+const locationModule = readFileSync('lokasi-rak.js', 'utf8');
 
 describe('Generator Lokasi & Rak fleksibel', () => {
   it('menyediakan generator dan kode lokasi permanen untuk zona gudang', () => {
@@ -16,6 +17,13 @@ describe('Generator Lokasi & Rak fleksibel', () => {
     expect(html).toContain('["LANTAI","Lantai 1"]');
     expect(html).toContain('["T1","Tingkat 1"]');
     expect(html).toContain('["T2","Tingkat 2"]');
+  });
+
+  it('menampilkan generator dan pencetak barcode kembali di Kelola Lokasi tanpa jumlah perkiraan', () => {
+    expect(html).toContain('const LOCGEN={counts:{kasur:0,r1:0,kulkas:0,r2:0,r3:0,r4:0,r5:0,mesincuci:0},preview:null}');
+    expect(locationModule).toContain('locGenSettingsHtml()');
+    expect(locationModule).toContain('onclick=\\"cetakLabel()\\"');
+    expect(locationModule).toContain('printLocationBarcodes()');
   });
 
   it('membuat ID stabil dari kode dan memungkinkan penambahan sekat', () => {
