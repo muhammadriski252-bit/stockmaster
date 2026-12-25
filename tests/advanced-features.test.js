@@ -65,6 +65,20 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(readFileSync('lokasi-rak.js', 'utf8')).not.toContain('(S.scans||[])');
   });
 
+  it('Lokasi & Rak menyediakan filter supplier, kategori, periode, sesi, area, rak, tingkat, dan sekat', () => {
+    const locationModule = readFileSync('lokasi-rak.js', 'utf8');
+    for (const token of ['LOKASI_RAK.category', 'LOKASI_RAK.period', 'LOKASI_RAK.session', 'LOKASI_RAK.area', 'LOKASI_RAK.rack', 'LOKASI_RAK.tier', 'LOKASI_RAK.section', 'Semua kategori', 'Semua sekat']) {
+      expect(locationModule).toContain(token);
+    }
+  });
+
+  it('grafik perpindahan menghitung transisi antar sesi, bukan jumlah catatan posisi', () => {
+    const locationModule = readFileSync('lokasi-rak.js', 'utf8');
+    expect(locationModule).toContain('transitions.push({fromSO:z.prev.soId,toSO:x.soId');
+    expect(locationModule).toContain('x.transitions.filter(t=>t.toSO===s.id).length');
+    expect(locationModule).toContain('LOKASI_RAK.category=this.value');
+  });
+
   it('service worker menyimpan aset aplikasi yang benar dan mengecualikan Supabase dari cache', () => {
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
     expect(worker).toContain('"./advanced-features.js"');
