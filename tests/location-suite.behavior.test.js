@@ -117,8 +117,10 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.LR_SUITE_TAB('search');
     const html = dom.window.document.querySelector('#app').textContent;
     expect(html).toContain('Konflik sesi');
-    expect(html).toContain('SO-KONFLIK-A');
-    expect(html).toContain('SO-KONFLIK-B');
+    const conflicts = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')].filter(row => row.textContent.includes('Konflik sesi'));
+    expect(conflicts).toHaveLength(2);
+    expect(conflicts.map(row => row.textContent).join(' ')).toContain('R1-S01-LANTAI');
+    expect(conflicts.map(row => row.textContent).join(' ')).toContain('R1-S02-LANTAI');
     dom.window.close();
   });
 
@@ -138,7 +140,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     const before = dom.window.S.sos.length;
     dom.window.LR_SUITE_TAB('search');
     dom.window.LR_SUITE_FILTER('supplier', 'Supplier B');
-    const html = dom.window.document.querySelector('#lr-suite-body').textContent;
+    const html = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')].map(row => row.textContent).join(' ');
     expect(html).toContain('Supplier B');
     expect(html).not.toContain('Supplier C');
     expect(dom.window.S.sos).toHaveLength(before);
