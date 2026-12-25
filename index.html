@@ -845,6 +845,8 @@ function locGenBuild(){
  add("KULKAS-LANTAI","Area Kulkas · Lantai","Lantai","Lantai Kulkas","","","Label zona utama. Jumlah sekat belum ditetapkan.");
  add("MESIN-CUCI-LANTAI","Area Mesin Cuci · Lantai","Lantai","Lantai Mesin Cuci","","","Label zona utama. Jumlah sekat belum ditetapkan.");
  add("RAK-TV-AREA","Rak TV","Rak","Rak TV","TV","","Label zona utama. Jumlah sekat belum ditetapkan.");
+ add("DISPLAY-AREA","Area Display","Lantai","Area Display","","","Area utama Display. Isi/posisi akan ditentukan kemudian.")
+ add("PERAKIT-AREA","Area Perakit","Lantai","Area Perakit","","","Area utama Perakit. Isi/posisi akan ditentukan kemudian.");
  const zones=[
   {key:"kasur",prefix:"KASUR",name:"Area Kasur",jenis:"Lantai",area:"Area Kasur",rack:""},
   {key:"kulkas",prefix:"KULKAS",name:"Area Kulkas",jenis:"Lantai",area:"Lantai Kulkas",rack:""},
@@ -892,7 +894,7 @@ function locGenSettingsHtml(){
 }
 /* Tambah sekat: nomor dilanjutkan dari sekat terakhir tiap tingkat. */
 const SEKAT={area:"R1",n:1,levels:["LANTAI","T1","T2"],baru:[]};
-const SEKAT_AREA={R1:["Rak 1","Rak","Rak 1","1"],R2:["Rak 2","Rak","Rak 2","2"],R3:["Rak 3","Rak","Rak 3","3"],R4:["Rak 4","Rak","Rak 4","4"],KASUR:["Area Kasur","Lantai","Area Kasur",""],KULKAS:["Area Kulkas","Lantai","Lantai Kulkas",""],"MESIN-CUCI":["Area Mesin Cuci","Lantai","Lantai Mesin Cuci",""],TV:["Rak TV","Rak","Rak TV","TV"]};
+const SEKAT_AREA={R1:["Rak 1","Rak","Rak 1","1"],R2:["Rak 2","Rak","Rak 2","2"],R3:["Rak 3","Rak","Rak 3","3"],R4:["Rak 4","Rak","Rak 4","4"],KASUR:["Area Kasur","Lantai","Area Kasur",""],KULKAS:["Area Kulkas","Lantai","Lantai Kulkas",""],"MESIN-CUCI":["Area Mesin Cuci","Lantai","Lantai Mesin Cuci",""],TV:["Rak TV","Rak","Rak TV","TV"],DISPLAY:["Area Display","Lantai","Area Display",""],PERAKIT:["Area Perakit","Lantai","Area Perakit",""]};
 const SEKAT_TINGKAT={LANTAI:"Lantai",T1:"Tingkat 1",T2:"Tingkat 2",T3:"Tingkat 3",T4:"Tingkat 4"};
 function sekatLast(prefix,level){
  const re=new RegExp("^"+prefix+"-S(\\d+)"+(level?"-"+level:"")+"$","i");
