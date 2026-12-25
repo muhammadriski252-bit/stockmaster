@@ -232,7 +232,20 @@ let db,persist="gagal",perr="IndexedDB belum dibuka",lock=false,pre=null,storage
 const freshState=()=>({items:[],suppliers:[],cats:[],locs:[],scans:[],snaps:[],sos:[],notes:[],pairs:[],photos:[],hist:[],imports:[],audit:[],queue:[],purged:[],meta:{backups:[],map:{}}});
 const freshSync=()=>({rev:{},cur:"",up:{},conf:{}});
 const storageKey=k=>k==="auth"?k:storageScope+":"+k;
-function open(){return new Promise(r=>{if(db)return r();try{const q=indexedDB.open("stockmaster",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>{db=q.result;persist="ok";perr="";r()};q.onerror=()=>{perr="IndexedDB ditolak browser";r()};q.onblocked=()=>{perr="IndexedDB terblokir";r()}}catch(e){perr="IndexedDB tidak tersedia di halaman ini";r()}})}
+function open(){return new Promise((resolve,reject)=>{
+ if(db)return resolve();
+ if(!("indexedDB" in window)){perr="Browser tidak menyediakan IndexedDB";return reject(new Error(perr))}
+ let settled=false;
+ const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);if(err)reject(err);else resolve()};
+ const timer=setTimeout(()=>{perr="Waktu tunggu pembukaan IndexedDB habis. Tutup tab STOCKMASTER PRO lain, lalu coba lagi.";finish(new Error(perr))},12000);
+ try{
+  const q=indexedDB.open("stockmaster",1);
+  q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("kv"))q.result.createObjectStore("kv")};
+  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>{try{db.close()}catch(e){}db=null;persist="gagal";perr="Versi penyimpanan berubah. Muat ulang aplikasi."};persist="ok";perr="";finish()};
+  q.onerror=()=>{perr="IndexedDB gagal dibuka: "+(q.error?.message||"akses penyimpanan ditolak");finish(new Error(perr))};
+  q.onblocked=()=>{perr="Penyimpanan sedang dipakai tab STOCKMASTER PRO lain. Tutup tab aplikasi lain, lalu tekan Coba Lagi.";finish(new Error(perr))};
+ }catch(e){perr="IndexedDB tidak tersedia: "+(e.message||"kesalahan browser");finish(e)}
+})}
 function load(){return new Promise(r=>{S=freshState();pre=null;if(!db)return r();const fail=()=>{lock=true;persist="gagal";perr="Data tersimpan gagal dibaca; penyimpanan dihentikan agar data lama tidak tertimpa";r()};try{const t=db.transaction("kv"),o=t.objectStore("kv"),g=o.get(storageKey("s")),p=o.get(storageKey("prerestore"));g.onsuccess=()=>{if(g.result)S=Object.assign(freshState(),g.result)};p.onsuccess=()=>{pre=p.result||null};t.oncomplete=()=>{S.meta=S.meta||{backups:[]};S.meta.backups=S.meta.backups||[];S.meta.map=S.meta.map||{};S.hist=S.hist||[];S.imports=S.imports||[];S.scans=S.scans||[];r()};t.onerror=t.onabort=fail}catch(e){fail()}})}
 function put(k,v){return new Promise(r=>{if(!db)return r(false);try{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,storageKey(k));t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})}
 function save(type){if(type)S.queue.push({id:uid(),type,at:new Date().toISOString(),status:"Menunggu Sinkronisasi"});if(lock)return;put("s",S).then(ok=>{const n=ok?"ok":"gagal";if(!ok)perr=db?"Gagal menulis ke IndexedDB (penyimpanan penuh atau ditolak)":perr;if(n!==persist){persist=n;render()}})}
@@ -4833,19 +4846,25 @@ function anJadwal(){
  <p class="mu" style="font-size:11px;margin-top:10px">Catatan: jadwal ini tidak mengunci stok dan tidak menghentikan transaksi toko. Perhitungan perubahan stok selama pemeriksaan tetap memerlukan data pergerakan transaksi dari sistem toko.</p>`;
 }
 
+function bootError(message){
+ const m=$("main");if(!m)return;
+ m.innerHTML=`<section class="card wa" style="display:block"><b style="display:block;margin-bottom:8px">Penyimpanan belum dapat dibuka</b><p style="margin:0 0 12px">${esc(message||perr||"Terjadi kendala saat menyiapkan aplikasi.")}</p><p style="margin:0 0 14px;font-size:13px">Data lokal tidak dihapus atau direset. Tutup tab STOCKMASTER PRO lain yang masih terbuka, pastikan browser mengizinkan penyimpanan situs, lalu coba lagi.</p><button onclick="bootStorage()">Coba Lagi</button></section>`;
+}
 async function bootStorage(){
- await open();
- const saved=await getK("auth");
- if(saved?.access&&navigator.onLine){
-  try{await activateAccount(saved)}
-  catch(e){AU=null;storageScope="guest";SY=freshSync();await load();syMsg="Sesi lama tidak dapat diverifikasi. Masuk kembali untuk membuka data akun."}
- }else if(saved?.access&&saved?.uid&&["admin","pendamping"].includes(saved.role)){
-  AU=saved;storageScope="u:"+saved.uid+":"+saved.role;SY=freshSync();await load();SY=await getK("sync")||freshSync();syMsg="Offline. Cache akun terpisah dimuat; verifikasi server menunggu internet."
- }else{
-  AU=null;storageScope="guest";SY=freshSync();await load();SY=await getK("sync")||freshSync();
- }
- nav();render();
- if(AU&&navigator.onLine)sync();
+ try{
+  await open();
+  const saved=await getK("auth");
+  if(saved?.access&&navigator.onLine){
+   try{await activateAccount(saved)}
+   catch(e){AU=null;storageScope="guest";SY=freshSync();await load();syMsg="Sesi lama tidak dapat diverifikasi. Masuk kembali untuk membuka data akun."}
+  }else if(saved?.access&&saved?.uid&&["admin","pendamping"].includes(saved.role)){
+   AU=saved;storageScope="u:"+saved.uid+":"+saved.role;SY=freshSync();await load();SY=await getK("sync")||freshSync();syMsg="Offline. Cache akun terpisah dimuat; verifikasi server menunggu internet."
+  }else{
+   AU=null;storageScope="guest";SY=freshSync();await load();SY=await getK("sync")||freshSync();
+  }
+  nav();render();
+  if(AU&&navigator.onLine)sync();
+ }catch(e){bootError(e?.message||perr)}
 }
 </script>
 
