@@ -1,5 +1,5 @@
 /* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v31"; // Filter kategori/lokasi, ekspor hierarki, dan analitik perpindahan
+const V = "stockmaster-v32"; // Perbaikan inisialisasi IndexedDB dan tampilan pemulihan aman
 const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js", "./scanner-phone.html"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
