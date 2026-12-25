@@ -51,6 +51,18 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(locationModule).toContain('window.lokasiRakPage=function()');
   });
 
+  it('hasil hitung Scanner otomatis membentuk riwayat posisi Lokasi & Rak tanpa input riwayat manual', () => {
+    const scanner = readFileSync('scanner.js', 'utf8');
+    expect(scanner).toContain('function scannerSaveEntry()');
+    expect(scanner).toContain('scannerRecord(so,loc,true)');
+    expect(scanner).toContain('scannerSyncSoLine(so,e)');
+    expect(scanner).toContain('line.locationCounts=byLoc');
+    expect(scanner).toContain('source:"Scanner"');
+    expect(scanner).toContain('function scannerHandleCode(mode, code)');
+    expect(scanner).toContain('if(mode==="location")');
+    expect(readFileSync('lokasi-rak.js', 'utf8')).toContain('Tidak perlu mengisi riwayat lokasi secara manual');
+  });
+
   it('service worker menyimpan aset aplikasi yang benar dan mengecualikan Supabase dari cache', () => {
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
     expect(worker).toContain('"./advanced-features.js"');
