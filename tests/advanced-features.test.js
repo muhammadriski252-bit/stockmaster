@@ -209,11 +209,11 @@ describe('STOCKMASTER PRO — kestabilan Lokasi & Rak', () => {
     expect(save).toContain('save("scanner_simpan")');
   });
 
-  it('mempertahankan sumber riwayat dari Scanner dan rincian posisi pada baris SO', () => {
-    expect(locationModule).toContain('(S.scans||[]).filter(r=>Array.isArray(r.entries)&&r.locationId)');
-    expect(locationModule).toContain('(S.sos||[]).filter(s=>s&&!s.del&&!s.purged)');
+  it('riwayat Lokasi & Rak hanya membaca posisi dari sesi SO yang sudah selesai', () => {
+    expect(locationModule).toContain('(S.sos||[]).filter(s=>s&&!s.del&&!s.purged&&s.done===true)');
     expect(locationModule).toContain('(l.locationCounts||[])');
-    expect(locationModule).toContain('Riwayat sebelumnya');
+    expect(locationModule).toContain('Riwayat Posisi per Sesi SO');
+    expect(locationModule).not.toContain('(S.scans||[])');
   });
 
   it('tidak mengubah katalog barang, Snapshot, atau saldo stok ketika Scanner menyimpan lokasi', () => {
