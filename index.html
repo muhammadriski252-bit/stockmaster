@@ -785,10 +785,41 @@ function addLoc(){const o={id:uid(),status:"Aktif"};LF.forEach(a=>o[a[0]]=$("l_"
 /* ---- Label lokasi: barcode Code 128 dibuat sendiri, tanpa internet ---- */
 const C128="212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112".split(",");
 function c128(txt){const v=[104];for(const ch of String(txt)){const c=ch.charCodeAt(0)-32;if(c<0||c>95)return"";v.push(c)}let s=104;for(let i=1;i<v.length;i++)s+=v[i]*i;v.push(s%103,106);let x=10,r="";v.forEach(n=>{[...C128[n]].forEach((w,i)=>{w=+w;if(i%2===0)r+=`<rect x="${x}" y="0" width="${w}" height="50"/>`;x+=w})});return`<svg viewBox="0 0 ${x+10} 50" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barcode ${esc(txt)}" style="width:100%;height:16mm;display:block"><rect x="0" y="0" width="${x+10}" height="50" fill="#fff"/><g fill="#000">${r}</g></svg>`}
-function cetakLabel(id){const L=id?live("locs").filter(x=>x.id===id):live("locs").filter(x=>(x.status||"Aktif")==="Aktif");if(!L.length)return alert("Belum ada lokasi.");const bad=L.filter(x=>!c128(x.kode));if(bad.length)return alert("Kode lokasi hanya boleh huruf, angka, dan tanda baca biasa (tanpa huruf beraksen). Perbaiki: "+bad.map(x=>x.kode).join(", "));
- const w=window.open("","_blank");if(!w)return alert("Jendela cetak diblokir. Izinkan pop-up untuk situs ini, lalu coba lagi.");
- const cards=L.map(x=>`<div class="lb">${c128(x.kode)}<div class="k">${esc(x.kode)}</div><div class="n">${esc(x.nama)}</div><div class="d">${esc([x.jenis&&x.jenis!=="Rak"?x.jenis:"",x.area,x.rak&&"Rak "+x.rak,x.tingkat].filter(Boolean).join(" · "))}</div></div>`).join("");
- w.document.write(`<!doctype html><meta charset="utf-8"><title>Label Lokasi</title><style>body{font:14px system-ui,sans-serif;margin:10mm;color:#000;background:#fff}.bar{margin-bottom:10px}.g{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}.lb{border:1px dashed #666;padding:4mm;break-inside:avoid;text-align:center}.k{font:700 22px monospace;margin-top:1mm}.n{font-weight:600}.d{font-size:12px;color:#333}@media print{.bar{display:none}body{margin:6mm}}</style><div class="bar"><button onclick="print()">Cetak</button> ${L.length} label. Tempel di rak. Pakai ukuran asli (100%).</div><div class="g">${cards}</div>`);w.document.close();setTimeout(()=>w.print(),400)}
+function cetakLabel(id){
+ const L=id?live("locs").filter(x=>x.id===id):live("locs").filter(x=>(x.status||"Aktif")==="Aktif");
+ if(!L.length)return alert("Belum ada lokasi aktif untuk dicetak.");
+ const bad=L.filter(x=>!c128(x.kode));
+ if(bad.length)return alert("Kode lokasi hanya boleh huruf, angka, dan tanda baca biasa. Perbaiki: "+bad.map(x=>x.kode).join(", "));
+ const old=document.getElementById("lr-print-root");if(old)old.remove();
+ const oldStyle=document.getElementById("lr-print-style");if(oldStyle)oldStyle.remove();
+ const root=document.createElement("section");root.id="lr-print-root";
+ const style=document.createElement("style");style.id="lr-print-style";
+ style.textContent=`
+ #lr-print-root{position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;color:#111;padding:18px;font:14px Arial,sans-serif}
+ #lr-print-root *{box-sizing:border-box}
+ #lr-print-root .tools{position:sticky;top:0;background:#fff;padding:10px 0 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #ddd;margin-bottom:14px}
+ #lr-print-root .tools button{border:1px solid #777;background:#f4f4f4;color:#111;border-radius:6px;padding:9px 16px;font-weight:700;cursor:pointer}
+ #lr-print-root .labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5mm}
+ #lr-print-root .label{border:1px dashed #777;padding:5mm;break-inside:avoid;page-break-inside:avoid;text-align:center;min-width:0}
+ #lr-print-root .label svg{max-width:100%;height:16mm!important}
+ #lr-print-root .code{font:700 22px monospace;margin-top:2mm;overflow-wrap:anywhere}
+ #lr-print-root .name{font-weight:700;margin-top:1mm}
+ #lr-print-root .detail{font-size:12px;color:#333;margin-top:1mm}
+ @page{size:auto;margin:8mm}
+ @media print{
+  body>*:not(#lr-print-root){display:none!important}
+  #lr-print-root{position:static!important;inset:auto!important;overflow:visible!important;padding:0!important;background:#fff!important;color:#000!important}
+  #lr-print-root .tools{display:none!important}
+  #lr-print-root .labels{gap:4mm}
+  #lr-print-root .label{border:1px dashed #777}
+ }
+ `;
+ const cards=L.map(x=>'<article class="label">'+c128(x.kode)+'<div class="code">'+esc(x.kode)+'</div><div class="name">'+esc(x.nama)+'</div><div class="detail">'+esc([x.jenis&&x.jenis!=="Rak"?x.jenis:"",x.area,x.rak&&"Rak "+x.rak,x.tingkat].filter(Boolean).join(" · "))+'</div></article>').join("");
+ root.innerHTML='<div class="tools"><button type="button" id="lr-do-print">Cetak Sekarang</button><button type="button" id="lr-close-print">Kembali</button><strong>'+L.length+' label siap dicetak</strong><span style="font-size:12px;color:#555">Pilih printer dan ukuran 100% / ukuran asli.</span></div><div class="labels">'+cards+'</div>';
+ document.head.appendChild(style);document.body.appendChild(root);
+ document.getElementById("lr-do-print").addEventListener("click",()=>{window.focus();window.print()});
+ document.getElementById("lr-close-print").addEventListener("click",()=>{root.remove();style.remove()});
+}
 /* ---- Jenis lokasi (Rak/Lantai/Tumpukan) dan lokasi fleksibel (per kategori, pengecualian per barang) ---- */
 const JNL=["Rak","Lantai","Tumpukan"];
 function jenisSel(id,v){return`<select id="${id}" aria-label="Jenis lokasi">${JNL.map(j=>`<option${(v||"Rak")===j?" selected":""}>${j}</option>`).join("")}</select>`}
