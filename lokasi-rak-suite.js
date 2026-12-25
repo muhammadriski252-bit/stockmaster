@@ -86,7 +86,27 @@
   return filters(rs)+card("Riwayat & Pergerakan",'<p class="mu">'+mv.length+' perubahan posisi terdeteksi; jumlah tanpa perubahan lokasi tidak dihitung.</p>'+table(changes,changeCols)+'<details><summary>Semua riwayat ('+a.length+')</summary>'+table(a,historyCols)+'</details>');
  }
  function rackPage(rs,mv){var cur=current(rs).filter(function(x){return x.id}),g=new Map();cur.forEach(function(x){var k=[x.area||"Area belum tercatat",x.rack||"Rak belum tercatat",x.tier||"Tingkat belum tercatat",x.section||x.code||"Sekat belum tercatat"].join(" · ");if(!g.has(k))g.set(k,{key:k,items:new Set(),sup:new Set(),qty:0});var z=g.get(k);z.items.add(x.key);z.sup.add(x.supplier);z.qty+=x.qty});return card("Analisis Rak & Area",'<p class="mu">Kepadatan menunjukkan jumlah dan variasi barang yang tercatat, bukan kapasitas fisik. Kapasitas tidak ditebak.</p>'+table([...g.values()].sort(function(a,b){return b.qty-a.qty}),[["Lokasi",function(x){return esc(x.key)}],["Barang unik",function(x){return x.items.size}],["Supplier",function(x){return x.sup.size}],["Jumlah",function(x){return x.qty}]]))}
- function groupsPage(rs,mv){var a=filt(current(rs)),html=filters(rs);[["supplier","Distribusi Supplier"],["brand","Distribusi Merek"],["category","Distribusi Kategori"]].forEach(function(pair){var g=new Map();a.forEach(function(x){var k=x[pair[0]]||"Tidak diketahui";if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set(),qty:0});var z=g.get(k);z.items.add(x.key);if(x.id)z.locs.add(x.id);z.qty+=x.qty});html+=card(pair[1],table([...g.values()].sort(function(x,y){return y.items.size-x.items.size}),[["Kelompok",function(x){return esc(x.name)}],["Barang",function(x){return x.items.size}],["Lokasi",function(x){return x.locs.size}],["Jumlah",function(x){return x.qty}]])))});return html}
+ function groupsPage(rs,mv){
+  var a=filt(current(rs));
+  var html=filters(rs);
+  var pairs=[["supplier","Distribusi Supplier"],["brand","Distribusi Merek"],["category","Distribusi Kategori"]];
+  pairs.forEach(function(pair){
+   var g=new Map();
+   a.forEach(function(x){
+    var k=x[pair[0]]||"Tidak diketahui";
+    if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set(),qty:0});
+    var z=g.get(k);z.items.add(x.key);if(x.id)z.locs.add(x.id);z.qty+=x.qty;
+   });
+   var cols=[
+    ["Kelompok",function(x){return esc(x.name)}],
+    ["Barang",function(x){return x.items.size}],
+    ["Lokasi",function(x){return x.locs.size}],
+    ["Jumlah",function(x){return x.qty}]
+   ];
+   html+=card(pair[1],table([...g.values()].sort(function(x,y){return y.items.size-x.items.size}),cols));
+  });
+  return html;
+ }
  function issues(rs,cur){var out=[];rs.forEach(function(x){if(!x.id&&!x.notFound)out.push({kind:"Lokasi belum tercatat",x:x,why:"Baris SO tidak memiliki rincian lokasi."});if(x.id&&!x.code)out.push({kind:"Kode lokasi kosong",x:x,why:"ID lokasi tersedia tetapi kode kosong."});if(!x.itemId&&!x.sku)out.push({kind:"Identitas lemah",x:x,why:"Tidak ada itemId atau SKU."});if(x.supplier==="Tanpa supplier")out.push({kind:"Supplier belum terpetakan",x:x,why:"Supplier belum dapat dipastikan."});if(x.brand==="Tanpa merek")out.push({kind:"Merek belum tersedia",x:x,why:"Merek tidak ditemukan pada SO/katalog."})});cur.filter(function(x){return x.conflict}).forEach(function(x){out.push({kind:"Konflik sesi terbaru",x:x,why:"Sesi dengan waktu terbaru memiliki posisi berbeda."})});var seen=new Set();rs.filter(function(x){return x.id}).forEach(function(x){var k=x.soId+"|"+x.key+"|"+x.id;if(seen.has(k))out.push({kind:"Posisi berpotensi ganda",x:x,why:"Identitas dan lokasi tercatat lebih dari sekali dalam sesi."});seen.add(k)});return out}
  function monitorPage(rs,cur,mv,iss){return card("Pusat Pemantauan & Validasi",'<div class="dash-stats">'+[...new Set(iss.map(function(x){return x.kind}))].map(function(k){return tile(k,iss.filter(function(x){return x.kind===k}).length,"Temuan")}).join("")+'</div>'+table(iss,[["Temuan",function(x){return '<span class="tg wa">'+esc(x.kind)+'</span>'}],["Barang",function(x){return esc(x.x.name)}],["Supplier",function(x){return esc(x.x.supplier)}],["Sesi",function(x){return esc(x.x.session)}],["Keterangan",function(x){return esc(x.why)}]])+'<p class="mu">Perubahan posisi tidak otomatis berarti salah penempatan. Sistem hanya menandai anomali data yang dapat dibuktikan.</p>')}
  function simulationPage(rs){var a=current(rs).filter(function(x){return x.id}),g=new Map();a.forEach(function(x){var k=x.supplier+" · "+x.brand+" · "+x.category;if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set()});g.get(k).items.add(x.key);g.get(k).locs.add(x.id)});return card("Simulasi & Rekomendasi",'<p class="mu">Saran pengelompokan berbasis pola supplier, merek, dan kategori. Tidak mengasumsikan berat, ukuran, atau kapasitas rak.</p>'+table([...g.values()].sort(function(a,b){return b.locs.size-a.locs.size}),[["Kelompok",function(x){return esc(x.name)}],["Barang",function(x){return x.items.size}],["Lokasi tersebar",function(x){return x.locs.size}],["Saran",function(x){return x.locs.size>1?"Tinjau peluang pengelompokan":"Sudah terkonsentrasi"}]])+'<p class="mu">Simulasi tidak memindahkan barang dan tidak mengubah data aktual.</p>')}
