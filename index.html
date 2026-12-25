@@ -229,7 +229,7 @@ const GUIDE={"Pusat Berbagi":"Bagikan Katalog Foto, Stock Opname, Penanganan Bar
 let S={items:[],suppliers:[],cats:[],snaps:[],sos:[],queue:[],hist:[],imports:[],pairs:[],meta:{backups:[],map:{}}},cur="Dashboard",ui={q:"",pg:0,so:null,cp:0,tq:"",tp:0};
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* Ikon inline global: dipakai oleh navigasi, tombol, dan kartu. */
-const ico=(name)=>{const p={
+var ico=(name)=>{const p={
 box:'<path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
 cloud:'<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 8a5 5 0 0 0 0 10Z"/>',
 home:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/>',
