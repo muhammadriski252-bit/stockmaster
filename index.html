@@ -957,10 +957,33 @@ function locGenCommit(){
 }
 
 function locRows(){
- const q=(ui.q||"").trim().toLowerCase(),typ=ui.locType||"",st=ui.locStatus||"",items=live("items"),
- L=live("locs").filter(x=>(!q||LF.some(a=>String(x[a[0]]||"").toLowerCase().includes(q)))&&(!typ||(x.jenis||"Rak")===typ)&&(!st||(x.status||"Aktif")===st));
- const rows=L.map(x=>{const n=items.filter(i=>i.lokasiId===x.id&&(i.status||"Aktif")==="Aktif").length,jenis=x.jenis||"Rak";return `<tr><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td>${esc(x.area||"-")}</td><td>${esc(x.rak||"-")}</td><td>${esc(x.tingkat||"-")}</td><td><b>${n.toLocaleString("id-ID")}</b><div class="mu" style="font-size:11px">barang terhubung</div></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`}).join("");
- return L.length?table(["Kode","Nama lokasi","Jenis","Area","Rak","Tingkat","Barang","Status","Aksi"],rows):`<div class="mu" style="padding:16px;text-align:center">${q||typ||st?"Tidak ada lokasi yang cocok dengan pencarian atau filter.":"Belum ada lokasi. Tambahkan lokasi pertama melalui formulir di atas."}</div>`;
+ const q=(ui.q||"").trim().toLowerCase(),typ=ui.locType||"",st=ui.locStatus||"",items=live("items");
+ const L=live("locs").filter(x=>(!q||LF.some(a=>String(x[a[0]]||"").toLowerCase().includes(q)))&&(!typ||(x.jenis||"Rak")===typ)&&(!st||(x.status||"Aktif")===st));
+ if(!L.length)return `<div class="mu" style="padding:16px;text-align:center">${q||typ||st?"Tidak ada lokasi yang cocok dengan pencarian atau filter.":"Belum ada lokasi. Tambahkan lokasi pertama melalui formulir di atas."}</div>`;
+ const groups=new Map();
+ L.forEach(x=>{
+  const area=String(x.area||"Tanpa Area"),rack=String(x.rak||x.nama||"Lokasi lain");
+  const key=area+"::"+rack;
+  if(!groups.has(key))groups.set(key,{area,rack,items:[]});
+  groups.get(key).items.push(x);
+ });
+ const byArea=new Map();
+ for(const g of groups.values()){if(!byArea.has(g.area))byArea.set(g.area,[]);byArea.get(g.area).push(g);}
+ let html='<div class="mu" style="font-size:12px;margin:12px 0 8px">'+L.length.toLocaleString("id-ID")+' lokasi ditemukan · '+groups.size.toLocaleString("id-ID")+' kelompok rak. Buka kelompok yang ingin dilihat agar daftar tidak memanjang.</div>';
+ for(const [area,gs] of byArea){
+  const areaCount=gs.reduce((n,g)=>n+g.items.length,0);
+  html+='<section style="border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden"><div style="padding:10px 12px;background:var(--panel2);display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(area)+'</b><span class="tg">'+areaCount.toLocaleString("id-ID")+' lokasi</span></div>';
+  for(const g of gs){
+   g.items.sort((a,b)=>String(a.kode||"").localeCompare(String(b.kode||""),"id",{numeric:true}));
+   const rows=g.items.map(x=>{
+    const n=items.filter(i=>i.lokasiId===x.id&&(i.status||"Aktif")==="Aktif").length,jenis=x.jenis||"Rak";
+    return `<tr><td><b>${esc(x.kode)}</b></td><td><b>${esc(x.nama)}</b>${x.ket?`<div class="mu" style="font-size:11px">${esc(x.ket)}</div>`:""}</td><td><span class="tg">${esc(jenis)}</span></td><td>${esc(x.tingkat||"-")}</td><td><b>${n.toLocaleString("id-ID")}</b></td><td><span class="tg ${(x.status||"Aktif")==="Aktif"?"ok":"wa"}">${esc(x.status||"Aktif")}</span></td><td><button class="g" style="padding:2px 10px" onclick="cetakLabel('${x.id}')">Label</button> ${acts("locs",x.id)}</td></tr>`;
+   }).join("");
+   html+='<details style="border-top:1px solid var(--line)" '+(q?'open':'')+'><summary style="cursor:pointer;padding:11px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style-position:inside"><span><b>'+esc(g.rack)+'</b> <span class="mu" style="font-size:12px">· '+g.items.length+' posisi</span></span><span class="mu" style="font-size:12px">Lihat / sembunyikan ▾</span></summary><div style="overflow-x:auto;padding:0 8px 8px">'+table(["Kode","Nama lokasi","Jenis","Tingkat","Barang","Status","Aksi"],rows)+'</div></details>';
+  }
+  html+='</section>';
+ }
+ return html;
 }
 function locPage(){
  return window.lokasiRakPage ? window.lokasiRakPage() : '<div class="card">Menu Lokasi & Rak sedang dimuat. Muat ulang halaman.</div>';
