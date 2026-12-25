@@ -179,7 +179,7 @@
  function locAddTier(prefix,title,area,rack,jenis){
   if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menambah tingkat.");
   const current=(S.locs||[]).filter(x=>String(x.kode||"").toUpperCase().startsWith(prefix+"-S")&&/^Tingkat\s*\d+$/i.test(tierOf(x)));
-  const next=current.reduce((m,x)=>Math.max(m,Number((tierOf(x).match(/\\d+/)||[])[0])||0),0)+1;
+  const next=current.reduce((m,x)=>Math.max(m,Number((tierOf(x).match(/\d+/)||[])[0])||0),0)+1;
   const tier="Tingkat "+next;
   if(!confirm("Tambahkan "+tier+" pada "+title+"? Setelah itu Anda dapat menambahkan sekat di tingkat ini."))return;
   locAddSections(prefix,title,tier,area,rack,jenis);
