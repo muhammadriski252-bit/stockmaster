@@ -42,6 +42,15 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
     expect(advanced).toContain('localCleanedAt');
   });
 
+  it('modul Lokasi & Rak valid dan menyediakan lima menu terpisah', () => {
+    const locationModule = readFileSync('lokasi-rak.js', 'utf8');
+    expect(() => new Script(locationModule, { filename: 'lokasi-rak.js' })).not.toThrow();
+    for (const label of ['Scan Lokasi', 'Peta Lokasi', 'Cari Posisi Barang', 'Riwayat Posisi', 'Kelola Lokasi']) {
+      expect(locationModule).toContain(label);
+    }
+    expect(locationModule).toContain('window.lokasiRakPage=function()');
+  });
+
   it('service worker menyimpan aset aplikasi yang benar dan mengecualikan Supabase dari cache', () => {
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
     expect(worker).toContain('"./advanced-features.js"');
