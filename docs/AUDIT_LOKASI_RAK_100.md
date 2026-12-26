@@ -8,15 +8,15 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 93 |
+| Tersedia · Uji otomatis | 91 |
 | Tersedia · Uji statis | 7 |
 | Tersedia · Belum diuji terpisah | 0 |
-| Sebagian | 0 |
+| Sebagian | 2 |
 | Belum tersedia | 0 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
-- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
+- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan navigasi kisi interaktif diuji. Kemampuan denah fisik berskala masih sebagian karena ukuran/koordinat gudang belum tersedia.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
@@ -72,7 +72,7 @@
 | 29 | Satu barang dapat muncul pada beberapa lokasi | TERSEDIA · UJI OTOMATIS | Tes multi-lokasi tersedia. |
 | 30 | Menampilkan hanya posisi terkini | TERSEDIA · UJI OTOMATIS | Fungsi current memilih observasi terbaru. |
 | 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · UJI OTOMATIS | Filter gabungan supplier, merek, kategori, dan periode diuji pada peta; sumber tetap SO selesai. |
-| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | TERSEDIA · UJI OTOMATIS | Peta kini berupa kisi interaktif dengan koordinat X/Y navigasi dan klik lokasi ke pencarian; bukan denah berskala karena ukuran fisik belum tersedia. |
+| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | SEBAGIAN | Kisi interaktif, koordinat X/Y navigasi, dan klik lokasi tersedia serta diuji. Denah fisik berskala belum dapat dibuat tanpa ukuran dan koordinat gudang yang benar. |
 
 ## 4. Pencarian & Pelacakan (10 kriteria)
 
@@ -117,9 +117,9 @@
 | 59 | Menentukan rak paling sering berubah | TERSEDIA · UJI OTOMATIS | Frekuensi perubahan rak dihitung dari perbandingan posisi antar-SO, dengan hitungan perubahan per rak. |
 | 60 | Menentukan rak/area paling stabil | TERSEDIA · UJI OTOMATIS | Persentase stabilitas dihitung dari observasi rak yang dapat dibandingkan; riwayat tidak cukup ditandai terpisah. |
 | 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | TERSEDIA · UJI OTOMATIS | Klasifikasi mencakup muncul kembali, tidak ditemukan, pindah lokasi, jumlah berubah, dan tetap; tanpa menganggap ketiadaan baris sebagai barang hilang. |
-| 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Jumlah lokasi tersebar dihitung di simulasi, belum menjadi analisis khusus per barang. |
-| 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Belum ada pemilih dua sesi untuk perbandingan lokasi. |
-| 64 | Menganalisis distribusi barang per tingkat/sekat | TERSEDIA · UJI OTOMATIS | Data tingkat/sekat tersedia pada pengelompokan, tetapi analisis tren khusus belum ada. |
+| 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Analisis khusus menampilkan barang, SKU, supplier, jumlah lokasi, dan daftar lokasi; diuji dengan data satu barang pada beberapa lokasi. |
+| 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Pemilih dua sesi SO selesai tersedia; hasil membandingkan identitas, supplier, posisi, jumlah, dan status yang tidak tercatat tanpa menganggap cakupan yang tidak diketahui sebagai barang hilang. |
+| 64 | Menganalisis distribusi barang per tingkat/sekat | SEBAGIAN | Tingkat/sekat ditampilkan pada analisis per lokasi, tetapi rekap agregat distribusi khusus per tingkat dan sekat belum tersedia. |
 | 65 | Menganalisis tren kepadatan area dari waktu ke waktu | TERSEDIA · UJI OTOMATIS | Tren per sesi menampilkan barang unik, lokasi terpakai, dan jumlah unit; sesi multi-supplier dihitung satu kali. |
 | 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | TERSEDIA · UJI OTOMATIS | Rasio hanya dihitung jika kapasitas positif tercatat pada master lokasi; jika tidak, tampil Tidak tersedia. |
 
@@ -171,6 +171,30 @@
 | 98 | Menyusun rencana perpindahan multi-barang | TERSEDIA · UJI OTOMATIS | Satu skenario menghasilkan beberapa baris perpindahan barang sekaligus tanpa menerapkan perubahan. |
 | 99 | Memberi peringkat rekomendasi berdasarkan manfaat/risiko | TERSEDIA · UJI OTOMATIS | Skor prioritas memakai potensi konsolidasi dikurangi penalti data/kapasitas; bukan penilaian keselamatan fisik. |
 | 100 | Membandingkan kondisi sebelum/sesudah simulasi dan mengekspor hasil | TERSEDIA · UJI OTOMATIS | Panel menampilkan perbandingan lokasi/barang tersebar sebelum-sesudah dan ekspor CSV; diuji otomatis. |
+
+## Urutan implementasi dan bukti deployment
+
+Kemampuan dikerjakan berurutan dalam sembilan rentang berikut (tidak melompati rentang):
+
+| Urutan | Rentang kemampuan | Commit di `main` |
+|---:|---:|---|
+| 1 | 1–10 | `4b45c892` |
+| 2 | 11–22 | `f10ab2aa` |
+| 3 | 23–32 | `6682cd91` |
+| 4 | 33–42 | `9769e607` |
+| 5 | 43–54 | `495c4731` |
+| 6 | 55–66 | `e5b45272` |
+| 7 | 67–78 | `bb6a7a6d` |
+| 8 | 79–90 | `c3c7edb8` |
+| 9 | 91–100 | `26cf2858` |
+
+Bukti pada commit terakhir `26cf285845e144c3008c8133d9a91379d77f0d1f`:
+
+- GitHub Actions **STOCKMASTER PRO Tests** run `51898069814`: **success**.
+- GitHub Actions **Deploy STOCKMASTER PRO to GitHub Pages** run `51898069770`: **success**.
+- GitHub Pages **pages build and deployment** run `51898068465`: **success**.
+- Tes otomatis mencakup 45 skenario perilaku Lokasi & Rak, tes generator/master lokasi, kontrak integrasi, dan pemeriksaan manifest. Tes tersebut bukan pengganti pemeriksaan manual di browser.
+- Pemeriksaan manual pada perangkat pengguna dan validasi tampilan dengan data produksi belum dilakukan.
 
 ## Prioritas tindak lanjut
 
