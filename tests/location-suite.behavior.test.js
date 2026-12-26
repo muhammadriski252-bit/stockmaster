@@ -775,7 +775,8 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     const csv = await exported.text();
     expect(csv).toContain('"Lokasi sebelum"');
     expect(csv).toContain('"Lokasi sesudah"');
-    expect(csv).toContain('"Kulkas Panasonic A"');
+    expect(csv).toContain('"Microwave A"');
+    expect(csv).toContain('"Speaker Panasonic A"');
     dom.window.close();
   });
 
