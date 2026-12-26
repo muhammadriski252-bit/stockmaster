@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–66. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–90. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -8,11 +8,11 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 75 |
+| Tersedia · Uji otomatis | 85 |
 | Tersedia · Uji statis | 7 |
-| Tersedia · Belum diuji terpisah | 7 |
-| Sebagian | 2 |
-| Belum tersedia | 9 |
+| Tersedia · Belum diuji terpisah | 3 |
+| Sebagian | 0 |
+| Belum tersedia | 5 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
@@ -21,9 +21,9 @@
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
 - Kemampuan 67–78: rekap supplier/merek/kategori, hitungan barang/lokasi/unit, filter distribusi, serta deteksi SO tanpa lokasi dan ID tanpa kode diuji.
-- Kemampuan 67–78: distribusi kelompok dan dua validasi dasar diuji otomatis.
-- Kemampuan 79–100 belum diperbarui dalam tahap ini.
-- Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
+- Kemampuan 79–90: validasi identitas, supplier/merek, kode lokasi, metadata tingkat/sekat, status hitung, posisi historis, ekspor temuan, dan hitungan simulasi diuji.
+- Kemampuan 91–100 belum diperbarui dalam tahap ini.
+- Riwayat posisi valid terakhir dipertahankan sebagai referensi historis ketika barang tidak ditemukan pada SO terbaru; tidak ditampilkan sebagai posisi aktif.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
 
@@ -144,23 +144,23 @@
 |---:|---|---|---|
 | 77 | Mendeteksi baris SO tanpa rincian lokasi | TERSEDIA · UJI OTOMATIS | Tes menambahkan baris SO selesai tanpa locationCounts dan memeriksa temuan Lokasi belum tercatat. |
 | 78 | Mendeteksi ID lokasi ada tetapi kode kosong | TERSEDIA · UJI OTOMATIS | Tes menambahkan ID lokasi tak dikenal tanpa kode dan memeriksa temuan Kode lokasi kosong. |
-| 79 | Mendeteksi identitas barang lemah | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Identitas lemah tersedia. |
-| 80 | Mendeteksi supplier tidak terpetakan | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Supplier belum terpetakan tersedia. |
-| 81 | Mendeteksi merek tidak tersedia | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Merek belum tersedia tersedia. |
+| 79 | Mendeteksi identitas barang lemah | TERSEDIA · UJI OTOMATIS | Temuan Identitas lemah tersedia. |
+| 80 | Mendeteksi supplier tidak terpetakan | TERSEDIA · UJI OTOMATIS | Temuan Supplier belum terpetakan tersedia. |
+| 81 | Mendeteksi merek tidak tersedia | TERSEDIA · UJI OTOMATIS | Temuan Merek belum tersedia tersedia. |
 | 82 | Mendeteksi konflik sesi terbaru | TERSEDIA · UJI OTOMATIS | Tes memeriksa konflik posisi. |
-| 83 | Menandai posisi berpotensi ganda | SEBAGIAN | Pemeriksaan ada, tetapi perlu validasi false-positive terhadap baris yang sudah diagregasi. |
-| 84 | Mendeteksi kode lokasi tidak dikenal dalam master | BELUM | Belum ada validasi eksplisit kode yang tidak cocok dengan master. |
-| 85 | Mendeteksi tingkat/sekat kosong atau tidak konsisten | BELUM | Belum ada validasi struktur tingkat/sekat. |
-| 86 | Mendeteksi rincian lokasi yang belum selesai dihitung | SEBAGIAN | Status belum selesai disimpan, tetapi belum menjadi temuan validasi tersendiri. |
-| 87 | Mempertahankan posisi historis saat barang tidak muncul di SO terbaru | BELUM · TEMUAN PENTING | Pemilihan observasi terbaru dapat menampilkan Tidak ditemukan tanpa mempertahankan lokasi valid terakhir sebagai posisi historis terakhir. |
-| 88 | Ekspor daftar temuan validasi ke CSV | BELUM | Belum ada tombol/fungsi ekspor temuan. |
+| 83 | Menandai posisi berpotensi ganda | TERSEDIA · UJI OTOMATIS | Duplikasi hanya ditandai untuk identitas+supplier+SO+lokasi yang sama setelah agregasi per baris; lokasi berbeda tetap sah. |
+| 84 | Mendeteksi kode lokasi tidak dikenal dalam master | TERSEDIA · UJI OTOMATIS | Temuan Kode lokasi tidak dikenal diuji dengan ID dan kode yang tidak cocok pada master. |
+| 85 | Mendeteksi tingkat/sekat kosong atau tidak konsisten | TERSEDIA · UJI OTOMATIS | Temuan tingkat/lantai dan sekat kosong diuji ketika master lokasi tidak memiliki metadata tersebut. |
+| 86 | Mendeteksi rincian lokasi yang belum selesai dihitung | TERSEDIA · UJI OTOMATIS | Status complete=false menghasilkan temuan Lokasi belum selesai dihitung. |
+| 87 | Mempertahankan posisi historis saat barang tidak muncul di SO terbaru | TERSEDIA · UJI OTOMATIS | Lokasi valid terakhir tetap ditampilkan sebagai referensi historis dengan qty 0/notFound, dan tidak muncul sebagai posisi aktif pada peta. |
+| 88 | Ekspor daftar temuan validasi ke CSV | TERSEDIA · UJI OTOMATIS | Ekspor CSV temuan validasi diuji dengan konten file. |
 
 ## 9. Simulasi & Rekomendasi (12 kriteria)
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
 | 89 | Mengelompokkan pola supplier, merek, dan kategori | TERSEDIA · UJI OTOMATIS | Simulasi membuat kelompok supplier/merek/kategori. |
-| 90 | Menghitung jumlah barang per kelompok rekomendasi | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah identitas barang dihitung. |
+| 90 | Menghitung jumlah barang per kelompok rekomendasi | TERSEDIA · UJI OTOMATIS | Simulasi menghitung set barang unik dan lokasi per supplier/merek/kategori; diuji dengan filter. |
 | 91 | Menghitung sebaran lokasi per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah lokasi dihitung. |
 | 92 | Memberi saran tinjau pengelompokan jika tersebar | TERSEDIA · BELUM DIUJI TERPISAH | Saran sederhana tersedia bila lokasi lebih dari satu. |
 | 93 | Tidak mengarang kapasitas rak | TERSEDIA · UJI OTOMATIS | UI menyatakan kapasitas tidak diasumsikan. |
@@ -174,15 +174,15 @@
 
 ## Prioritas tindak lanjut
 
-1. **P0 — Perlindungan posisi historis:** ketika barang tidak muncul pada SO terbaru, pertahankan lokasi valid terakhir sebagai riwayat/posisi terakhir yang diketahui dan beri status tidak terkonfirmasi pada SO terbaru. Jangan menyebutnya posisi aktual terverifikasi.
-2. **P1 — Kualitas validasi:** tambahkan validasi kode lokasi tidak dikenal, tingkat/sekat kosong, rincian lokasi belum selesai, dan duplikasi setelah agregasi.
+1. **P0 — Perlindungan posisi historis:** sudah diperbaiki dan diuji. Tetap lakukan verifikasi manual pada data nyata sebelum mengandalkan hasilnya.
+2. **P1 — Kualitas validasi:** validasi kode lokasi tidak dikenal, tingkat/sekat kosong, rincian lokasi belum selesai, dan duplikasi potensial sudah ditambahkan serta diuji.
 3. **P1 — Analisis yang belum ada:** rak sering berubah, stabilitas lokasi, perubahan isi rak antar-SO, perbandingan dua SO, dan barang tersebar.
 4. **P2 — Simulasi:** skenario tujuan, batas kapasitas (hanya jika data kapasitas nyata tersedia), rencana perpindahan, skor rekomendasi, dan ekspor.
 5. **P2 — Uji perilaku:** tambah tes untuk generator seluruh kelompok, aksi edit/hapus/cetak, kombinasi filter, ekspor CSV, dan kasus SO multi-supplier.
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–78. Kemampuan 79–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–90. Kemampuan 91–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.

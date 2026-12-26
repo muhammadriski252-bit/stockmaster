@@ -135,7 +135,33 @@
   });
   return html;
  }
- function issues(rs,cur){var out=[];rs.forEach(function(x){var master=x.id?A(S.locs).find(function(l){return l&&(String(l.id)===String(x.id)||String(l.kode)===String(x.code))}):null;if(x.notFound)out.push({kind:"Tidak ditemukan pada SO terbaru",x:x,why:"Posisi terakhir tercatat pada "+(x.lastKnownSession||"sesi sebelumnya")+" ("+(x.lastKnownDate||"tanggal tidak tersedia")+"). Lokasi ini hanya referensi historis, bukan posisi aktif."});if(!x.id&&!x.notFound)out.push({kind:"Lokasi belum tercatat",x:x,why:"Baris SO tidak memiliki rincian lokasi."});if(x.id&&!x.code)out.push({kind:"Kode lokasi kosong",x:x,why:"ID lokasi tersedia tetapi kode kosong."});if(x.id&&x.code&&!master)out.push({kind:"Kode lokasi tidak dikenal",x:x,why:"Kode/ID lokasi pada hasil SO tidak cocok dengan master lokasi."});if(x.id&&master&&!x.tier)out.push({kind:"Tingkat/lantai belum lengkap",x:x,why:"Lokasi belum memiliki informasi tingkat atau lantai."});if(x.id&&master&&!x.section)out.push({kind:"Sekat belum lengkap",x:x,why:"Lokasi belum memiliki informasi sekat."});if(x.id&&x.status==="Belum selesai dihitung")out.push({kind:"Lokasi belum selesai dihitung",x:x,why:"Rincian lokasi pada sesi SO belum ditandai selesai dihitung."});if(!x.itemId&&!x.sku)out.push({kind:"Identitas lemah",x:x,why:"Tidak ada itemId atau SKU."});if(x.supplier==="Tanpa supplier")out.push({kind:"Supplier belum terpetakan",x:x,why:"Supplier belum dapat dipastikan."});if(x.brand==="Tanpa merek")out.push({kind:"Merek belum tersedia",x:x,why:"Merek tidak ditemukan pada SO/katalog."})});cur.filter(function(x){return x.conflict}).forEach(function(x){out.push({kind:"Konflik sesi terbaru",x:x,why:"Sesi dengan waktu terbaru memiliki posisi berbeda."})});return out}
+ function issues(rs,cur){
+  var out=[];
+  rs.forEach(function(x){
+   var master=x.id?A(S.locs).find(function(l){return l&&(String(l.id)===String(x.id)||String(l.kode)===String(x.code))}):null;
+   if(x.notFound)out.push({kind:"Tidak ditemukan pada SO terbaru",x:x,why:"Posisi terakhir tercatat pada "+(x.lastKnownSession||"sesi sebelumnya")+" ("+(x.lastKnownDate||"tanggal tidak tersedia")+"). Lokasi ini hanya referensi historis, bukan posisi aktif."});
+   if(!x.id&&!x.notFound)out.push({kind:"Lokasi belum tercatat",x:x,why:"Baris SO tidak memiliki rincian lokasi."});
+   if(x.id&&!x.code)out.push({kind:"Kode lokasi kosong",x:x,why:"ID lokasi tersedia tetapi kode kosong."});
+   if(x.id&&x.code&&!master)out.push({kind:"Kode lokasi tidak dikenal",x:x,why:"Kode/ID lokasi pada hasil SO tidak cocok dengan master lokasi."});
+   if(x.id&&master&&!x.tier)out.push({kind:"Tingkat/lantai belum lengkap",x:x,why:"Lokasi belum memiliki informasi tingkat atau lantai."});
+   if(x.id&&master&&!x.section)out.push({kind:"Sekat belum lengkap",x:x,why:"Lokasi belum memiliki informasi sekat."});
+   if(x.id&&x.status==="Belum selesai dihitung")out.push({kind:"Lokasi belum selesai dihitung",x:x,why:"Rincian lokasi pada sesi SO belum ditandai selesai dihitung."});
+   if(!x.itemId&&!x.sku)out.push({kind:"Identitas lemah",x:x,why:"Tidak ada itemId atau SKU."});
+   if(x.supplier==="Tanpa supplier")out.push({kind:"Supplier belum terpetakan",x:x,why:"Supplier belum dapat dipastikan."});
+   if(x.brand==="Tanpa merek")out.push({kind:"Merek belum tersedia",x:x,why:"Merek tidak ditemukan pada SO/katalog."});
+  });
+  var duplicateMap=new Map();
+  rs.filter(function(x){return x.id&&!x.notFound}).forEach(function(x){
+   var key=[x.soId,x.key,x.id].join("|");
+   if(!duplicateMap.has(key))duplicateMap.set(key,[]);
+   duplicateMap.get(key).push(x);
+  });
+  duplicateMap.forEach(function(list){
+   if(list.length>1)out.push({kind:"Posisi berpotensi ganda",x:list[0],why:list.length+" baris identitas barang yang sama menunjuk lokasi yang sama dalam satu sesi SO. Periksa apakah baris tersebut memang duplikat atau pemecahan input."});
+  });
+  cur.filter(function(x){return x.conflict}).forEach(function(x){out.push({kind:"Konflik sesi terbaru",x:x,why:"Sesi dengan waktu terbaru memiliki posisi berbeda."})});
+  return out;
+ }
  function monitorPage(rs,cur,mv,iss){return card("Pusat Pemantauan & Validasi",'<div class="row"><button onclick="LR_SUITE_EXPORT_ISSUES()">Ekspor temuan CSV</button></div>'+'<div class="dash-stats">'+[...new Set(iss.map(function(x){return x.kind}))].map(function(k){return tile(k,iss.filter(function(x){return x.kind===k}).length,"Temuan")}).join("")+'</div>'+table(iss,[["Temuan",function(x){return '<span class="tg wa">'+esc(x.kind)+'</span>'}],["Barang",function(x){return esc(x.x.name)}],["Supplier",function(x){return esc(x.x.supplier)}],["Sesi",function(x){return esc(x.x.session)}],["Keterangan",function(x){return esc(x.why)}]])+'<p class="mu">Perubahan posisi tidak otomatis berarti salah penempatan. Sistem hanya menandai anomali data yang dapat dibuktikan.</p>')}
  function simulationPage(rs){var a=current(rs).filter(function(x){return x.id}),g=new Map();a.forEach(function(x){var k=x.supplier+" · "+x.brand+" · "+x.category;if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set()});g.get(k).items.add(x.key);g.get(k).locs.add(x.id)});return card("Simulasi & Rekomendasi",'<p class="mu">Saran pengelompokan berbasis pola supplier, merek, dan kategori. Tidak mengasumsikan berat, ukuran, atau kapasitas rak.</p>'+table([...g.values()].sort(function(a,b){return b.locs.size-a.locs.size}),[["Kelompok",function(x){return esc(x.name)}],["Barang",function(x){return x.items.size}],["Lokasi tersebar",function(x){return x.locs.size}],["Saran",function(x){return x.locs.size>1?"Tinjau peluang pengelompokan":"Sudah terkonsentrasi"}]])+'<p class="mu">Simulasi tidak memindahkan barang dan tidak mengubah data aktual.</p>')}
  function exportCSV(name,data){var csv=data.map(function(r){return r.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n"),blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
