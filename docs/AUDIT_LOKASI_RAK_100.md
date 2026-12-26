@@ -1,12 +1,12 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** `main` pada commit `256ca61fc5edf02197b0658b87e3951aed178203` (26 Desember 2026). Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–10 pada cabang `feature/location-capabilities-01-10`, diturunkan dari `main` setelah PR #15. Status baru berlaku setelah tes CI cabang ini lulus; kemampuan 11–100 belum diperbarui. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
 - **100 kriteria** dibagi ke 9 modul.
-- Ada kemampuan yang sudah tersedia, tetapi belum memiliki tes perilaku khusus.
-- Beberapa kemampuan masih sebagian atau belum dibuat.
+- Kemampuan 1–10 diperbarui dengan cakupan uji perilaku dashboard, metrik, ekspor, dan filter.
+- Kemampuan 11–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -19,12 +19,12 @@
 | 2 | Jumlah sesi SO selesai | TERSEDIA · UJI OTOMATIS | Dashboard mengambil sesi done=true. |
 | 3 | Jumlah barang terpetakan | TERSEDIA · UJI OTOMATIS | Menghitung identitas barang pada posisi terkini. |
 | 4 | Jumlah lokasi terpakai | TERSEDIA · UJI OTOMATIS | Menghitung ID lokasi pada posisi terkini. |
-| 5 | Jumlah perubahan posisi | TERSEDIA · BELUM DIUJI TERPISAH | Metrik memakai hasil fungsi deteksi perpindahan. |
-| 6 | Jumlah temuan validasi | TERSEDIA · BELUM DIUJI TERPISAH | Metrik mengambil jumlah temuan pemantauan. |
+| 5 | Jumlah perubahan posisi | TERSEDIA · UJI OTOMATIS | Metrik memakai hasil fungsi deteksi perpindahan. |
+| 6 | Jumlah temuan validasi | TERSEDIA · UJI OTOMATIS | Metrik mengambil jumlah temuan pemantauan. |
 | 7 | Menampilkan sesi SO terakhir selesai | TERSEDIA · UJI OTOMATIS | Tes memeriksa panel sesi terakhir. |
-| 8 | Ekspor ringkasan ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Tombol dan fungsi ekspor tersedia. |
-| 9 | Ekspor riwayat ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Tombol dan fungsi ekspor riwayat tersedia. |
-| 10 | Filter dashboard dan laporan ikut menyaring seluruh metrik | BELUM | Metrik dashboard/laporan dihitung dari data keseluruhan, tidak mengikuti seluruh filter tampilan. |
+| 8 | Ekspor ringkasan ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor tersedia. |
+| 9 | Ekspor riwayat ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor riwayat tersedia. |
+| 10 | Filter dashboard dan laporan ikut menyaring seluruh metrik | TERSEDIA · UJI OTOMATIS | Dashboard dan ekspor ringkasan menggunakan filter supplier, merek, kategori, periode, dan pencarian yang sama; diuji dengan kombinasi filter. |
 
 ## 2. Kelola Lokasi (12 kriteria)
 
@@ -166,6 +166,7 @@
 
 ## Batas audit
 
-- Belum dilakukan pemeriksaan manual melalui browser pada perangkat pengguna.
+- Tahap ini hanya memperbarui kemampuan 1–10. Kemampuan 11–100 belum dikerjakan ulang.
+- Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
