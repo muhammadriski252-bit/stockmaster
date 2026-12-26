@@ -8,7 +8,7 @@ function phone() {
   const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
   if (!script) throw new Error('Scanner HP script tidak ditemukan');
   dom.window.eval(script.textContent);
-  dom.window.eval(`ctx={items:[
+  dom.window.eval(`ctx={so:{id:'SO-1'},items:[
     {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1'},
     {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
   ]};`);
@@ -55,4 +55,22 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     expect(d.querySelector('#qty').value).toBe('2');
     w.close();
   });
+  it('menyimpan hitungan offline per barang/lokasi dan menyinkronkan versi terbaru saat online', async () => {
+    const dom = phone(), w = dom.window;
+    w.eval('code="0123456789ABCDEF"; Object.defineProperty(navigator,"onLine",{configurable:true,value:false})');
+    expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:4})).toBe(1);
+    expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:8})).toBe(1);
+    w.eval('Object.defineProperty(navigator,"onLine",{configurable:true,value:true})');
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true})};
+    };
+    expect(await w.syncPending()).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].quantity).toBe(8);
+    expect(w.localStorage.getItem('stockmaster_scanner_pending_v1:SO-1')).toBeNull();
+    w.close();
+  });
+
 });
