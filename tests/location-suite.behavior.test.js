@@ -361,4 +361,54 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('pencarian meliputi nama, SKU, supplier, merek, kategori, lokasi, tingkat, sekat, dan sesi SO', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    const checks = [
+      ['Kulkas Panasonic A', 'Kulkas Panasonic A'],
+      ['SKU-A', 'Kulkas Panasonic A'],
+      ['Supplier B', 'Mesin Cuci Panasonic B'],
+      ['Panasonic', 'Kulkas Panasonic A'],
+      ['Elektronik Besar', 'Kulkas Panasonic A'],
+      ['R1-S02-LANTAI', 'Kulkas Panasonic A'],
+      ['Area Depan', 'Kulkas Panasonic A'],
+      ['Rak 1', 'Kulkas Panasonic A'],
+      ['Lantai 1', 'Kulkas Panasonic A'],
+      ['Sekat 2', 'Kulkas Panasonic A'],
+      ['SO-002', 'Kulkas Panasonic A']
+    ];
+    for (const [query, expected] of checks) {
+      dom.window.LR_SUITE_FILTER('q', query);
+      expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain(expected);
+    }
+    dom.window.close();
+  });
+
+  it('pencarian menemukan barcode utama dan seluruh alias barcode katalog', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    dom.window.S.items[0].barcodes = ['ALIAS-KULKAS-01', 'ALT-0001'];
+    dom.window.LR_SUITE_FILTER('q', 'ALT-0001');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Kulkas Panasonic A');
+    expect(body.textContent).toContain('ALT-0001');
+    dom.window.close();
+  });
+
+  it('kombinasi filter supplier, merek, kategori, periode, dan pencarian menghasilkan hasil yang tepat', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('search');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    dom.window.LR_SUITE_FILTER('period', '2026-02');
+    dom.window.LR_SUITE_FILTER('q', 'SKU-A');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Kulkas Panasonic A');
+    expect(body.textContent).not.toContain('Mesin Cuci Panasonic B');
+    expect(body.textContent).not.toContain('AC Panasonic C');
+    dom.window.close();
+  });
+
 });
