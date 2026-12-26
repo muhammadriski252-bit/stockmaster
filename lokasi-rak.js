@@ -118,7 +118,7 @@
    {title:"Rak 5",prefix:"R5",area:"Rak 5",rack:"5",test:x=>String(x.rak||"").replace(/^Rak\s*/i,"")==="5"||String(x.area||"").toLowerCase()==="rak 5"||/^R5-/i.test(x.kode||"")},
    {title:"Area Kasur",prefix:"KASUR",area:"Area Kasur",rack:"",test:x=>/kasur/i.test([x.kode,x.nama,x.area].join(" "))},
    {title:"Area Kulkas",prefix:"KULKAS",area:"Area Kulkas",rack:"",test:x=>/kulkas/i.test([x.kode,x.nama,x.area].join(" "))},
-   {title:"Area Mesin Cuci",prefix:"MESINCUCI",area:"Area Mesin Cuci",rack:"",test:x=>/mesin.?cuci/i.test([x.kode,x.nama,x.area].join(" "))},
+   {title:"Area Mesin Cuci",prefix:"MESIN-CUCI",area:"Area Mesin Cuci",rack:"",test:x=>/^MESIN-?CUCI-/i.test(x.kode||"")||/mesin.?cuci/i.test([x.kode,x.nama,x.area].join(" "))},
    {title:"Area Display",prefix:"DISPLAY",area:"Area Display",rack:"",test:x=>/^DISPLAY-/i.test(x.kode||"")||/area display|display/i.test([x.nama,x.area].join(" "))},
    {title:"Area Perakit",prefix:"PERAKIT",area:"Area Perakit",rack:"",test:x=>/^PERAKIT-/i.test(x.kode||"")||/area perakit|perakit/i.test([x.nama,x.area].join(" "))}
   ];
