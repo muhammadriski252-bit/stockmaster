@@ -24,12 +24,20 @@
  function tile(n,v,d){return '<div class="tile"><span>'+esc(n)+'</span><b>'+esc(v)+'</b><small>'+esc(d||"")+'</small></div>'}
  function table(rs,cols){if(!rs.length)return '<div class="em">Belum ada data yang cocok dari Stock Opname selesai.</div>';return '<div class="tw"><table><thead><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>'+rs.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+c[1](r)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>'}
  function card(title,body,desc){return '<section class="card lr-suite-card"><b>'+esc(title)+'</b>'+(desc?'<p class="mu">'+esc(desc)+'</p>':"")+body+'</section>'}
+ function dashboardData(rs,cur,mv,issues){
+  var filtered=filt(rs),active=!!(st.q||st.supplier||st.brand||st.category||st.period),ids=new Set(filtered.map(function(x){return x.soId}));
+  var ss=active?sessions().filter(function(s){return ids.has(String(s.id))}):sessions();
+  var placed=filt(cur).filter(function(x){return x.id&&x.qty>0&&!x.notFound});
+  var filteredMoves=mv.filter(function(x){return filt([x.row]).length>0});
+  var filteredIssues=issues.filter(function(x){return filt([x.x]).length>0});
+  return {sessions:ss,placed:placed,moves:filteredMoves,issues:filteredIssues};
+ }
  function dashboard(rs,cur,mv,issues){
-  var placed=cur.filter(function(x){return x.id&&x.qty>0&&!x.notFound});
-  var ss=sessions();
+  var d=dashboardData(rs,cur,mv,issues),ss=d.sessions,placed=d.placed;
   var html='<section class="dash-hero"><div class="dash-hero-copy"><div class="dash-eyebrow">ARSIP STOCK OPNAME · READ ONLY</div><h2>Lokasi & Rak</h2><p>9 modul otomatis dari SO selesai. SO aktif tidak menggantikan posisi terakhir.</p><span class="tg ok">Sumber: SO selesai</span></div><div class="dash-hero-mark">⌖</div></section>';
-  html+='<div class="dash-stats">'+tile("Sesi SO selesai",ss.length,"Satu sesi dihitung satu kali")+tile("Barang terpetakan",new Set(placed.map(function(x){return x.key})).size,"Identitas barang + supplier")+tile("Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size,"Dari hasil SO")+tile("Perubahan posisi",mv.length,"Antarobservasi barang")+tile("Temuan validasi",issues.length,"Perlu ditinjau")+'</div>';
-  html+=card("SO terakhir selesai",ss.length?'<h3>'+esc(V(ss[ss.length-1].no,ss[ss.length-1].id))+'</h3><p class="mu">'+esc(date(ss[ss.length-1]))+' · '+A(ss[ss.length-1].lines).length+' baris</p>':'<div class="em">Belum ada sesi SO selesai.</div>');
+  html+=filters(rs);
+  html+='<div class="dash-stats">'+tile("Sesi SO selesai",ss.length,"Sesi yang sesuai filter")+tile("Barang terpetakan",new Set(placed.map(function(x){return x.key})).size,"Identitas barang + supplier")+tile("Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size,"Dari hasil SO sesuai filter")+tile("Perubahan posisi",d.moves.length,"Antarobservasi sesuai filter")+tile("Temuan validasi",d.issues.length,"Sesuai filter")+'</div>';
+  html+=card("SO terakhir selesai",ss.length?'<h3>'+esc(V(ss[ss.length-1].no,ss[ss.length-1].id))+'</h3><p class="mu">'+esc(date(ss[ss.length-1]))+' · '+A(ss[ss.length-1].lines).length+' baris</p>':'<div class="em">Tidak ada sesi SO yang cocok dengan filter.</div>');
   html+=card("Akses cepat",'<div class="row"><button onclick="LR_SUITE_TAB(\'map\')">Peta Gudang</button><button class="g" onclick="LR_SUITE_TAB(\'search\')">Cari Barang</button><button class="g" onclick="LR_SUITE_TAB(\'monitor\')">Pemantauan</button></div>');
   html+='<p class="mu">Barang tidak ditemukan tidak otomatis dianggap berpindah. Perubahan jumlah tanpa perubahan lokasi bukan perpindahan.</p>';
   return html;
@@ -139,7 +147,7 @@
  window.LR_SUITE_TAB=function(k){if(k==="reports")k="dashboard";if(mods.some(function(x){return x[0]===k})){st.tab=k;window.render()}};
  window.LR_SUITE_FILTER=function(k,v){st[k]=v;var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body()};
  window.LR_SUITE_RESET=function(){st.q=st.supplier=st.brand=st.category=st.period="";var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body()};
- window.LR_SUITE_EXPORT=function(){var rs=rows(),cur=current(rs),mv=moves(rs),iss=issues(rs,cur);exportCSV("ringkasan-lokasi-rak.csv",[["Indikator","Nilai"],["Sesi SO selesai",sessions().length],["Barang terpetakan",new Set(cur.filter(function(x){return x.id}).map(function(x){return x.key})).size],["Lokasi terpakai",new Set(cur.filter(function(x){return x.id}).map(function(x){return x.id})).size],["Perubahan posisi",mv.length],["Temuan validasi",iss.length]])};
+ window.LR_SUITE_EXPORT=function(){var rs=rows(),cur=current(rs),mv=moves(rs),iss=issues(rs,cur),d=dashboardData(rs,cur,mv,iss);exportCSV("ringkasan-lokasi-rak.csv",[["Indikator","Nilai"],["Sesi SO selesai",d.sessions.length],["Barang terpetakan",new Set(d.placed.map(function(x){return x.key})).size],["Lokasi terpakai",new Set(d.placed.map(function(x){return x.id})).size],["Perubahan posisi",d.moves.length],["Temuan validasi",d.issues.length]])};
  window.LR_SUITE_EXPORT_HISTORY=function(){exportCSV("riwayat-lokasi-rak.csv",[["Tanggal","Sesi","Supplier","Merek","Kategori","Barang","SKU","Kode lokasi","Nama lokasi","Area","Rak","Tingkat","Sekat","Qty","Status"],...filt(rows()).map(function(x){return [x.date,x.session,x.supplier,x.brand,x.category,x.name,x.sku,x.code,x.locName,x.area,x.rack,x.tier,x.section,x.qty,x.status]})])};
  window.lokasiRakPage=function(){return '<div class="lr-suite-head"><div><h2>Lokasi & Rak</h2><div class="sub">9 modul terintegrasi · otomatis dari Stock Opname selesai</div></div><span class="tg ok">Hanya baca</span></div><div class="lr-suite-nav">'+mods.map(function(x){return '<button class="'+(st.tab===x[0]?"":"g")+'" onclick="LR_SUITE_TAB(\''+x[0]+'\')">'+esc(x[1])+'</button>'}).join("")+'</div><div id="lr-suite-body">'+body()+'</div>'};
 })();
