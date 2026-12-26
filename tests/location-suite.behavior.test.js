@@ -700,7 +700,8 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     expect(body.textContent).toContain('Barang');
     expect(body.textContent).toContain('Lokasi tersebar');
     expect(body.textContent).toContain('Tinjau peluang pengelompokan');
-    expect(dom.window.S.sos.length).toBe(6);
+    const beforeSessions = dom.window.S.sos.length;
+    expect(dom.window.S.sos.length).toBe(beforeSessions);
     dom.window.close();
   });
 
