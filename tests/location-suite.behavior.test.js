@@ -602,4 +602,106 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('pemantauan menguji identitas lemah, supplier/merek kosong, kode asing, tingkat/sekat kosong, dan hitung belum selesai', () => {
+    const dom = app();
+    dom.window.S.items.push(
+      { id: 'I10', nama: 'Barang Supplier Kosong', sku: 'SKU-I', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I11', nama: 'Barang Merek Kosong', sku: 'SKU-J', supplierId: 'A', categoryId: 'C1' }
+    );
+    dom.window.S.locs.find(x => x.id === 'L1').tingkat = '';
+    dom.window.S.locs.find(x => x.id === 'L1').sekat = '';
+    dom.window.S.locs.find(x => x.id === 'L1').section = '';
+    dom.window.S.sos.push({
+      id: 'SO-VALIDATION', no: 'SO-VALIDATION', done: true, doneAt: '2026-09-01T10:00:00Z', sup: '',
+      lines: [
+        { nama: 'Barang Identitas Lemah', rounds: [{ v: 1 }], final: 0, locationCounts: [] },
+        { itemId: 'I10', supplierId: 'UNKNOWN-SUPPLIER', rounds: [{ v: 1 }], final: 0, locationCounts: [] },
+        { itemId: 'I11', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [] },
+        { itemId: 'I7', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'UNKNOWN-LOC', locationCode: 'UNKNOWN-CODE', quantity: 1, complete: true }] },
+        { itemId: 'I8', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] },
+        { itemId: 'I9', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: false }] }
+      ]
+    });
+    dom.window.S.items.push(
+      { id: 'I7', nama: 'Barang Kode Asing', sku: 'SKU-K', supplierId: 'A', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I8', nama: 'Barang Struktur Kosong', sku: 'SKU-L', supplierId: 'A', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I9', nama: 'Barang Belum Selesai', sku: 'SKU-M', supplierId: 'A', merek: 'Panasonic', categoryId: 'C1' }
+    );
+    dom.window.LR_SUITE_TAB('monitor');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    for (const label of ['Identitas lemah', 'Supplier belum terpetakan', 'Merek belum tersedia', 'Kode lokasi tidak dikenal', 'Tingkat/lantai belum lengkap', 'Sekat belum lengkap', 'Lokasi belum selesai dihitung']) {
+      expect(body).toContain(label);
+    }
+    dom.window.close();
+  });
+
+  it('mendeteksi posisi berpotensi ganda hanya pada identitas dan lokasi yang sama dalam sesi yang sama', () => {
+    const dom = app();
+    dom.window.S.items.push({ id: 'I9', nama: 'Barang Duplikat', sku: 'SKU-M', supplierId: 'A', merek: 'Panasonic', categoryId: 'C1' });
+    dom.window.S.sos.push({
+      id: 'SO-DUP', no: 'SO-DUP', done: true, doneAt: '2026-10-01T10:00:00Z',
+      lines: [
+        { itemId: 'I9', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] },
+        { itemId: 'I9', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] }
+      ]
+    });
+    dom.window.LR_SUITE_TAB('monitor');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Posisi berpotensi ganda');
+    expect(body).toContain('Barang Duplikat');
+    dom.window.close();
+  });
+
+  it('mempertahankan lokasi valid terakhir sebagai referensi historis, bukan posisi aktif', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO-NOTFOUND', no: 'SO-NOTFOUND', done: true, doneAt: '2026-11-01T10:00:00Z',
+      lines: [{ itemId: 'I1', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] }]
+    });
+    dom.window.LR_SUITE_TAB('search');
+    dom.window.LR_SUITE_FILTER('q', 'Kulkas Panasonic A');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('R1-S02-LANTAI');
+    expect(body).toContain('Tidak ditemukan pada SO terbaru');
+    expect(body).toContain('0');
+    dom.window.LR_SUITE_TAB('map');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).not.toContain('Kulkas Panasonic A');
+    dom.window.close();
+  });
+
+  it('ekspor temuan validasi CSV berisi jenis temuan dan detail barang', async () => {
+    const dom = app();
+    dom.window.S.items.push({ id: 'I7', nama: 'Barang Tanpa Lokasi', sku: 'SKU-G', supplierId: 'A', merek: 'Panasonic', categoryId: 'C1' });
+    dom.window.S.sos.push({
+      id: 'SO-ISSUE', no: 'SO-ISSUE', done: true, doneAt: '2026-09-01T10:00:00Z',
+      lines: [{ itemId: 'I7', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [] }]
+    });
+    dom.window.Blob = globalThis.Blob;
+    let exported;
+    dom.window.URL.createObjectURL = blob => { exported = blob; return 'blob:issues'; };
+    dom.window.URL.revokeObjectURL = () => {};
+    dom.window.HTMLAnchorElement.prototype.click = function () {};
+    dom.window.LR_SUITE_EXPORT_ISSUES();
+    const csv = await exported.text();
+    expect(csv).toContain('"Lokasi belum tercatat"');
+    expect(csv).toContain('"Barang Tanpa Lokasi"');
+    dom.window.close();
+  });
+
+  it('simulasi menghitung barang unik dan lokasi per kelompok tanpa mengubah posisi aktual', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('simulation');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Supplier A · Panasonic · Elektronik Besar');
+    expect(body.textContent).toContain('Barang');
+    expect(body.textContent).toContain('Lokasi tersebar');
+    expect(body.textContent).toContain('Tinjau peluang pengelompokan');
+    expect(dom.window.S.sos.length).toBe(6);
+    dom.window.close();
+  });
+
 });
