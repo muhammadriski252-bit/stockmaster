@@ -83,6 +83,36 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+  it('mempertahankan posisi valid terakhir sebagai riwayat saat barang tidak muncul pada SO terbaru', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO3-MISSING', no: 'SO-003', done: true, doneAt: '2026-06-01T10:00:00Z',
+      lines: [{ itemId: 'I1', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] }]
+    });
+    dom.window.LR_SUITE_TAB('search');
+    const row = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')]
+      .find(el => el.textContent.includes('Kulkas Panasonic A'));
+    expect(row.textContent).toContain('R1-S02-LANTAI');
+    expect(row.textContent).toContain('Tidak ditemukan pada SO terbaru');
+    expect(row.textContent).toContain('SO-002');
+    expect(row.textContent).toContain('0');
+    dom.window.LR_SUITE_TAB('map');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).not.toContain('Kulkas Panasonic A');
+    dom.window.close();
+  });
+
+  it('membuat temuan validasi untuk barang yang tidak muncul di SO terbaru', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO3-MISSING', no: 'SO-003', done: true, doneAt: '2026-06-01T10:00:00Z',
+      lines: [{ itemId: 'I1', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] }]
+    });
+    dom.window.LR_SUITE_TAB('monitor');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent)
+      .toContain('Tidak ditemukan pada SO terbaru');
+    dom.window.close();
+  });
+
   it('mempertahankan satu sesi gabungan dengan beberapa supplier dan merek yang sama', () => {
     const dom = app();
     dom.window.LR_SUITE_TAB('search');
