@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–66. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–90. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -21,10 +21,9 @@
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
 - Kemampuan 67–78: rekap supplier/merek/kategori, hitungan barang/lokasi/unit, filter distribusi, serta deteksi SO tanpa lokasi dan ID tanpa kode diuji.
-- Kemampuan 67–78: distribusi kelompok dan dua validasi dasar diuji otomatis.
 - Kemampuan 79–90: validasi identitas, supplier/merek, kode lokasi, metadata tingkat/sekat, status hitung, posisi historis, ekspor temuan, dan hitungan simulasi diuji.
 - Kemampuan 91–100 belum diperbarui dalam tahap ini.
-- Posisi valid terakhir dipertahankan sebagai referensi historis ketika barang tidak ditemukan pada SO terbaru; tidak ditampilkan sebagai posisi aktif.
+- Riwayat posisi valid terakhir dipertahankan sebagai referensi historis ketika barang tidak ditemukan pada SO terbaru; tidak ditampilkan sebagai posisi aktif.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
 
