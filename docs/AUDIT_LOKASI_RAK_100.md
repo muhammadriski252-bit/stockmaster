@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–32. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–42. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -8,7 +8,8 @@
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
 - Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
-- Kemampuan 33–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
+- Kemampuan 43–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -64,16 +65,16 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 33 | Cari berdasarkan nama barang | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa nama. |
-| 34 | Cari berdasarkan SKU/kode barang | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa SKU. |
+| 33 | Cari berdasarkan nama barang | TERSEDIA · UJI OTOMATIS | Field pencarian memeriksa nama. |
+| 34 | Cari berdasarkan SKU/kode barang | TERSEDIA · UJI OTOMATIS | Field pencarian memeriksa SKU. |
 | 35 | Cari berdasarkan supplier | TERSEDIA · UJI OTOMATIS | Filter supplier diuji. |
-| 36 | Cari berdasarkan merek | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian dan filter merek tersedia. |
-| 37 | Cari berdasarkan kategori | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian dan filter kategori tersedia. |
-| 38 | Cari berdasarkan kode lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa kode lokasi. |
-| 39 | Cari berdasarkan area/rak/tingkat/sekat | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa komponen lokasi. |
-| 40 | Cari berdasarkan nomor sesi SO | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa identitas sesi. |
-| 41 | Filter gabungan supplier, merek, kategori, dan periode | SEBAGIAN | Kontrol filter tersedia; interaksi gabungan belum tercakup tes. |
-| 42 | Cari langsung dengan barcode/alias barcode | BELUM | Barcode tidak termasuk field pencarian suite ini. |
+| 36 | Cari berdasarkan merek | TERSEDIA · UJI OTOMATIS | Field pencarian dan filter merek tersedia. |
+| 37 | Cari berdasarkan kategori | TERSEDIA · UJI OTOMATIS | Field pencarian dan filter kategori tersedia. |
+| 38 | Cari berdasarkan kode lokasi | TERSEDIA · UJI OTOMATIS | Field pencarian memeriksa kode lokasi. |
+| 39 | Cari berdasarkan area/rak/tingkat/sekat | TERSEDIA · UJI OTOMATIS | Field pencarian memeriksa komponen lokasi. |
+| 40 | Cari berdasarkan nomor sesi SO | TERSEDIA · UJI OTOMATIS | Field pencarian memeriksa identitas sesi. |
+| 41 | Filter gabungan supplier, merek, kategori, dan periode | TERSEDIA · UJI OTOMATIS | Filter gabungan supplier, merek, kategori, periode, dan pencarian diuji bersama pada hasil pelacakan. |
+| 42 | Cari langsung dengan barcode/alias barcode | TERSEDIA · UJI OTOMATIS | Pencarian kini memeriksa barcode utama dan alias yang tercatat di katalog; diuji melalui alias selain barcode utama. |
 
 ## 5. Riwayat & Pergerakan (12 kriteria)
 
@@ -168,7 +169,7 @@
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–32. Kemampuan 33–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–42. Kemampuan 43–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
