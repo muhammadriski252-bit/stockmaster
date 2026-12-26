@@ -143,6 +143,25 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+  it('mendeteksi kode lokasi asing, tingkat/sekat kosong, dan lokasi belum selesai dihitung', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO-VALIDASI', no: 'SO-VALIDASI', done: true, doneAt: '2026-07-01T10:00:00Z',
+      lines: [
+        { itemId: 'I1', supplierId: 'A', locationCounts: [{ locationId: 'UNKNOWN', locationCode: 'ASING-99', quantity: 1, complete: true }] },
+        { itemId: 'I2', supplierId: 'B', locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: false }] },
+        { itemId: 'I3', supplierId: 'C', locationCounts: [{ locationId: 'L3', locationCode: 'R2-S01-T1', quantity: 1, complete: true }] }
+      ]
+    });
+    dom.window.LR_SUITE_TAB('monitor');
+    const html = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(html).toContain('Kode lokasi tidak dikenal');
+    expect(html).toContain('Lokasi belum selesai dihitung');
+    expect(html).toContain('Tingkat/lantai belum lengkap');
+    expect(html).toContain('Sekat belum lengkap');
+    dom.window.close();
+  });
+
   it('menandai konflik dua SO dengan waktu sama tanpa memilih satu posisi secara diam-diam', () => {
     const dom = app();
     dom.window.LR_SUITE_TAB('search');
