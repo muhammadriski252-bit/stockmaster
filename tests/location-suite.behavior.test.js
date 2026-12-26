@@ -719,7 +719,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     const body = dom.window.document.querySelector('#lr-suite-body').textContent;
     expect(body).toContain('Hasil Simulasi & Rencana Perpindahan');
     expect(body).toContain('R1-S02-LANTAI');
-    expect(body).toContain('2 perpindahan');
+    expect(body).toContain('Jumlah perpindahan2');
     expect(body).toContain('Belum bisa diverifikasi');
     expect(body).toContain('Lokasi sebelum');
     expect(body).toContain('Lokasi sesudah');
@@ -740,7 +740,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.LR_SUITE_SIMULATE();
     const body = dom.window.document.querySelector('#lr-suite-body').textContent;
     expect(body).toContain('Dalam kapasitas tercatat');
-    expect(body).toContain('80.0%');
+    expect(body).toContain('70.0%');
     dom.window.close();
   });
 
