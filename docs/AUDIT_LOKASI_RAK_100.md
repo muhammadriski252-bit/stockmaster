@@ -178,15 +178,15 @@ Kemampuan dikerjakan berurutan dalam sembilan rentang berikut (tidak melompati r
 
 | Tahap | Rentang kemampuan | Commit di `main` |
 |---:|---:|---|
-| 1 | 1–10 | `4b45c892` |
-| 2 | 11–22 | `f10ab2aa` |
-| 3 | 23–32 | `6682cd91` |
-| 4 | 33–42 | `9769e607` |
-| 5 | 43–54 | `495c4731` |
-| 6 | 55–66 | `e5b45272` |
-| 7 | 67–78 | `bb6a7a6d` |
-| 8 | 79–90 | `c3c7edb8` |
-| 9 | 91–100 | `26cf2858` |
+| Tahap 1 | 1–10 | `4b45c892` |
+| Tahap 2 | 11–22 | `f10ab2aa` |
+| Tahap 3 | 23–32 | `6682cd91` |
+| Tahap 4 | 33–42 | `9769e607` |
+| Tahap 5 | 43–54 | `495c4731` |
+| Tahap 6 | 55–66 | `e5b45272` |
+| Tahap 7 | 67–78 | `bb6a7a6d` |
+| Tahap 8 | 79–90 | `c3c7edb8` |
+| Tahap 9 | 91–100 | `26cf2858` |
 
 Bukti pada commit terakhir `26cf285845e144c3008c8133d9a91379d77f0d1f`:
 
