@@ -705,4 +705,66 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('simulasi memilih lokasi tujuan, menyusun perpindahan multi-barang, dan tidak mengubah data SO', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('simulation');
+    const before = JSON.stringify(dom.window.S.sos);
+    const group = dom.window.document.querySelector('#lr-sim-group');
+    const target = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar'));
+    expect(target).toBeTruthy();
+    group.value = target.value;
+    dom.window.document.querySelector('#lr-sim-dest').value = 'L1';
+    dom.window.LR_SUITE_SIMULATE();
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Hasil Simulasi & Rencana Perpindahan');
+    expect(body).toContain('R1-S02-LANTAI');
+    expect(body).toContain('2 perpindahan');
+    expect(body).toContain('Belum bisa diverifikasi');
+    expect(body).toContain('Lokasi sebelum');
+    expect(body).toContain('Lokasi sesudah');
+    expect(JSON.stringify(dom.window.S.sos)).toBe(before);
+    dom.window.close();
+  });
+
+  it('simulasi memeriksa kapasitas hanya dari metadata nyata dan menghitung status sebelum/sesudah', () => {
+    const dom = app();
+    dom.window.S.locs.find(x => x.id === 'L1').capacity = 5;
+    dom.window.LR_SUITE_TAB('simulation');
+    const group = dom.window.document.querySelector('#lr-sim-group');
+    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar')).value;
+    dom.window.document.querySelector('#lr-sim-dest').value = 'L1';
+    dom.window.LR_SUITE_SIMULATE();
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain('Melebihi kapasitas tercatat');
+    dom.window.S.locs.find(x => x.id === 'L1').capacity = 10;
+    dom.window.LR_SUITE_SIMULATE();
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Dalam kapasitas tercatat');
+    expect(body).toContain('80.0%');
+    dom.window.close();
+  });
+
+  it('peringkat simulasi memakai skor manfaat dikurangi penalti data dan ekspor membandingkan sebelum/sesudah', async () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('simulation');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Skor prioritas');
+    expect(body.textContent).toContain('Potensi pengurangan sebaran');
+    const group = body.querySelector('#lr-sim-group');
+    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar')).value;
+    body.querySelector('#lr-sim-dest').value = 'L1';
+    dom.window.LR_SUITE_SIMULATE();
+    dom.window.Blob = globalThis.Blob;
+    let exported;
+    dom.window.URL.createObjectURL = blob => { exported = blob; return 'blob:sim'; };
+    dom.window.URL.revokeObjectURL = () => {};
+    dom.window.HTMLAnchorElement.prototype.click = function () {};
+    dom.window.LR_SUITE_EXPORT_SIM();
+    const csv = await exported.text();
+    expect(csv).toContain('"Lokasi sebelum"');
+    expect(csv).toContain('"Lokasi sesudah"');
+    expect(csv).toContain('"Kulkas Panasonic A"');
+    dom.window.close();
+  });
+
 });
