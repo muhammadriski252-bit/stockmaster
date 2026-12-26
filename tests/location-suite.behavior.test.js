@@ -290,6 +290,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     expect(body.textContent).toContain('SO-GABUNGAN');
     expect(body.textContent).not.toContain('SO-KONFLIK-B');
     let exported = '';
+    dom.window.Blob = globalThis.Blob;
     dom.window.URL.createObjectURL = blob => { exported = blob; return 'blob:test'; };
     dom.window.URL.revokeObjectURL = () => {};
     dom.window.HTMLAnchorElement.prototype.click = function () {};
