@@ -1,13 +1,14 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–22. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–32. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
 - **100 kriteria** dibagi ke 9 modul.
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
-- Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit diperiksa; hasil akhir menunggu CI tahap ini.
-- Kemampuan 23–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
+- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
+- Kemampuan 33–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -52,12 +53,12 @@
 | 24 | Menampilkan pengelompokan per area | TERSEDIA · UJI OTOMATIS | Tes memeriksa Area Depan. |
 | 25 | Menampilkan pengelompokan per rak | TERSEDIA · UJI OTOMATIS | Tes memeriksa Rak 1. |
 | 26 | Menampilkan tingkat/lantai | TERSEDIA · UJI OTOMATIS | Tes memeriksa Lantai 1. |
-| 27 | Menampilkan kode lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Kode lokasi ditampilkan pada kartu lokasi. |
-| 28 | Menampilkan nama barang, supplier, dan jumlah | TERSEDIA · BELUM DIUJI TERPISAH | Informasi muncul pada kartu posisi. |
+| 27 | Menampilkan kode lokasi | TERSEDIA · UJI OTOMATIS | Kode lokasi ditampilkan pada kartu peta dan diuji melalui selector lokasi. |
+| 28 | Menampilkan nama barang, supplier, dan jumlah | TERSEDIA · UJI OTOMATIS | Kartu peta menampilkan nama barang, supplier, dan jumlah; diuji otomatis. |
 | 29 | Satu barang dapat muncul pada beberapa lokasi | TERSEDIA · UJI OTOMATIS | Tes multi-lokasi tersedia. |
 | 30 | Menampilkan hanya posisi terkini | TERSEDIA · UJI OTOMATIS | Fungsi current memilih observasi terbaru. |
-| 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · BELUM DIUJI LENGKAP | Komponen filter tersedia; kombinasi lengkap belum diuji. |
-| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | BELUM | Saat ini tampilan berupa kelompok dan kartu, bukan denah spasial. |
+| 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · UJI OTOMATIS | Filter gabungan supplier, merek, kategori, dan periode diuji pada peta; sumber tetap SO selesai. |
+| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | TERSEDIA · UJI OTOMATIS | Peta kini berupa kisi interaktif dengan koordinat X/Y navigasi dan klik lokasi ke pencarian; bukan denah berskala karena ukuran fisik belum tersedia. |
 
 ## 4. Pencarian & Pelacakan (10 kriteria)
 
@@ -167,7 +168,7 @@
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–22. Kemampuan 23–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–32. Kemampuan 33–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
