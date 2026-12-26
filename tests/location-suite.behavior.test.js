@@ -264,4 +264,67 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     expect(dom.window.S.sos).toHaveLength(before);
     dom.window.close();
   });
+
+  it('dashboard menghitung seluruh metrik dan sesi terakhir secara konsisten', () => {
+    const dom = app();
+    const tiles = [...dom.window.document.querySelectorAll('#lr-suite-body .tile')].map(el => el.textContent);
+    expect(tiles[0]).toContain('Sesi SO selesai6');
+    expect(tiles[1]).toContain('Barang terpetakan5');
+    expect(tiles[2]).toContain('Lokasi terpakai2');
+    expect(tiles[3]).toContain('Perubahan posisi1');
+    expect(tiles[4]).toContain('Temuan validasi2');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain('SO-KONFLIK-B');
+    dom.window.close();
+  });
+
+  it('filter dashboard menyaring semua metrik, sesi terakhir, dan ekspor ringkasan', async () => {
+    const dom = app();
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier B');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    const tiles = [...body.querySelectorAll('.tile')].map(el => el.textContent);
+    expect(tiles[0]).toContain('Sesi SO selesai1');
+    expect(tiles[1]).toContain('Barang terpetakan1');
+    expect(tiles[2]).toContain('Lokasi terpakai1');
+    expect(tiles[3]).toContain('Perubahan posisi0');
+    expect(tiles[4]).toContain('Temuan validasi0');
+    expect(body.textContent).toContain('SO-GABUNGAN');
+    expect(body.textContent).not.toContain('SO-KONFLIK-B');
+    let exported = '';
+    dom.window.Blob = globalThis.Blob;
+    dom.window.URL.createObjectURL = blob => { exported = blob; return 'blob:test'; };
+    dom.window.URL.revokeObjectURL = () => {};
+    dom.window.HTMLAnchorElement.prototype.click = function () {};
+    dom.window.LR_SUITE_EXPORT();
+    expect(exported).toBeTruthy();
+    const csv = await exported.text();
+    expect(csv).toContain('"Sesi SO selesai","1"');
+    expect(csv).toContain('"Barang terpetakan","1"');
+    dom.window.close();
+  });
+
+  it('filter periode, merek, kategori, dan pencarian dapat dipakai bersama di dashboard', () => {
+    const dom = app();
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    dom.window.LR_SUITE_FILTER('period', '2026-03');
+    dom.window.LR_SUITE_FILTER('q', 'Mesin Cuci');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Sesi SO selesai1');
+    expect(body.textContent).toContain('SO-GABUNGAN');
+    expect(body.textContent).not.toContain('SO-001');
+    dom.window.close();
+  });
+
+  it('ekspor ringkasan dan riwayat menyediakan file CSV dengan nama yang benar', () => {
+    const dom = app();
+    const downloads = [];
+    dom.window.URL.createObjectURL = () => 'blob:test';
+    dom.window.URL.revokeObjectURL = () => {};
+    dom.window.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
+    dom.window.LR_SUITE_EXPORT();
+    dom.window.LR_SUITE_EXPORT_HISTORY();
+    expect(downloads).toEqual(['ringkasan-lokasi-rak.csv', 'riwayat-lokasi-rak.csv']);
+    dom.window.close();
+  });
+
 });
