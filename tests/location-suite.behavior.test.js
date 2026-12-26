@@ -486,7 +486,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
       ]
     });
     dom.window.S.items.push({ id: 'I6', nama: 'Barang Stabil', sku: 'SKU-F', merek: 'Panasonic', categoryId: 'C1' });
-    dom.window.S.sos.find(x => x.id === 'SO-MULTI').lines.push({ itemId: 'I6', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] });
+    dom.window.S.sos.find(x => x.id === 'SO-MULTI').lines.push({ itemId: 'I6', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] });
     dom.window.LR_SUITE_TAB('racks');
     const body = dom.window.document.querySelector('#lr-suite-body');
     expect(body.textContent).toContain('Rak Paling Sering Berubah & Stabil');
