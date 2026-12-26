@@ -118,4 +118,29 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+
+  it('mengirim kondisi, jumlah Service/Retur, status parsial, dan lokasi luar gudang', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => { sent.push(JSON.parse(options.body)); return {ok:true,json:async()=>({ok:true})}; };
+    w.pick('A'); d.querySelector('#location').value = 'L1'; d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#qty').value = '5'; d.querySelector('#serviceQty').value = '2';
+    d.querySelector('#condition').value = 'Kemasan rusak'; d.querySelector('#partial').checked = true;
+    d.querySelector('#outsideWarehouse').checked = true;
+    await d.querySelector('#save').onclick();
+    expect(sent[0]).toMatchObject({quantity:5,serviceQty:2,condition:'Kemasan rusak',partial:true,outsideWarehouse:true});
+    w.close();
+  });
+
+  it('menolak jumlah Service/Retur yang melebihi jumlah fisik', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => { sent.push(JSON.parse(options.body)); return {ok:true,json:async()=>({ok:true})}; };
+    w.pick('A'); d.querySelector('#location').value = 'L1'; d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#qty').value = '1'; d.querySelector('#serviceQty').value = '2';
+    await d.querySelector('#save').onclick();
+    expect(d.querySelector('#saveMsg').textContent).toContain('Jumlah Service/Retur');
+    expect(sent).toHaveLength(0); w.close();
+  });
+
 });
