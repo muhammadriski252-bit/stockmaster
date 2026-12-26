@@ -11,7 +11,7 @@
 | Tersedia · Uji otomatis | 98 |
 | Tersedia · Uji statis | 0 |
 | Tersedia · Belum diuji terpisah | 0 |
-| Sebagian | Tahap 2 |
+| Sebagian | 2 |
 | Belum tersedia | 0 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
@@ -31,15 +31,15 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| Tahap 1 | Menu 9 modul utama tampil | TERSEDIA · UJI OTOMATIS | Sembilan label menu dirender; tes kontrak memeriksa semua label. |
+| 1 | Menu 9 modul utama tampil | TERSEDIA · UJI OTOMATIS | Sembilan label menu dirender; tes kontrak memeriksa semua label. |
 | 2 | Jumlah sesi SO selesai | TERSEDIA · UJI OTOMATIS | Dashboard mengambil sesi done=true. |
-| Tahap 3 | Jumlah barang terpetakan | TERSEDIA · UJI OTOMATIS | Menghitung identitas barang pada posisi terkini. |
-| Tahap 4 | Jumlah lokasi terpakai | TERSEDIA · UJI OTOMATIS | Menghitung ID lokasi pada posisi terkini. |
-| Tahap 5 | Jumlah perubahan posisi | TERSEDIA · UJI OTOMATIS | Metrik memakai hasil fungsi deteksi perpindahan. |
-| Tahap 6 | Jumlah temuan validasi | TERSEDIA · UJI OTOMATIS | Metrik mengambil jumlah temuan pemantauan. |
-| Tahap 7 | Menampilkan sesi SO terakhir selesai | TERSEDIA · UJI OTOMATIS | Tes memeriksa panel sesi terakhir. |
-| Tahap 8 | Ekspor ringkasan ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor tersedia. |
-| Tahap 9 | Ekspor riwayat ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor riwayat tersedia. |
+| 3 | Jumlah barang terpetakan | TERSEDIA · UJI OTOMATIS | Menghitung identitas barang pada posisi terkini. |
+| 4 | Jumlah lokasi terpakai | TERSEDIA · UJI OTOMATIS | Menghitung ID lokasi pada posisi terkini. |
+| 5 | Jumlah perubahan posisi | TERSEDIA · UJI OTOMATIS | Metrik memakai hasil fungsi deteksi perpindahan. |
+| 6 | Jumlah temuan validasi | TERSEDIA · UJI OTOMATIS | Metrik mengambil jumlah temuan pemantauan. |
+| 7 | Menampilkan sesi SO terakhir selesai | TERSEDIA · UJI OTOMATIS | Tes memeriksa panel sesi terakhir. |
+| 8 | Ekspor ringkasan ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor tersedia. |
+| 9 | Ekspor riwayat ke CSV | TERSEDIA · UJI OTOMATIS | Tombol dan fungsi ekspor riwayat tersedia. |
 | 10 | Filter dashboard dan laporan ikut menyaring seluruh metrik | TERSEDIA · UJI OTOMATIS | Dashboard dan ekspor ringkasan menggunakan filter supplier, merek, kategori, periode, dan pencarian yang sama; diuji dengan kombinasi filter. |
 
 ## 2. Kelola Lokasi (12 kriteria)
