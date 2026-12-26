@@ -8,8 +8,8 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 91 |
-| Tersedia · Uji statis | 7 |
+| Tersedia · Uji otomatis | 98 |
+| Tersedia · Uji statis | 0 |
 | Tersedia · Belum diuji terpisah | 0 |
 | Sebagian | 2 |
 | Belum tersedia | 0 |
@@ -46,17 +46,17 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 11 | Menampilkan kelompok area/rak master | TERSEDIA · UJI STATIS | Pengelola struktur lama tetap dipanggil. |
-| 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI STATIS | Hierarki generator/pengelola mengelompokkan Lantai dan Tingkat. |
-| 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI STATIS | Susunan sekat tersedia pada pengelola. |
+| 11 | Menampilkan kelompok area/rak master | TERSEDIA · UJI OTOMATIS | Tes perilaku merender kelompok Rak, Display, dan Perakit dari master lokasi. |
+| 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI OTOMATIS | Tes perilaku memeriksa urutan Lantai 1, Tingkat 1, Tingkat 2 dan pengurutan nomor sekat. |
+| 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI OTOMATIS | Tes perilaku memeriksa bahwa daftar sekat hanya muncul pada tingkat induk yang sesuai. |
 | 14 | Menambah tingkat | TERSEDIA · UJI OTOMATIS | Aksi tambah tingkat tersedia. |
 | 15 | Menambah sekat pada tingkat tertentu | TERSEDIA · UJI OTOMATIS | Aksi tambah sekat tersedia. |
 | 16 | Mengedit nama/keterangan lokasi tanpa mengganti kode | TERSEDIA · UJI OTOMATIS | Aturan dipaparkan pada pengelola dan aksi edit tersedia. |
 | 17 | Menghapus lokasi dengan perlindungan relasi/riwayat | TERSEDIA · UJI OTOMATIS | Penghapusan ditolak bila lokasi terkait barang/riwayat. |
-| 18 | Mencetak satu label lokasi | TERSEDIA · UJI STATIS | Aksi label dan fungsi cetak tersedia. |
-| 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI STATIS | Aksi cetak tingkat tersedia. |
-| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI STATIS | Aksi cetak kelompok tersedia. |
-| 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI STATIS | Kedua jalur cetak tersedia. |
+| 18 | Mencetak satu label lokasi | TERSEDIA · UJI OTOMATIS | Tes menjalankan fungsi cetak dengan ID lokasi tertentu dan memastikan hanya satu label terpilih yang dirender. |
+| 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI OTOMATIS | Tes memeriksa tombol cetak tingkat mengirim seluruh ID sekat tingkat itu, tanpa ID tingkat lain. |
+| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI OTOMATIS | Tes memeriksa tombol cetak kelompok mengirim semua ID lokasi pada kelompok tersebut saja. |
+| 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI OTOMATIS | Tes menjalankan cetak semua master aktif serta barcode SO; barcode SO dideduplikasi per lokasi dan mengabaikan jumlah nol. |
 | 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | TERSEDIA · UJI OTOMATIS | Generator kini menyediakan jumlah sekat untuk Rak, Kasur, Kulkas, Mesin Cuci, Display, dan Perakit; tes runtime memastikan kode Display/Perakit terbentuk. Kode lama tetap dilewati tanpa ditimpa. |
 
 ## 3. Peta Gudang (10 kriteria)
