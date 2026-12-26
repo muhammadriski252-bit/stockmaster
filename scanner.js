@@ -568,10 +568,15 @@ async function scannerAdminListCodes(){
   try{
     const d=await scannerAdminAccessCall({action:"list"});
     const rows=d.sessions||[];
-    const html=rows.map(x=>'<tr><td>'+esc(x.so_id)+'</td><td>'+(x.is_active?'Aktif':'Dicabut')+'</td><td>'+esc(new Date(x.expires_at).toLocaleString("id-ID"))+'</td><td>'+(x.is_active?'<button class="g" onclick="scannerAdminRevoke(\''+esc(x.id)+'\')">Cabut</button>':'-')+'</td></tr>').join("");
+    const html=rows.length?rows.map(x=>{
+      const id=String(x.id||"");
+      const expiry=x.expires_at?new Date(x.expires_at).toLocaleString("id-ID"):"-";
+      const active=!!x.is_active;
+      return '<tr><td>'+esc(x.so_id||"-")+'</td><td data-status>'+(active?'Aktif':'Dicabut')+'</td><td>'+esc(expiry)+'</td><td>'+(active?'<button type="button" data-revoke="'+esc(id)+'">Cabut</button>':'-')+'</td></tr>';
+    }).join(""):'<tr><td colspan="4">Belum ada riwayat kode Scanner.</td></tr>';
     const w=window.open("","_blank","width=760,height=600");
     if(!w)return alert("Izinkan pop-up untuk melihat daftar kode Scanner.");
-    w.document.write('<title>Kode Scanner</title><meta name="viewport" content="width=device-width"><body style="font:14px system-ui;padding:18px"><h2>Riwayat Kode Scanner</h2><p>Daftar hanya menampilkan kode aktif/nonaktif; kode akses tidak dapat dilihat kembali setelah dibuat.</p><table border="1" cellpadding="8" cellspacing="0"><tr><th>Sesi SO</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr>'+rows.map(x=>'<tr><td>'+String(x.so_id)+'</td><td>'+(x.is_active?'Aktif':'Dicabut')+'</td><td>'+new Date(x.expires_at).toLocaleString('id-ID')+'</td><td>'+(x.is_active?'<button onclick="alert(\'Cabut kode melalui menu Scanner Admin.\')">Aktif</button>':'-')+'</td></tr>').join("")+'</table></body>');
+    w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kode Scanner</title><body style="font:14px system-ui;padding:18px"><h2>Riwayat Kode Scanner</h2><p>Daftar hanya menampilkan kode aktif/nonaktif; kode akses tidak dapat dilihat kembali setelah dibuat.</p><table border="1" cellpadding="8" cellspacing="0"><tr><th>Sesi SO</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr>'+html+'</table><script>document.querySelectorAll("[data-revoke]").forEach(function(btn){btn.addEventListener("click",async function(){if(!window.opener||window.opener.closed)return alert("Halaman Admin sudah ditutup. Buka kembali riwayat kode dari Admin.");if(!confirm("Cabut kode akses ini? HP petugas tidak bisa mengirim hitungan lagi."))return;btn.disabled=true;try{await window.opener.scannerAdminAccessCall({action:"revoke",id:btn.getAttribute("data-revoke")});btn.closest("tr").querySelector("[data-status]").textContent="Dicabut";btn.remove();alert("Kode Scanner berhasil dicabut.");}catch(e){btn.disabled=false;alert(e.message||"Gagal mencabut kode.");}});});</script></body></html>');
     w.document.close();
   }catch(e){alert(e.message);}
 }
