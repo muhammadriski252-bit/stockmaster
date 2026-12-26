@@ -87,7 +87,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     const dom = app();
     dom.window.S.sos.push({
       id: 'SO3-MISSING', no: 'SO-003', done: true, doneAt: '2026-06-01T10:00:00Z',
-      lines: [line('I1', 'A', [], { rounds: [{ v: 0 }], final: 0 })]
+      lines: [{ itemId: 'I1', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] }]
     });
     dom.window.LR_SUITE_TAB('search');
     const row = [...dom.window.document.querySelectorAll('#lr-suite-body tbody tr')]
