@@ -364,6 +364,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('pencarian meliputi nama, SKU, supplier, merek, kategori, lokasi, tingkat, sekat, dan sesi SO', () => {
     const dom = app();
+    dom.window.LR_SUITE_TAB('search');
     const checks = [
       ['Kulkas Panasonic A', 'Kulkas Panasonic A'],
       ['SKU-A', 'Kulkas Panasonic A'],
@@ -386,6 +387,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('pencarian menemukan barcode utama dan seluruh alias barcode katalog', () => {
     const dom = app();
+    dom.window.LR_SUITE_TAB('search');
     dom.window.S.items[0].barcodes = ['ALIAS-KULKAS-01', 'ALT-0001'];
     dom.window.LR_SUITE_FILTER('q', 'ALT-0001');
     const body = dom.window.document.querySelector('#lr-suite-body');
@@ -396,6 +398,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('kombinasi filter supplier, merek, kategori, periode, dan pencarian menghasilkan hasil yang tepat', () => {
     const dom = app();
+    dom.window.LR_SUITE_TAB('search');
     dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
     dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
     dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
