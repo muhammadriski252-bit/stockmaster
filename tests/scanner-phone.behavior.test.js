@@ -167,9 +167,9 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.scanUnit('111');
     d.querySelector('#qty').value = '9';
     d.querySelector('#qty').dispatchEvent(new w.Event('input'));
-    d.querySelector('#undoScan').click();
+    expect(d.querySelector('#undoScan').disabled).toBe(true);
     expect(d.querySelector('#qty').value).toBe('9');
-    expect(d.querySelector('#saveMsg').textContent).toContain('jumlah sudah berubah');
+    expect(d.querySelector('#saveMsg').textContent).toContain('Jumlah diubah manual');
     w.close();
   });
 
