@@ -8,15 +8,15 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 93 |
-| Tersedia · Uji statis | 7 |
+| Tersedia · Uji otomatis | 98 |
+| Tersedia · Uji statis | 0 |
 | Tersedia · Belum diuji terpisah | 0 |
-| Sebagian | 0 |
+| Sebagian | 2 |
 | Belum tersedia | 0 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
-- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
+- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan navigasi kisi interaktif diuji. Kemampuan denah fisik berskala masih sebagian karena ukuran/koordinat gudang belum tersedia.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
@@ -46,17 +46,17 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 11 | Menampilkan kelompok area/rak master | TERSEDIA · UJI STATIS | Pengelola struktur lama tetap dipanggil. |
-| 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI STATIS | Hierarki generator/pengelola mengelompokkan Lantai dan Tingkat. |
-| 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI STATIS | Susunan sekat tersedia pada pengelola. |
+| 11 | Menampilkan kelompok area/rak master | TERSEDIA · UJI OTOMATIS | Tes perilaku merender kelompok Rak, Display, dan Perakit dari master lokasi. |
+| 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI OTOMATIS | Tes perilaku memeriksa urutan Lantai 1, Tingkat 1, Tingkat 2 dan pengurutan nomor sekat. |
+| 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI OTOMATIS | Tes perilaku memeriksa bahwa daftar sekat hanya muncul pada tingkat induk yang sesuai. |
 | 14 | Menambah tingkat | TERSEDIA · UJI OTOMATIS | Aksi tambah tingkat tersedia. |
 | 15 | Menambah sekat pada tingkat tertentu | TERSEDIA · UJI OTOMATIS | Aksi tambah sekat tersedia. |
 | 16 | Mengedit nama/keterangan lokasi tanpa mengganti kode | TERSEDIA · UJI OTOMATIS | Aturan dipaparkan pada pengelola dan aksi edit tersedia. |
 | 17 | Menghapus lokasi dengan perlindungan relasi/riwayat | TERSEDIA · UJI OTOMATIS | Penghapusan ditolak bila lokasi terkait barang/riwayat. |
-| 18 | Mencetak satu label lokasi | TERSEDIA · UJI STATIS | Aksi label dan fungsi cetak tersedia. |
-| 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI STATIS | Aksi cetak tingkat tersedia. |
-| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI STATIS | Aksi cetak kelompok tersedia. |
-| 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI STATIS | Kedua jalur cetak tersedia. |
+| 18 | Mencetak satu label lokasi | TERSEDIA · UJI OTOMATIS | Tes menjalankan fungsi cetak dengan ID lokasi tertentu dan memastikan hanya satu label terpilih yang dirender. |
+| 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI OTOMATIS | Tes memeriksa tombol cetak tingkat mengirim seluruh ID sekat tingkat itu, tanpa ID tingkat lain. |
+| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI OTOMATIS | Tes memeriksa tombol cetak kelompok mengirim semua ID lokasi pada kelompok tersebut saja. |
+| 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI OTOMATIS | Tes menjalankan cetak semua master aktif serta barcode SO; barcode SO dideduplikasi per lokasi dan mengabaikan jumlah nol. |
 | 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | TERSEDIA · UJI OTOMATIS | Generator kini menyediakan jumlah sekat untuk Rak, Kasur, Kulkas, Mesin Cuci, Display, dan Perakit; tes runtime memastikan kode Display/Perakit terbentuk. Kode lama tetap dilewati tanpa ditimpa. |
 
 ## 3. Peta Gudang (10 kriteria)
@@ -72,7 +72,7 @@
 | 29 | Satu barang dapat muncul pada beberapa lokasi | TERSEDIA · UJI OTOMATIS | Tes multi-lokasi tersedia. |
 | 30 | Menampilkan hanya posisi terkini | TERSEDIA · UJI OTOMATIS | Fungsi current memilih observasi terbaru. |
 | 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · UJI OTOMATIS | Filter gabungan supplier, merek, kategori, dan periode diuji pada peta; sumber tetap SO selesai. |
-| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | TERSEDIA · UJI OTOMATIS | Peta kini berupa kisi interaktif dengan koordinat X/Y navigasi dan klik lokasi ke pencarian; bukan denah berskala karena ukuran fisik belum tersedia. |
+| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | SEBAGIAN | Kisi interaktif, koordinat X/Y navigasi, dan klik lokasi tersedia serta diuji. Denah fisik berskala belum dapat dibuat tanpa ukuran dan koordinat gudang yang benar. |
 
 ## 4. Pencarian & Pelacakan (10 kriteria)
 
@@ -117,9 +117,9 @@
 | 59 | Menentukan rak paling sering berubah | TERSEDIA · UJI OTOMATIS | Frekuensi perubahan rak dihitung dari perbandingan posisi antar-SO, dengan hitungan perubahan per rak. |
 | 60 | Menentukan rak/area paling stabil | TERSEDIA · UJI OTOMATIS | Persentase stabilitas dihitung dari observasi rak yang dapat dibandingkan; riwayat tidak cukup ditandai terpisah. |
 | 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | TERSEDIA · UJI OTOMATIS | Klasifikasi mencakup muncul kembali, tidak ditemukan, pindah lokasi, jumlah berubah, dan tetap; tanpa menganggap ketiadaan baris sebagai barang hilang. |
-| 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Jumlah lokasi tersebar dihitung di simulasi, belum menjadi analisis khusus per barang. |
-| 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Belum ada pemilih dua sesi untuk perbandingan lokasi. |
-| 64 | Menganalisis distribusi barang per tingkat/sekat | TERSEDIA · UJI OTOMATIS | Data tingkat/sekat tersedia pada pengelompokan, tetapi analisis tren khusus belum ada. |
+| 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Analisis khusus menampilkan barang, SKU, supplier, jumlah lokasi, dan daftar lokasi; diuji dengan data satu barang pada beberapa lokasi. |
+| 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Pemilih dua sesi SO selesai tersedia; hasil membandingkan identitas, supplier, posisi, jumlah, dan status yang tidak tercatat tanpa menganggap cakupan yang tidak diketahui sebagai barang hilang. |
+| 64 | Menganalisis distribusi barang per tingkat/sekat | SEBAGIAN | Tingkat/sekat ditampilkan pada analisis per lokasi, tetapi rekap agregat distribusi khusus per tingkat dan sekat belum tersedia. |
 | 65 | Menganalisis tren kepadatan area dari waktu ke waktu | TERSEDIA · UJI OTOMATIS | Tren per sesi menampilkan barang unik, lokasi terpakai, dan jumlah unit; sesi multi-supplier dihitung satu kali. |
 | 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | TERSEDIA · UJI OTOMATIS | Rasio hanya dihitung jika kapasitas positif tercatat pada master lokasi; jika tidak, tampil Tidak tersedia. |
 
@@ -171,6 +171,30 @@
 | 98 | Menyusun rencana perpindahan multi-barang | TERSEDIA · UJI OTOMATIS | Satu skenario menghasilkan beberapa baris perpindahan barang sekaligus tanpa menerapkan perubahan. |
 | 99 | Memberi peringkat rekomendasi berdasarkan manfaat/risiko | TERSEDIA · UJI OTOMATIS | Skor prioritas memakai potensi konsolidasi dikurangi penalti data/kapasitas; bukan penilaian keselamatan fisik. |
 | 100 | Membandingkan kondisi sebelum/sesudah simulasi dan mengekspor hasil | TERSEDIA · UJI OTOMATIS | Panel menampilkan perbandingan lokasi/barang tersebar sebelum-sesudah dan ekspor CSV; diuji otomatis. |
+
+## Urutan implementasi dan bukti deployment
+
+Kemampuan dikerjakan berurutan dalam sembilan rentang berikut (tidak melompati rentang):
+
+| Tahap | Rentang kemampuan | Commit di `main` |
+|---:|---:|---|
+| Tahap 1 | 1–10 | `4b45c892` |
+| Tahap 2 | 11–22 | `f10ab2aa` |
+| Tahap 3 | 23–32 | `6682cd91` |
+| Tahap 4 | 33–42 | `9769e607` |
+| Tahap 5 | 43–54 | `495c4731` |
+| Tahap 6 | 55–66 | `e5b45272` |
+| Tahap 7 | 67–78 | `bb6a7a6d` |
+| Tahap 8 | 79–90 | `c3c7edb8` |
+| Tahap 9 | 91–100 | `26cf2858` |
+
+Bukti pada commit terakhir `26cf285845e144c3008c8133d9a91379d77f0d1f`:
+
+- GitHub Actions **STOCKMASTER PRO Tests** run `51898069814`: **success**.
+- GitHub Actions **Deploy STOCKMASTER PRO to GitHub Pages** run `51898069770`: **success**.
+- GitHub Pages **pages build and deployment** run `51898068465`: **success**.
+- Tes otomatis mencakup 45 skenario perilaku Lokasi & Rak, tes generator/master lokasi, kontrak integrasi, dan pemeriksaan manifest. Tes tersebut bukan pengganti pemeriksaan manual di browser.
+- Pemeriksaan manual pada perangkat pengguna dan validasi tampilan dengan data produksi belum dilakukan.
 
 ## Prioritas tindak lanjut
 

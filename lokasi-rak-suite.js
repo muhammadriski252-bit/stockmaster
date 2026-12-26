@@ -40,6 +40,7 @@
   html+='<div class="dash-stats">'+tile("Sesi SO selesai",ss.length,"Sesi yang sesuai filter")+tile("Barang terpetakan",new Set(placed.map(function(x){return x.key})).size,"Identitas barang + supplier")+tile("Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size,"Dari hasil SO sesuai filter")+tile("Perubahan posisi",d.moves.length,"Antarobservasi sesuai filter")+tile("Temuan validasi",d.issues.length,"Sesuai filter")+'</div>';
   html+=card("SO terakhir selesai",ss.length?'<h3>'+esc(V(ss[ss.length-1].no,ss[ss.length-1].id))+'</h3><p class="mu">'+esc(date(ss[ss.length-1]))+' · '+A(ss[ss.length-1].lines).length+' baris</p>':'<div class="em">Tidak ada sesi SO yang cocok dengan filter.</div>');
   html+=card("Akses cepat",'<div class="row"><button onclick="LR_SUITE_TAB(\'map\')">Peta Gudang</button><button class="g" onclick="LR_SUITE_TAB(\'search\')">Cari Barang</button><button class="g" onclick="LR_SUITE_TAB(\'monitor\')">Pemantauan</button></div>');
+  html+=card("Progres 100 Kemampuan",'<p class="mu">98 kemampuan tersedia penuh · 2 masih sebagian. Daftar 1–100 menampilkan status, bukti, dan pekerjaan yang belum selesai.</p><a class="g" href="https://github.com/muhammadriski252-bit/stockmaster/blob/main/docs/AUDIT_LOKASI_RAK_100.md" target="_blank" rel="noopener">Lihat status kemampuan 1–100</a>');
   html+='<p class="mu">Barang tidak ditemukan tidak otomatis dianggap berpindah. Perubahan jumlah tanpa perubahan lokasi bukan perpindahan.</p>';
   return html;
  }
