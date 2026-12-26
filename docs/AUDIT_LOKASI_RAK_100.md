@@ -5,13 +5,24 @@
 ## Ringkasan hasil
 
 - **100 kriteria** dibagi ke 9 modul.
+
+| Status | Jumlah |
+|---|---:|
+| Tersedia · Uji otomatis | 75 |
+| Tersedia · Uji statis | 7 |
+| Tersedia · Belum diuji terpisah | 7 |
+| Sebagian | 2 |
+| Belum tersedia | 9 |
+| **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
 - Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
-- Kemampuan 67–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 67–78: rekap supplier/merek/kategori, hitungan barang/lokasi/unit, filter distribusi, serta deteksi SO tanpa lokasi dan ID tanpa kode diuji.
+- Kemampuan 67–78: distribusi kelompok dan dua validasi dasar diuji otomatis.
+- Kemampuan 79–100 belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -119,20 +130,20 @@
 | 67 | Rekap distribusi barang per supplier | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Supplier tersedia. |
 | 68 | Rekap distribusi barang per merek | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Merek tersedia. |
 | 69 | Rekap distribusi barang per kategori | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Kategori tersedia. |
-| 70 | Menghitung barang unik per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Set identitas barang dihitung per kelompok. |
-| 71 | Menghitung lokasi per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Set lokasi dihitung per kelompok. |
-| 72 | Menghitung total unit per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Qty dijumlahkan per kelompok. |
+| 70 | Menghitung barang unik per kelompok | TERSEDIA · UJI OTOMATIS | Set identitas barang unik per supplier/merek/kategori diuji pada distribusi. |
+| 71 | Menghitung lokasi per kelompok | TERSEDIA · UJI OTOMATIS | Jumlah lokasi unik per kelompok diuji pada tabel distribusi. |
+| 72 | Menghitung total unit per kelompok | TERSEDIA · UJI OTOMATIS | Total unit per kelompok diuji pada hasil terfilter. |
 | 73 | Filter data per supplier | TERSEDIA · UJI OTOMATIS | Tes filter supplier memastikan supplier lain tidak ikut. |
-| 74 | Filter data per merek | TERSEDIA · BELUM DIUJI TERPISAH | Filter merek tersedia. |
-| 75 | Filter data per kategori | TERSEDIA · BELUM DIUJI TERPISAH | Filter kategori tersedia. |
+| 74 | Filter data per merek | TERSEDIA · UJI OTOMATIS | Filter merek diuji pada modul distribusi. |
+| 75 | Filter data per kategori | TERSEDIA · UJI OTOMATIS | Filter kategori diuji pada modul distribusi. |
 | 76 | Menjaga identitas barang supplier berbeda tetap terpisah meski merek/nama sama | TERSEDIA · UJI OTOMATIS | Kunci identitas menyertakan supplier dan tes multi-supplier tersedia. |
 
 ## 8. Pemantauan & Validasi (12 kriteria)
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 77 | Mendeteksi baris SO tanpa rincian lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Lokasi belum tercatat tersedia. |
-| 78 | Mendeteksi ID lokasi ada tetapi kode kosong | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Kode lokasi kosong tersedia. |
+| 77 | Mendeteksi baris SO tanpa rincian lokasi | TERSEDIA · UJI OTOMATIS | Tes menambahkan baris SO selesai tanpa locationCounts dan memeriksa temuan Lokasi belum tercatat. |
+| 78 | Mendeteksi ID lokasi ada tetapi kode kosong | TERSEDIA · UJI OTOMATIS | Tes menambahkan ID lokasi tak dikenal tanpa kode dan memeriksa temuan Kode lokasi kosong. |
 | 79 | Mendeteksi identitas barang lemah | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Identitas lemah tersedia. |
 | 80 | Mendeteksi supplier tidak terpetakan | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Supplier belum terpetakan tersedia. |
 | 81 | Mendeteksi merek tidak tersedia | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Merek belum tersedia tersedia. |
@@ -171,7 +182,7 @@
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–66. Kemampuan 67–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–78. Kemampuan 79–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.

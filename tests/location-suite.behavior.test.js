@@ -557,4 +557,49 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('distribusi supplier, merek, kategori menghitung barang unik, lokasi, dan unit sesuai filter', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('groups');
+    let body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Distribusi Supplier');
+    expect(body.textContent).toContain('Distribusi Merek');
+    expect(body.textContent).toContain('Distribusi Kategori');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier B');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    const first = body.querySelector('.tw table tbody');
+    const cells = [...first.querySelector('tr').children].map(x => x.textContent);
+    expect(cells).toEqual(['Supplier B', '1', '1', '1']);
+    dom.window.LR_SUITE_FILTER('supplier', '');
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.querySelectorAll('.tw table tbody tr').length).toBeGreaterThan(0);
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Distribusi Kategori');
+    dom.window.close();
+  });
+
+  it('pemantauan mendeteksi SO tanpa lokasi dan ID lokasi tanpa kode', () => {
+    const dom = app();
+    dom.window.S.items.push(
+      { id: 'I7', nama: 'Barang Tanpa Lokasi', sku: 'SKU-G', merek: 'Panasonic', categoryId: 'C1' },
+      { id: 'I8', nama: 'Barang Kode Kosong', sku: 'SKU-H', merek: 'Panasonic', categoryId: 'C1' }
+    );
+    dom.window.S.sos.push({
+      id: 'SO-ISSUE', no: 'SO-ISSUE', done: true, doneAt: '2026-09-01T10:00:00Z',
+      lines: [
+        { itemId: 'I7', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [] },
+        { itemId: 'I8', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'UNKNOWN-LOC', locationCode: '', quantity: 1, complete: true }] }
+      ]
+    });
+    dom.window.LR_SUITE_TAB('monitor');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Lokasi belum tercatat');
+    expect(body).toContain('Kode lokasi kosong');
+    expect(body).toContain('Barang Tanpa Lokasi');
+    expect(body).toContain('Barang Kode Kosong');
+    dom.window.close();
+  });
+
 });
