@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
@@ -13,39 +13,14 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
     const parent = new JSDOM('', { runScripts: 'outside-only', url: 'https://stockmaster.test/' });
     const popup = new JSDOM('', { runScripts: 'dangerously', url: 'https://stockmaster.test/scanner-history' });
     const calls = [];
-    const alerts = [];
-    parent.window.scannerAdminAccessCall = async payload => {
-      calls.push(payload);
-      return { ok: true };
-    };
-    parent.window.esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    })[c]);
-    parent.window.alert = message => alerts.push(message);
     Object.defineProperty(popup.window, 'opener', { configurable: true, value: parent.window });
     popup.window.confirm = () => true;
+    popup.window.alert = () => {};
+    parent.window.esc = value => String(value ?? '').replace(/[&<>"]/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
+    })[c]);
+    parent.window.alert = () => {};
     parent.window.open = () => popup.window;
-    parent.window.scannerAdminAccessCall = vi.fn(parent.window.scannerAdminAccessCall);
-    parent.window.eval(adminListFunction);
-    parent.window.scannerAdminAccessCall.mockResolvedValue({ ok: true });
-
-    parent.window.scannerAdminAccessCall = vi.fn(async payload => {
-      calls.push(payload);
-      return { ok: true };
-    });
-    parent.window.eval('window.scannerAdminAccessCall = window.scannerAdminAccessCall');
-    parent.window.scannerAdminAccessCall = async payload => {
-      calls.push(payload);
-      return { ok: true };
-    };
-    parent.window.scannerAdminAccessCall = vi.fn(async payload => {
-      calls.push(payload);
-      return { ok: true };
-    });
-    parent.window.eval('window.scannerAdminListCodes = window.scannerAdminListCodes');
-
-    // The extracted function is evaluated after all browser dependencies are installed.
-    parent.window.eval(adminListFunction);
     parent.window.scannerAdminAccessCall = async payload => {
       if (payload.action === 'list') return { sessions: [{
         id: 'session-123', so_id: 'SO-TEST', is_active: true,
@@ -54,6 +29,7 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
       calls.push(payload);
       return { ok: true };
     };
+    parent.window.eval(adminListFunction);
     await parent.window.scannerAdminListCodes();
 
     const button = popup.window.document.querySelector('[data-revoke="session-123"]');
@@ -67,14 +43,14 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
     popup.window.close();
   });
 
-  it('menampilkan keadaan kosong tanpa membuat tombol cabut palsu', async () => {
+  it('menampilkan keadaan kosong tanpa tombol cabut palsu', async () => {
     const parent = new JSDOM('', { runScripts: 'outside-only', url: 'https://stockmaster.test/' });
     const popup = new JSDOM('', { runScripts: 'dangerously', url: 'https://stockmaster.test/scanner-history' });
     Object.defineProperty(popup.window, 'opener', { configurable: true, value: parent.window });
     parent.window.esc = value => String(value ?? '');
     parent.window.alert = () => {};
-    parent.window.scannerAdminAccessCall = async () => ({ sessions: [] });
     parent.window.open = () => popup.window;
+    parent.window.scannerAdminAccessCall = async () => ({ sessions: [] });
     parent.window.eval(adminListFunction);
     await parent.window.scannerAdminListCodes();
     expect(popup.window.document.body.textContent).toContain('Belum ada riwayat kode Scanner');
