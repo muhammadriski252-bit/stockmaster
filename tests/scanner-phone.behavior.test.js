@@ -143,4 +143,16 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     expect(sent).toHaveLength(0); w.close();
   });
 
+
+  it('menampilkan identitas supplier dan kategori pada hasil barang Scanner HP', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.ctx.items[0].supplierName = 'Supplier Satu';
+    w.ctx.items[0].categoryName = 'Kategori A';
+    w.renderItems();
+    const card = d.querySelector('#items .item');
+    expect(card.textContent).toContain('Supplier Satu');
+    expect(card.textContent).toContain('Kategori A');
+    w.close();
+  });
+
 });
