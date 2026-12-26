@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–54. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–66. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -10,7 +10,8 @@
 - Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
-- Kemampuan 55–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
+- Kemampuan 67–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -98,18 +99,18 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 55 | Menghitung jumlah unit per lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah dihitung dari posisi terkini. |
+| 55 | Menghitung jumlah unit per lokasi | TERSEDIA · UJI OTOMATIS | Jumlah dihitung dari posisi terkini. |
 | 56 | Menghitung barang unik per lokasi | TERSEDIA · UJI OTOMATIS | Kolom Barang unik tersedia. |
-| 57 | Menghitung jumlah supplier per lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Set supplier dihitung per kelompok lokasi. |
-| 58 | Mengurutkan lokasi berdasarkan jumlah unit | TERSEDIA · BELUM DIUJI TERPISAH | Hasil diurutkan berdasarkan qty. |
-| 59 | Menentukan rak paling sering berubah | BELUM | Belum ada agregasi frekuensi perpindahan per rak. |
-| 60 | Menentukan rak/area paling stabil | BELUM | Belum ada metrik stabilitas lokasi. |
-| 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | BELUM | Belum ada klasifikasi perubahan isi rak per sesi. |
-| 62 | Mendeteksi barang yang tersebar di banyak lokasi | SEBAGIAN | Jumlah lokasi tersebar dihitung di simulasi, belum menjadi analisis khusus per barang. |
-| 63 | Membandingkan kondisi gudang antara dua periode/SO | BELUM | Belum ada pemilih dua sesi untuk perbandingan lokasi. |
-| 64 | Menganalisis distribusi barang per tingkat/sekat | SEBAGIAN | Data tingkat/sekat tersedia pada pengelompokan, tetapi analisis tren khusus belum ada. |
-| 65 | Menganalisis tren kepadatan area dari waktu ke waktu | BELUM | Belum ada seri waktu kepadatan. |
-| 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | BELUM | Kapasitas fisik belum tersedia dan tidak boleh ditebak. |
+| 57 | Menghitung jumlah supplier per lokasi | TERSEDIA · UJI OTOMATIS | Set supplier dihitung per kelompok lokasi. |
+| 58 | Mengurutkan lokasi berdasarkan jumlah unit | TERSEDIA · UJI OTOMATIS | Hasil diurutkan berdasarkan qty. |
+| 59 | Menentukan rak paling sering berubah | TERSEDIA · UJI OTOMATIS | Frekuensi perubahan rak dihitung dari perbandingan posisi antar-SO, dengan hitungan perubahan per rak. |
+| 60 | Menentukan rak/area paling stabil | TERSEDIA · UJI OTOMATIS | Persentase stabilitas dihitung dari observasi rak yang dapat dibandingkan; riwayat tidak cukup ditandai terpisah. |
+| 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | TERSEDIA · UJI OTOMATIS | Klasifikasi mencakup muncul kembali, tidak ditemukan, pindah lokasi, jumlah berubah, dan tetap; tanpa menganggap ketiadaan baris sebagai barang hilang. |
+| 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Jumlah lokasi tersebar dihitung di simulasi, belum menjadi analisis khusus per barang. |
+| 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Belum ada pemilih dua sesi untuk perbandingan lokasi. |
+| 64 | Menganalisis distribusi barang per tingkat/sekat | TERSEDIA · UJI OTOMATIS | Data tingkat/sekat tersedia pada pengelompokan, tetapi analisis tren khusus belum ada. |
+| 65 | Menganalisis tren kepadatan area dari waktu ke waktu | TERSEDIA · UJI OTOMATIS | Tren per sesi menampilkan barang unik, lokasi terpakai, dan jumlah unit; sesi multi-supplier dihitung satu kali. |
+| 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | TERSEDIA · UJI OTOMATIS | Rasio hanya dihitung jika kapasitas positif tercatat pada master lokasi; jika tidak, tampil Tidak tersedia. |
 
 ## 7. Supplier, Merek & Kategori (10 kriteria)
 
@@ -170,7 +171,7 @@
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–54. Kemampuan 55–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–66. Kemampuan 67–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
