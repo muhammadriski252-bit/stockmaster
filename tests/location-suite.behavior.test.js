@@ -60,6 +60,15 @@ function app() {
   return dom;
 }
 
+
+function addSimulationItem(dom) {
+  dom.window.S.items.push({ id: 'I6', nama: 'Speaker Panasonic A', sku: 'SKU-F', merek: 'Panasonic', categoryId: 'C2' });
+  dom.window.S.sos.push({
+    id: 'SO-SIM', no: 'SO-SIM', done: true, doneAt: '2026-12-01T10:00:00Z',
+    lines: [{ itemId: 'I6', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [{ locationId: 'L2', locationCode: 'R1-S02-LANTAI', quantity: 2, complete: true }] }]
+  });
+}
+
 describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
   it('menampilkan sembilan modul dan memakai SO selesai saja', () => {
     const dom = app();
@@ -454,7 +463,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.HTMLAnchorElement.prototype.click = function () {};
     dom.window.LR_SUITE_EXPORT_HISTORY();
     const csv = await exported.text();
-    expect(csv).toContain('"Kulkas Panasonic A"');
+    expect(csv).toContain('"Microwave A"');
     expect(csv).not.toContain('"Mesin Cuci Panasonic B"');
     expect(csv).toContain('"SO-001"');
     dom.window.close();
@@ -694,9 +703,9 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.LR_SUITE_TAB('simulation');
     dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
     dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
-    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Kecil');
     const body = dom.window.document.querySelector('#lr-suite-body');
-    expect(body.textContent).toContain('Supplier A · Panasonic · Elektronik Besar');
+    expect(body.textContent).toContain('Supplier A · Panasonic · Elektronik Kecil');
     expect(body.textContent).toContain('Barang');
     expect(body.textContent).toContain('Lokasi tersebar');
     expect(body.textContent).toContain('Tinjau peluang pengelompokan');
@@ -708,10 +717,11 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('simulasi memilih lokasi tujuan, menyusun perpindahan multi-barang, dan tidak mengubah data SO', () => {
     const dom = app();
+    addSimulationItem(dom);
     dom.window.LR_SUITE_TAB('simulation');
     const before = JSON.stringify(dom.window.S.sos);
     const group = dom.window.document.querySelector('#lr-sim-group');
-    const target = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar'));
+    const target = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Kecil'));
     expect(target).toBeTruthy();
     group.value = target.value;
     dom.window.document.querySelector('#lr-sim-dest').value = 'L1';
@@ -729,10 +739,11 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('simulasi memeriksa kapasitas hanya dari metadata nyata dan menghitung status sebelum/sesudah', () => {
     const dom = app();
+    addSimulationItem(dom);
     dom.window.S.locs.find(x => x.id === 'L1').capacity = 5;
     dom.window.LR_SUITE_TAB('simulation');
     const group = dom.window.document.querySelector('#lr-sim-group');
-    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar')).value;
+    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Kecil')).value;
     dom.window.document.querySelector('#lr-sim-dest').value = 'L1';
     dom.window.LR_SUITE_SIMULATE();
     expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain('Melebihi kapasitas tercatat');
@@ -746,12 +757,13 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
 
   it('peringkat simulasi memakai skor manfaat dikurangi penalti data dan ekspor membandingkan sebelum/sesudah', async () => {
     const dom = app();
+    addSimulationItem(dom);
     dom.window.LR_SUITE_TAB('simulation');
     const body = dom.window.document.querySelector('#lr-suite-body');
     expect(body.textContent).toContain('Skor prioritas');
     expect(body.textContent).toContain('Potensi pengurangan sebaran');
     const group = body.querySelector('#lr-sim-group');
-    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Besar')).value;
+    group.value = [...group.options].find(x => x.textContent.includes('Supplier A · Panasonic · Elektronik Kecil')).value;
     body.querySelector('#lr-sim-dest').value = 'L1';
     dom.window.LR_SUITE_SIMULATE();
     dom.window.Blob = globalThis.Blob;
