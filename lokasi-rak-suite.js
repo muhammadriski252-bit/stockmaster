@@ -44,23 +44,29 @@
  }
  function mapPage(rs){
   var cur=filt(current(rs)).filter(function(x){return x.id&&x.qty>0&&!x.notFound});
-  var areas=new Map();
+  var locations=new Map();
   cur.forEach(function(x){
-   var area=x.area||"Area belum tercatat";
-   if(!areas.has(area))areas.set(area,[]);
-   areas.get(area).push(x);
+   var key=x.id||x.code||x.locName;
+   if(!locations.has(key))locations.set(key,{id:x.id,code:x.code||x.locName,locName:x.locName,area:x.area||"Area belum tercatat",rack:x.rack||"Rak belum tercatat",tier:x.tier||"Tingkat belum tercatat",section:x.section||"",items:[],qty:0,suppliers:new Set()});
+   var node=locations.get(key);node.items.push(x);node.qty+=x.qty;node.suppliers.add(x.supplier);
   });
+  var areas=new Map();
+  [...locations.values()].forEach(function(x){if(!areas.has(x.area))areas.set(x.area,[]);areas.get(x.area).push(x)});
   var html=filters(rs);
-  if(!cur.length)return html+card("Peta Gudang",'<div class="em">Belum ada posisi barang dari SO selesai.</div>');
-  areas.forEach(function(items,area){
-   var groups=new Map();
-   items.forEach(function(x){var key=(x.rack||"Rak belum tercatat")+" · "+(x.tier||"Tingkat belum tercatat");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});
-   var body="";
-   groups.forEach(function(list,label){
-    body+='<div style="margin:8px 0"><b>'+esc(label)+'</b><div class="row">'+list.map(function(x){return '<div class="tile"><b>'+esc(x.code||x.locName)+'</b><span>'+esc(x.name)+'</span><small>'+x.qty+' unit · '+esc(x.supplier)+'</small></div>'}).join("")+'</div></div>';
+  if(!cur.length)return html+card("Peta Gudang",'<div class="em">Belum ada posisi barang dari Stock Opname selesai.</div>');
+  var areaIndex=0;
+  areas.forEach(function(nodes,area){
+   nodes.sort(function(a,b){return String(a.code).localeCompare(String(b.code),"id",{numeric:true})});
+   var body='<div class="lr-map-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">';
+   nodes.forEach(function(node,index){
+    var x=(index%4)+1,y=Math.floor(index/4)+1,detail=node.items.map(function(it){return '<div class="mu" style="font-size:12px">'+esc(it.name)+' · '+it.qty+' unit · '+esc(it.supplier)+'</div>'}).join("");
+    body+='<button type="button" class="tile lr-map-node" data-location-code="'+esc(node.code)+'" data-map-x="'+x+'" data-map-y="'+y+'" style="text-align:left;cursor:pointer;min-height:92px" onclick="LR_SUITE_OPEN_LOCATION(this.dataset.locationCode)"><b>'+esc(node.code)+'</b><span>'+esc(node.rack)+' · '+esc(node.tier)+'</span><small>'+node.qty+' unit · '+node.items.length+' baris · '+node.suppliers.size+' supplier</small>'+detail+'</button>';
    });
-   html+=card(area,body);
+   body+='</div>';
+   html+=card(area+' · Peta Interaktif',body);
+   areaIndex++;
   });
+  html+='<p class="mu">Koordinat X/Y adalah posisi kisi untuk navigasi visual, bukan ukuran atau jarak fisik gudang. Peta memakai lokasi dan isi dari SO selesai; klik satu lokasi untuk membuka pencarian barang di lokasi tersebut.</p>';
   return html;
  }
  function searchPage(rs){
@@ -144,6 +150,7 @@
  window.LR_SUITE_EXPORT_ISSUES=function(){var rs=rows(),cur=current(rs),iss=issues(rs,cur);exportCSV("temuan-validasi-lokasi.csv",[["Temuan","Barang","Supplier","Sesi","Keterangan"],...iss.map(function(x){return [x.kind,x.x.name,x.x.supplier,x.x.session,x.why]})])};
  var mods=[["dashboard","Dashboard & Laporan"],["manage","Kelola Lokasi"],["map","Peta Gudang"],["search","Pencarian & Pelacakan"],["history","Riwayat & Pergerakan"],["racks","Analisis Rak & Area"],["groups","Supplier, Merek & Kategori"],["monitor","Pemantauan & Validasi"],["simulation","Simulasi & Rekomendasi"]];
  function body(){var rs=rows(),cur=current(rs),mv=moves(rs),iss=issues(rs,cur);switch(st.tab){case "manage":return originalPage?originalPage():"<div class=em>Kelola Lokasi tidak tersedia.</div>";case "map":return mapPage(rs);case "search":return searchPage(rs);case "history":return historyPage(rs,mv);case "racks":return rackPage(rs,mv)+analysisPage(rs,mv)+comparePage(rs);case "groups":return groupsPage(rs);case "monitor":return monitorPage(rs,cur,mv,iss);case "simulation":return simulationPage(rs);default:return dashboard(rs,cur,mv,iss)}}
+ window.LR_SUITE_OPEN_LOCATION=function(code){st.q=String(code||"");st.tab="search";window.render()};
  window.LR_SUITE_TAB=function(k){if(k==="reports")k="dashboard";if(mods.some(function(x){return x[0]===k})){st.tab=k;window.render()}};
  window.LR_SUITE_FILTER=function(k,v){st[k]=v;var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body()};
  window.LR_SUITE_RESET=function(){st.q=st.supplier=st.brand=st.category=st.period="";var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body()};
