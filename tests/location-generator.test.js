@@ -107,7 +107,7 @@ describe('Generator Lokasi & Rak fleksibel', () => {
   it('generator benar-benar membentuk sekat untuk Display dan Perakit', () => {
     const countFn = extractFunction(html, 'locGenCount');
     const buildFn = extractFunction(html, 'locGenBuild');
-    const build = new Function('LOCGEN', countFn + '\\n' + buildFn + '\\nreturn locGenBuild();');
+    const build = new Function('LOCGEN', countFn + '\n' + buildFn + '\nreturn locGenBuild();');
     const generated = build({ counts: { kasur: 0, r1: 0, kulkas: 0, r2: 0, r3: 0, r4: 0, r5: 0, mesincuci: 0, display: 2, perakit: 1 } });
     const codes = generated.map(x => x.kode);
     expect(codes).toContain('DISPLAY-S01');
