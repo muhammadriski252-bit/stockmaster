@@ -327,4 +327,38 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('peta menampilkan kode, nama barang, supplier, jumlah, dan kisi lokasi yang dapat diklik', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('map');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    const node = body.querySelector('[data-location-code="R1-S02-LANTAI"]');
+    expect(node).toBeTruthy();
+    expect(node.dataset.mapX).toBeTruthy();
+    expect(node.dataset.mapY).toBeTruthy();
+    expect(node.textContent).toContain('Kulkas Panasonic A');
+    expect(node.textContent).toContain('Supplier A');
+    expect(node.textContent).toContain('2 unit');
+    expect(body.textContent).toContain('Koordinat X/Y');
+    dom.window.LR_SUITE_OPEN_LOCATION('R1-S02-LANTAI');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain('Pencarian & Pelacakan');
+    expect(dom.window.document.querySelector('#lr-suite-body').textContent).toContain('R1-S02-LANTAI');
+    dom.window.close();
+  });
+
+  it('filter gabungan supplier, merek, kategori, dan periode menyaring peta tanpa memasukkan SO aktif', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('map');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier B');
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    dom.window.LR_SUITE_FILTER('period', '2026-03');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Supplier B');
+    expect(body.textContent).toContain('Mesin Cuci Panasonic B');
+    expect(body.textContent).not.toContain('Kulkas Panasonic A');
+    expect(body.textContent).not.toContain('SO-AKTIF');
+    dom.window.close();
+  });
+
 });
