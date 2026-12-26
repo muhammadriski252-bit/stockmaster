@@ -75,4 +75,47 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+  it('mewajibkan nama petugas dan menyimpan identitasnya pada hitungan yang dikirim', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true})};
+    };
+    w.pick('A');
+    d.querySelector('#location').value = 'L1';
+    d.querySelector('#qty').value = '2';
+    await d.querySelector('#save').onclick();
+    expect(d.querySelector('#saveMsg').textContent).toContain('Nama petugas wajib diisi');
+    expect(sent).toHaveLength(0);
+    d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#petugas').dispatchEvent(new w.Event('input'));
+    await d.querySelector('#save').onclick();
+    expect(w.localStorage.getItem('stockmaster_scanner_petugas')).toBe('Petugas Uji');
+    expect(sent[0].device).toBe('HP Petugas · Petugas Uji');
+    expect(sent[0].quantity).toBe(2);
+    w.close();
+  });
+
+  it('mewajibkan catatan untuk barang tidak ditemukan dengan jumlah nol', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true})};
+    };
+    w.pick('A');
+    d.querySelector('#location').value = 'L1';
+    d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#qty').value = '0';
+    await d.querySelector('#save').onclick();
+    expect(d.querySelector('#saveMsg').textContent).toContain('Catatan wajib diisi');
+    expect(sent).toHaveLength(0);
+    d.querySelector('#note').value = 'Barang tidak ditemukan';
+    await d.querySelector('#save').onclick();
+    expect(sent[0].quantity).toBe(0);
+    expect(sent[0].note).toBe('Barang tidak ditemukan');
+    w.close();
+  });
+
 });
