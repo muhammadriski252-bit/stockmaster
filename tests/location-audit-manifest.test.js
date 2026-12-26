@@ -20,6 +20,14 @@ describe('Audit Lokasi & Rak — daftar 100 kriteria', () => {
     expect(statuses.filter(x => x === 'BELUM TERSEDIA')).toHaveLength(0);
   });
 
+  it('menghitung status seluruh 100 kriteria sesuai bukti uji', () => {
+    const statuses = [...audit.matchAll(/^\\|\\s*\\d+\\s*\\|.*?\\|\\s*(TERSEDIA · UJI OTOMATIS|TERSEDIA · UJI STATIS|TERSEDIA · BELUM DIUJI TERPISAH|SEBAGIAN|BELUM TERSEDIA)\\s*\\|/gm)].map(match => match[1]);
+    expect(statuses).toHaveLength(100);
+    expect(statuses.filter(x => x === 'TERSEDIA · UJI OTOMATIS')).toHaveLength(98);
+    expect(statuses.filter(x => x === 'SEBAGIAN')).toHaveLength(2);
+    expect(statuses.filter(x => x === 'TERSEDIA · UJI STATIS' || x === 'TERSEDIA · BELUM DIUJI TERPISAH' || x === 'BELUM TERSEDIA')).toHaveLength(0);
+  });
+
   it('mencatat batas audit dan temuan posisi historis', () => {
     expect(audit).toContain('Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.');
     expect(audit).toContain('posisi valid terakhir');
