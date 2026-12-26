@@ -9,7 +9,7 @@ async function phone() {
   if (!script) throw new Error('Scanner HP script tidak ditemukan');
   dom.window.eval(script.textContent);
   dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'}],items:[
-    {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1'},
+    {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1',supplierName:'Supplier Satu',categoryName:'Kategori A'},
     {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
   ]}) });
   dom.window.document.querySelector('#code').value = '0123456789ABCDEF';
@@ -146,9 +146,8 @@ describe('Scanner HP — perilaku input dan kamera', () => {
 
   it('menampilkan identitas supplier dan kategori pada hasil barang Scanner HP', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
-    w.ctx.items[0].supplierName = 'Supplier Satu';
-    w.ctx.items[0].categoryName = 'Kategori A';
-    w.renderItems();
+    w.document.querySelector('#search').value = 'Barang';
+    w.document.querySelector('#search').dispatchEvent(new w.Event('input'));
     const card = d.querySelector('#items .item');
     expect(card.textContent).toContain('Supplier Satu');
     expect(card.textContent).toContain('Kategori A');
