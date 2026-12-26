@@ -57,8 +57,8 @@ describe('Tujuh kemampuan struktur dan pencetakan lokasi', () => {
       {id:'F1',kode:'R1-S01-LANTAI',nama:'Sekat 1',area:'Rak 1',rak:'1',tingkat:'Lantai 1'},
       {id:'T1S2',kode:'R1-S02-T1',nama:'Sekat 2',area:'Rak 1',rak:'1',tingkat:'Tingkat 1'}
     ]));
-    const summaries=[...dom.window.document.querySelectorAll('details details > summary')].map(x=>x.textContent.trim());
-    expect(summaries.slice(0,3).map(x=>x.split(/\s+/).slice(0,2).join(' '))).toEqual(['Lantai 1','Tingkat 1','Tingkat 2']);
+    const summaries=[...dom.window.document.querySelectorAll('details details > summary b')].map(x=>x.textContent.trim());
+    expect(summaries.slice(0,3)).toEqual(['Lantai 1','Tingkat 1','Tingkat 2']);
     const tier=[...dom.window.document.querySelectorAll('details details')].find(x=>x.querySelector('summary')?.textContent.includes('Tingkat 1'));
     expect(tier.textContent.indexOf('Sekat 2')).toBeLessThan(tier.textContent.indexOf('Sekat 10'));
     dom.window.close();
