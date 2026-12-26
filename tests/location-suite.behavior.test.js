@@ -460,4 +460,101 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('analisis rak menghitung unit, barang unik, supplier, dan urutan jumlah per lokasi', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('racks');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Jumlah unit');
+    expect(body.textContent).toContain('Barang unik');
+    expect(body.textContent).toContain('Supplier');
+    expect(body.textContent).toContain('Area Depan · Rak 1');
+    expect(body.textContent).toContain('Lantai 1');
+    dom.window.close();
+  });
+
+  it('analisis menghitung rak sering berubah, stabilitas, dan tren per sesi SO gabungan', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO-CLASS', no: 'SO-CLASS', done: true, doneAt: '2026-08-01T10:00:00Z',
+      lines: [
+        { itemId: 'I1', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [{ locationId: 'L3', locationCode: 'R2-S01-T1', quantity: 2, complete: true }] },
+        { itemId: 'I2', supplierId: 'B', rounds: [{ v: 0 }], final: 0, locationCounts: [] },
+        { itemId: 'I3', supplierId: 'C', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L2', locationCode: 'R1-S02-LANTAI', quantity: 1, complete: true }] },
+        { itemId: 'I4', supplierId: 'A', rounds: [{ v: 5 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 2, complete: true }, { locationId: 'L2', locationCode: 'R1-S02-LANTAI', quantity: 3, complete: true }] },
+        { itemId: 'I6', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] }
+      ]
+    });
+    dom.window.S.items.push({ id: 'I6', nama: 'Barang Stabil', sku: 'SKU-F', merek: 'Panasonic', categoryId: 'C1' });
+    dom.window.S.sos.find(x => x.id === 'SO-MULTI').lines.push({ itemId: 'I6', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] });
+    dom.window.LR_SUITE_TAB('racks');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('Rak Paling Sering Berubah & Stabil');
+    expect(body.textContent).toContain('Rak 1');
+    expect(body.textContent).toContain('Rak 2');
+    expect(body.textContent).toContain('50.0%');
+    expect(body.textContent).toContain('Tren Kepadatan Lokasi per SO');
+    expect(body.textContent).toContain('SO-GABUNGAN');
+    expect(body.textContent).toContain('Barang Stabil');
+    expect(body.textContent).toContain('Baru ditemukan kembali');
+    expect(body.textContent).toContain('Tidak ditemukan');
+    expect(body.textContent).toContain('Pindah lokasi');
+    expect(body.textContent).toContain('Jumlah berubah');
+    expect(body.textContent).toContain('Tetap');
+    dom.window.close();
+  });
+
+  it('analisis mendeteksi satu barang yang tersebar di beberapa lokasi', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('racks');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Barang Tersebar di Beberapa Lokasi');
+    expect(body).toContain('Microwave A');
+    expect(body).toContain('R1-S01-LANTAI');
+    expect(body).toContain('R1-S02-LANTAI');
+    dom.window.close();
+  });
+
+  it('perbandingan dua SO membedakan data tidak tercatat dari status hilang yang eksplisit', () => {
+    const dom = app();
+    dom.window.S.sos.push({
+      id: 'SO-CLASS', no: 'SO-CLASS', done: true, doneAt: '2026-08-01T10:00:00Z',
+      lines: [
+        { itemId: 'I1', supplierId: 'A', rounds: [{ v: 2 }], final: 0, locationCounts: [{ locationId: 'L3', locationCode: 'R2-S01-T1', quantity: 2, complete: true }] },
+        { itemId: 'I2', supplierId: 'B', rounds: [{ v: 0 }], final: 0, locationCounts: [] },
+        { itemId: 'I3', supplierId: 'C', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L2', locationCode: 'R1-S02-LANTAI', quantity: 1, complete: true }] },
+        { itemId: 'I4', supplierId: 'A', rounds: [{ v: 5 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 2, complete: true }, { locationId: 'L2', locationCode: 'R1-S02-LANTAI', quantity: 3, complete: true }] },
+        { itemId: 'I6', supplierId: 'A', rounds: [{ v: 1 }], final: 0, locationCounts: [{ locationId: 'L1', locationCode: 'R1-S01-LANTAI', quantity: 1, complete: true }] }
+      ]
+    });
+    dom.window.S.items.push({ id: 'I6', nama: 'Barang Stabil', sku: 'SKU-F', merek: 'Panasonic', categoryId: 'C1' });
+    dom.window.S.sos.find(x => x.id === 'SO-MULTI').lines.push({ itemId: 'I6', supplierId: 'A', rounds: [{ v: 0 }], final: 0, locationCounts: [] });
+    dom.window.LR_SUITE_TAB('racks');
+    dom.window.document.querySelector('#lr-compare-a').value = 'SO-MULTI';
+    dom.window.document.querySelector('#lr-compare-b').value = 'SO-CLASS';
+    dom.window.LR_SUITE_COMPARE();
+    const result = dom.window.document.querySelector('#lr-compare-result').textContent;
+    expect(result).toContain('Baru ditemukan pada SO kedua');
+    expect(result).toContain('Tidak ditemukan pada SO kedua');
+    expect(result).toContain('Tidak tercatat di SO pertama (cakupan tidak diketahui)');
+    dom.window.document.querySelector('#lr-compare-a').value = 'SO-MULTILOC';
+    dom.window.document.querySelector('#lr-compare-b').value = 'SO-CLASS';
+    dom.window.LR_SUITE_COMPARE();
+    expect(dom.window.document.querySelector('#lr-compare-result').textContent).toContain('Jumlah berubah');
+    dom.window.close();
+  });
+
+  it('rasio kapasitas hanya dihitung dari kapasitas fisik yang benar-benar tercatat', () => {
+    const dom = app();
+    dom.window.S.locs.find(x => x.id === 'L1').capacity = 4;
+    dom.window.LR_SUITE_TAB('racks');
+    const body = dom.window.document.querySelector('#lr-suite-body').textContent;
+    expect(body).toContain('Kapasitas tercatat');
+    expect(body).toContain('Rasio terpakai');
+    expect(body).toContain('75.0%');
+    expect(body).toContain('Tidak tersedia');
+    expect(body).toContain('Kapasitas fisik sudah tercatat');
+    dom.window.close();
+  });
+
 });
