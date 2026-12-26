@@ -104,6 +104,27 @@ describe('Generator Lokasi & Rak fleksibel', () => {
     expect(html).toContain('const KINDS=["items","suppliers","cats","locs"');
   });
 
+  it('generator benar-benar membentuk sekat untuk Display dan Perakit', () => {
+    const countFn = extractFunction(html, 'locGenCount');
+    const buildFn = extractFunction(html, 'locGenBuild');
+    const build = new Function('LOCGEN', countFn + '\\n' + buildFn + '\\nreturn locGenBuild();');
+    const generated = build({ counts: { kasur: 0, r1: 0, kulkas: 0, r2: 0, r3: 0, r4: 0, r5: 0, mesincuci: 0, display: 2, perakit: 1 } });
+    const codes = generated.map(x => x.kode);
+    expect(codes).toContain('DISPLAY-S01');
+    expect(codes).toContain('DISPLAY-S02');
+    expect(codes).toContain('PERAKIT-S01');
+    expect(generated.find(x => x.kode === 'DISPLAY-S01')).toMatchObject({ area: 'Area Display', tingkat: 'Lantai 1' });
+    expect(generated.find(x => x.kode === 'PERAKIT-S01')).toMatchObject({ area: 'Area Perakit', tingkat: 'Lantai 1' });
+  });
+
+  it('kelompok lokasi utama mencakup seluruh rak dan area yang disetujui', () => {
+    for (const title of ['Rak 1', 'Rak 2', 'Rak 3', 'Rak 4', 'Rak 5', 'Area Kasur', 'Area Kulkas', 'Area Mesin Cuci', 'Area Display', 'Area Perakit']) {
+      expect(locationModule).toContain('title:"' + title + '"');
+    }
+    expect(locationModule).toContain('prefix:"MESIN-CUCI"');
+    expect(locationModule).toContain('MESIN-?CUCI-');
+  });
+
   it('mengedit nama dan keterangan tanpa mengubah kode lokasi', () => {
     const S = { locs: [{ id: 'L1', kode: 'R1-S01-LANTAI', nama: 'Nama lama', ket: 'Catatan lama', tingkat: 'Lantai 1' }], items: [], sos: [] };
     const a = locationActions({ S, prompts: ['Nama baru', 'Catatan baru'] });
