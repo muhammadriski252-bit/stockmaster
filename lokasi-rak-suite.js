@@ -112,7 +112,7 @@
    var z=g.get(key);z.items.add(x.key);z.sup.add(x.supplier);z.qty+=x.qty;
   });
   var data=[...g.values()].sort(function(a,b){return b.qty-a.qty});
-  return filters(rs)+card("Analisis Rak & Area",'<p class="mu">Kepadatan menunjukkan jumlah dan variasi barang yang tercatat. Rasio kapasitas hanya dihitung bila kapasitas fisik sudah tercatat pada master lokasi; sistem tidak menebak kapasitas.</p>'+table(data,[["Lokasi",function(x){return esc(x.key)}],["Barang unik",function(x){return x.items.size}],["Supplier",function(x){return x.sup.size}],["Jumlah unit",function(x){return x.qty}],["Kapasitas tercatat",function(x){return x.capacity===null?"Tidak tersedia":x.capacity}],["Rasio terpakai",function(x){return x.capacity===null?"—":(x.qty/x.capacity*100).toFixed(1)+"%"}]]));
+  return filters(rs)+card("Analisis Rak & Area",'<p class="mu">Kepadatan menunjukkan jumlah dan variasi barang yang tercatat. Rasio kapasitas hanya dihitung bila Kapasitas fisik sudah tercatat pada master lokasi. Kapasitas tidak ditebak jika metadata fisik tidak tersedia.</p>'+table(data,[["Lokasi",function(x){return esc(x.key)}],["Barang unik",function(x){return x.items.size}],["Supplier",function(x){return x.sup.size}],["Jumlah unit",function(x){return x.qty}],["Kapasitas tercatat",function(x){return x.capacity===null?"Tidak tersedia":x.capacity}],["Rasio terpakai",function(x){return x.capacity===null?"—":(x.qty/x.capacity*100).toFixed(1)+"%"}]]));
  }
  function groupsPage(rs,mv){
   var a=filt(current(rs));
