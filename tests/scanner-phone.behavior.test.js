@@ -3,21 +3,23 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const html = readFileSync('scanner-phone.html', 'utf8');
-function phone() {
+async function phone() {
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://stockmaster.test/scanner-phone.html' });
   const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
   if (!script) throw new Error('Scanner HP script tidak ditemukan');
   dom.window.eval(script.textContent);
-  dom.window.eval(`ctx={so:{id:'SO-1'},items:[
+  dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'}],items:[
     {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1'},
     {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
-  ]};`);
+  ]}) });
+  dom.window.document.querySelector('#code').value = '0123456789ABCDEF';
+  await dom.window.document.querySelector('#connect').onclick();
   return dom;
 }
 
 describe('Scanner HP — perilaku input dan kamera', () => {
   it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', () => {
-    const dom = phone(), w = dom.window, d = w.document;
+    const dom = await phone(), w = dom.window, d = w.document;
     w.pick('A');
     d.querySelector('#qty').value = '7';
     d.querySelector('#note').value = 'catatan barang A';
@@ -42,21 +44,21 @@ describe('Scanner HP — perilaku input dan kamera', () => {
 
   it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', () => {
     const dom = phone(), w = dom.window, d = w.document;
-    w.eval('let testClock=1000; Date.now=()=>testClock');
+    w.__clock=1000; w.Date.now=()=>w.__clock;
     expect(w.handleCameraResult('111')).toBe(true);
     expect(d.querySelector('#qty').value).toBe('1');
     expect(w.handleCameraResult('111')).toBe(false);
     expect(d.querySelector('#qty').value).toBe('1');
-    w.eval('testClock=2000');
+    w.__clock=2000;
     w.handleCameraMiss();
-    w.eval('testClock=3001');
+    w.__clock=3001;
     w.handleCameraMiss();
     expect(w.handleCameraResult('111')).toBe(true);
     expect(d.querySelector('#qty').value).toBe('2');
     w.close();
   });
   it('menyimpan hitungan offline per barang/lokasi dan menyinkronkan versi terbaru saat online', async () => {
-    const dom = phone(), w = dom.window;
+    const dom = await phone(), w = dom.window;
     w.eval('code="0123456789ABCDEF"; Object.defineProperty(navigator,"onLine",{configurable:true,value:false})');
     expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:4})).toBe(1);
     expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:8})).toBe(1);
