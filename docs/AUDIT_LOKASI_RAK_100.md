@@ -1,0 +1,171 @@
+# Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
+
+**Basis audit:** `main` pada commit `256ca61fc5edf02197b0658b87e3951aed178203` (26 Desember 2026). Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+
+## Ringkasan hasil
+
+- **100 kriteria** dibagi ke 9 modul.
+- Ada kemampuan yang sudah tersedia, tetapi belum memiliki tes perilaku khusus.
+- Beberapa kemampuan masih sebagian atau belum dibuat.
+- Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
+- Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
+
+
+## 1. Dashboard & Laporan (10 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 1 | Menu 9 modul utama tampil | TERSEDIA · UJI OTOMATIS | Sembilan label menu dirender; tes kontrak memeriksa semua label. |
+| 2 | Jumlah sesi SO selesai | TERSEDIA · UJI OTOMATIS | Dashboard mengambil sesi done=true. |
+| 3 | Jumlah barang terpetakan | TERSEDIA · UJI OTOMATIS | Menghitung identitas barang pada posisi terkini. |
+| 4 | Jumlah lokasi terpakai | TERSEDIA · UJI OTOMATIS | Menghitung ID lokasi pada posisi terkini. |
+| 5 | Jumlah perubahan posisi | TERSEDIA · BELUM DIUJI TERPISAH | Metrik memakai hasil fungsi deteksi perpindahan. |
+| 6 | Jumlah temuan validasi | TERSEDIA · BELUM DIUJI TERPISAH | Metrik mengambil jumlah temuan pemantauan. |
+| 7 | Menampilkan sesi SO terakhir selesai | TERSEDIA · UJI OTOMATIS | Tes memeriksa panel sesi terakhir. |
+| 8 | Ekspor ringkasan ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Tombol dan fungsi ekspor tersedia. |
+| 9 | Ekspor riwayat ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Tombol dan fungsi ekspor riwayat tersedia. |
+| 10 | Filter dashboard dan laporan ikut menyaring seluruh metrik | BELUM | Metrik dashboard/laporan dihitung dari data keseluruhan, tidak mengikuti seluruh filter tampilan. |
+
+## 2. Kelola Lokasi (12 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 11 | Menampilkan kelompok area/rak master | TERSEDIA · BELUM DIUJI PER KELOMPOK | Pengelola struktur lama tetap dipanggil. |
+| 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI STATIS | Hierarki generator/pengelola mengelompokkan Lantai dan Tingkat. |
+| 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI STATIS | Susunan sekat tersedia pada pengelola. |
+| 14 | Menambah tingkat | TERSEDIA · BELUM DIUJI PERILAKU | Aksi tambah tingkat tersedia. |
+| 15 | Menambah sekat pada tingkat tertentu | TERSEDIA · BELUM DIUJI PERILAKU | Aksi tambah sekat tersedia. |
+| 16 | Mengedit nama/keterangan lokasi tanpa mengganti kode | TERSEDIA · BELUM DIUJI PERILAKU | Aturan dipaparkan pada pengelola dan aksi edit tersedia. |
+| 17 | Menghapus lokasi dengan perlindungan relasi/riwayat | TERSEDIA · BELUM DIUJI PERILAKU | Penghapusan ditolak bila lokasi terkait barang/riwayat. |
+| 18 | Mencetak satu label lokasi | TERSEDIA · UJI STATIS | Aksi label dan fungsi cetak tersedia. |
+| 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI STATIS | Aksi cetak tingkat tersedia. |
+| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · BELUM DIUJI PERILAKU | Aksi cetak kelompok tersedia. |
+| 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI STATIS | Kedua jalur cetak tersedia. |
+| 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | SEBAGIAN | Generator inti tersedia, tetapi opsi generator perlu diverifikasi untuk Display/Perakit; belum dibuktikan lengkap. |
+
+## 3. Peta Gudang (10 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 23 | Mengambil posisi dari SO selesai saja | TERSEDIA · UJI OTOMATIS | SO aktif tidak menimpa posisi terbaru. |
+| 24 | Menampilkan pengelompokan per area | TERSEDIA · UJI OTOMATIS | Tes memeriksa Area Depan. |
+| 25 | Menampilkan pengelompokan per rak | TERSEDIA · UJI OTOMATIS | Tes memeriksa Rak 1. |
+| 26 | Menampilkan tingkat/lantai | TERSEDIA · UJI OTOMATIS | Tes memeriksa Lantai 1. |
+| 27 | Menampilkan kode lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Kode lokasi ditampilkan pada kartu lokasi. |
+| 28 | Menampilkan nama barang, supplier, dan jumlah | TERSEDIA · BELUM DIUJI TERPISAH | Informasi muncul pada kartu posisi. |
+| 29 | Satu barang dapat muncul pada beberapa lokasi | TERSEDIA · UJI OTOMATIS | Tes multi-lokasi tersedia. |
+| 30 | Menampilkan hanya posisi terkini | TERSEDIA · UJI OTOMATIS | Fungsi current memilih observasi terbaru. |
+| 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · BELUM DIUJI LENGKAP | Komponen filter tersedia; kombinasi lengkap belum diuji. |
+| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | BELUM | Saat ini tampilan berupa kelompok dan kartu, bukan denah spasial. |
+
+## 4. Pencarian & Pelacakan (10 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 33 | Cari berdasarkan nama barang | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa nama. |
+| 34 | Cari berdasarkan SKU/kode barang | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa SKU. |
+| 35 | Cari berdasarkan supplier | TERSEDIA · UJI OTOMATIS | Filter supplier diuji. |
+| 36 | Cari berdasarkan merek | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian dan filter merek tersedia. |
+| 37 | Cari berdasarkan kategori | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian dan filter kategori tersedia. |
+| 38 | Cari berdasarkan kode lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa kode lokasi. |
+| 39 | Cari berdasarkan area/rak/tingkat/sekat | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa komponen lokasi. |
+| 40 | Cari berdasarkan nomor sesi SO | TERSEDIA · BELUM DIUJI TERPISAH | Field pencarian memeriksa identitas sesi. |
+| 41 | Filter gabungan supplier, merek, kategori, dan periode | SEBAGIAN | Kontrol filter tersedia; interaksi gabungan belum tercakup tes. |
+| 42 | Cari langsung dengan barcode/alias barcode | BELUM | Barcode tidak termasuk field pencarian suite ini. |
+
+## 5. Riwayat & Pergerakan (12 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 43 | Menyimpan tampilan riwayat dari semua SO selesai | TERSEDIA · UJI OTOMATIS | Riwayat dirakit dari seluruh sesi selesai. |
+| 44 | Mengurutkan riwayat berdasarkan waktu | TERSEDIA · BELUM DIUJI TERPISAH | Riwayat diurutkan menurun menurut waktu. |
+| 45 | Menampilkan sesi asal dan sesi tujuan perpindahan | TERSEDIA · UJI OTOMATIS | Tes memeriksa SO-001 dan SO-002. |
+| 46 | Menampilkan posisi lama dan posisi baru | TERSEDIA · UJI OTOMATIS | Kolom posisi lama/baru tersedia. |
+| 47 | Mendukung satu barang dengan beberapa posisi | TERSEDIA · UJI OTOMATIS | Model observasi menyimpan kumpulan posisi. |
+| 48 | Perubahan jumlah tanpa perubahan lokasi tidak dihitung sebagai perpindahan | TERSEDIA · UJI OTOMATIS | Aturan perpindahan membandingkan posisi, bukan kuantitas. |
+| 49 | Mengabaikan observasi yang berkonflik dari hitungan perpindahan | TERSEDIA · UJI OTOMATIS | Konflik dikecualikan dari moves(). |
+| 50 | Menandai dua sesi dengan waktu sama dan posisi berbeda sebagai konflik | TERSEDIA · UJI OTOMATIS | Tes memeriksa dua posisi konflik. |
+| 51 | Filter riwayat berdasarkan supplier | TERSEDIA · BELUM DIUJI TERPISAH | Filter supplier diterapkan pada riwayat. |
+| 52 | Filter riwayat berdasarkan merek/kategori/periode | SEBAGIAN | Filter tersedia, tetapi belum diuji seluruh kombinasi. |
+| 53 | Pencarian teks di seluruh riwayat | TERSEDIA · BELUM DIUJI TERPISAH | Fungsi filt() dipakai untuk daftar riwayat. |
+| 54 | Ekspor detail riwayat ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Fungsi ekspor riwayat tersedia. |
+
+## 6. Analisis Rak & Area (12 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 55 | Menghitung jumlah unit per lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah dihitung dari posisi terkini. |
+| 56 | Menghitung barang unik per lokasi | TERSEDIA · UJI OTOMATIS | Kolom Barang unik tersedia. |
+| 57 | Menghitung jumlah supplier per lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Set supplier dihitung per kelompok lokasi. |
+| 58 | Mengurutkan lokasi berdasarkan jumlah unit | TERSEDIA · BELUM DIUJI TERPISAH | Hasil diurutkan berdasarkan qty. |
+| 59 | Menentukan rak paling sering berubah | BELUM | Belum ada agregasi frekuensi perpindahan per rak. |
+| 60 | Menentukan rak/area paling stabil | BELUM | Belum ada metrik stabilitas lokasi. |
+| 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | BELUM | Belum ada klasifikasi perubahan isi rak per sesi. |
+| 62 | Mendeteksi barang yang tersebar di banyak lokasi | SEBAGIAN | Jumlah lokasi tersebar dihitung di simulasi, belum menjadi analisis khusus per barang. |
+| 63 | Membandingkan kondisi gudang antara dua periode/SO | BELUM | Belum ada pemilih dua sesi untuk perbandingan lokasi. |
+| 64 | Menganalisis distribusi barang per tingkat/sekat | SEBAGIAN | Data tingkat/sekat tersedia pada pengelompokan, tetapi analisis tren khusus belum ada. |
+| 65 | Menganalisis tren kepadatan area dari waktu ke waktu | BELUM | Belum ada seri waktu kepadatan. |
+| 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | BELUM | Kapasitas fisik belum tersedia dan tidak boleh ditebak. |
+
+## 7. Supplier, Merek & Kategori (10 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 67 | Rekap distribusi barang per supplier | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Supplier tersedia. |
+| 68 | Rekap distribusi barang per merek | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Merek tersedia. |
+| 69 | Rekap distribusi barang per kategori | TERSEDIA · UJI OTOMATIS | Tabel Distribusi Kategori tersedia. |
+| 70 | Menghitung barang unik per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Set identitas barang dihitung per kelompok. |
+| 71 | Menghitung lokasi per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Set lokasi dihitung per kelompok. |
+| 72 | Menghitung total unit per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Qty dijumlahkan per kelompok. |
+| 73 | Filter data per supplier | TERSEDIA · UJI OTOMATIS | Tes filter supplier memastikan supplier lain tidak ikut. |
+| 74 | Filter data per merek | TERSEDIA · BELUM DIUJI TERPISAH | Filter merek tersedia. |
+| 75 | Filter data per kategori | TERSEDIA · BELUM DIUJI TERPISAH | Filter kategori tersedia. |
+| 76 | Menjaga identitas barang supplier berbeda tetap terpisah meski merek/nama sama | TERSEDIA · UJI OTOMATIS | Kunci identitas menyertakan supplier dan tes multi-supplier tersedia. |
+
+## 8. Pemantauan & Validasi (12 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 77 | Mendeteksi baris SO tanpa rincian lokasi | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Lokasi belum tercatat tersedia. |
+| 78 | Mendeteksi ID lokasi ada tetapi kode kosong | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Kode lokasi kosong tersedia. |
+| 79 | Mendeteksi identitas barang lemah | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Identitas lemah tersedia. |
+| 80 | Mendeteksi supplier tidak terpetakan | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Supplier belum terpetakan tersedia. |
+| 81 | Mendeteksi merek tidak tersedia | TERSEDIA · BELUM DIUJI TERPISAH | Temuan Merek belum tersedia tersedia. |
+| 82 | Mendeteksi konflik sesi terbaru | TERSEDIA · UJI OTOMATIS | Tes memeriksa konflik posisi. |
+| 83 | Menandai posisi berpotensi ganda | SEBAGIAN | Pemeriksaan ada, tetapi perlu validasi false-positive terhadap baris yang sudah diagregasi. |
+| 84 | Mendeteksi kode lokasi tidak dikenal dalam master | BELUM | Belum ada validasi eksplisit kode yang tidak cocok dengan master. |
+| 85 | Mendeteksi tingkat/sekat kosong atau tidak konsisten | BELUM | Belum ada validasi struktur tingkat/sekat. |
+| 86 | Mendeteksi rincian lokasi yang belum selesai dihitung | SEBAGIAN | Status belum selesai disimpan, tetapi belum menjadi temuan validasi tersendiri. |
+| 87 | Mempertahankan posisi historis saat barang tidak muncul di SO terbaru | BELUM · TEMUAN PENTING | Pemilihan observasi terbaru dapat menampilkan Tidak ditemukan tanpa mempertahankan lokasi valid terakhir sebagai posisi historis terakhir. |
+| 88 | Ekspor daftar temuan validasi ke CSV | BELUM | Belum ada tombol/fungsi ekspor temuan. |
+
+## 9. Simulasi & Rekomendasi (12 kriteria)
+
+| No. | Kriteria kemampuan | Status audit | Bukti / catatan |
+|---:|---|---|---|
+| 89 | Mengelompokkan pola supplier, merek, dan kategori | TERSEDIA · UJI OTOMATIS | Simulasi membuat kelompok supplier/merek/kategori. |
+| 90 | Menghitung jumlah barang per kelompok rekomendasi | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah identitas barang dihitung. |
+| 91 | Menghitung sebaran lokasi per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah lokasi dihitung. |
+| 92 | Memberi saran tinjau pengelompokan jika tersebar | TERSEDIA · BELUM DIUJI TERPISAH | Saran sederhana tersedia bila lokasi lebih dari satu. |
+| 93 | Tidak mengarang kapasitas rak | TERSEDIA · UJI OTOMATIS | UI menyatakan kapasitas tidak diasumsikan. |
+| 94 | Tidak mengasumsikan berat/ukuran barang | TERSEDIA · BELUM DIUJI TERPISAH | UI menyatakan data berat/ukuran tidak diasumsikan. |
+| 95 | Simulasi tidak mengubah posisi aktual | TERSEDIA · UJI OTOMATIS | Tes memeriksa pesan read-only. |
+| 96 | Memilih lokasi tujuan alternatif untuk simulasi | BELUM | Belum ada pemilih lokasi tujuan. |
+| 97 | Memeriksa batas kapasitas sebelum rekomendasi | BELUM | Data kapasitas belum ada. |
+| 98 | Menyusun rencana perpindahan multi-barang | BELUM | Belum ada algoritma rencana perpindahan. |
+| 99 | Memberi peringkat rekomendasi berdasarkan manfaat/risiko | BELUM | Belum ada skor prioritas. |
+| 100 | Membandingkan kondisi sebelum/sesudah simulasi dan mengekspor hasil | BELUM | Belum ada perbandingan skenario maupun ekspor rekomendasi. |
+
+## Prioritas tindak lanjut
+
+1. **P0 — Perlindungan posisi historis:** ketika barang tidak muncul pada SO terbaru, pertahankan lokasi valid terakhir sebagai riwayat/posisi terakhir yang diketahui dan beri status tidak terkonfirmasi pada SO terbaru. Jangan menyebutnya posisi aktual terverifikasi.
+2. **P1 — Kualitas validasi:** tambahkan validasi kode lokasi tidak dikenal, tingkat/sekat kosong, rincian lokasi belum selesai, dan duplikasi setelah agregasi.
+3. **P1 — Analisis yang belum ada:** rak sering berubah, stabilitas lokasi, perubahan isi rak antar-SO, perbandingan dua SO, dan barang tersebar.
+4. **P2 — Simulasi:** skenario tujuan, batas kapasitas (hanya jika data kapasitas nyata tersedia), rencana perpindahan, skor rekomendasi, dan ekspor.
+5. **P2 — Uji perilaku:** tambah tes untuk generator seluruh kelompok, aksi edit/hapus/cetak, kombinasi filter, ekspor CSV, dan kasus SO multi-supplier.
+
+## Batas audit
+
+- Belum dilakukan pemeriksaan manual melalui browser pada perangkat pengguna.
+- Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
+- Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
