@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const html = readFileSync('scanner-phone.html', 'utf8');
+function phone() {
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://stockmaster.test/scanner-phone.html' });
+  const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
+  if (!script) throw new Error('Scanner HP script tidak ditemukan');
+  dom.window.eval(script.textContent);
+  dom.window.eval(`ctx={items:[
+    {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1'},
+    {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
+  ]};`);
+  return dom;
+}
+
+describe('Scanner HP — perilaku input dan kamera', () => {
+  it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', () => {
+    const dom = phone(), w = dom.window, d = w.document;
+    w.pick('A');
+    d.querySelector('#qty').value = '7';
+    d.querySelector('#note').value = 'catatan barang A';
+    w.pick('B');
+    expect(d.querySelector('#qty').value).toBe('0');
+    expect(d.querySelector('#note').value).toBe('');
+    d.querySelector('#qty').value = '3';
+    w.pick('B');
+    expect(d.querySelector('#qty').value).toBe('3');
+    w.close();
+  });
+
+  it('scan alat fisik menambah satu unit untuk setiap pemicu scan', () => {
+    const dom = phone(), w = dom.window, d = w.document;
+    w.scanUnit('111');
+    expect(d.querySelector('#selectedName').textContent).toBe('Barang A');
+    expect(d.querySelector('#qty').value).toBe('1');
+    w.scanUnit('111');
+    expect(d.querySelector('#qty').value).toBe('2');
+    w.close();
+  });
+
+  it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', () => {
+    const dom = phone(), w = dom.window, d = w.document;
+    w.eval('let testClock=1000; Date.now=()=>testClock');
+    expect(w.handleCameraResult('111')).toBe(true);
+    expect(d.querySelector('#qty').value).toBe('1');
+    expect(w.handleCameraResult('111')).toBe(false);
+    expect(d.querySelector('#qty').value).toBe('1');
+    w.eval('testClock=2000');
+    w.handleCameraMiss();
+    w.eval('testClock=3001');
+    w.handleCameraMiss();
+    expect(w.handleCameraResult('111')).toBe(true);
+    expect(d.querySelector('#qty').value).toBe('2');
+    w.close();
+  });
+});
