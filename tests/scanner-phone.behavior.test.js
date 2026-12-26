@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const html = readFileSync('scanner-phone.html', 'utf8');
+async function phone() {
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://stockmaster.test/scanner-phone.html' });
+  const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
+  if (!script) throw new Error('Scanner HP script tidak ditemukan');
+  dom.window.eval(script.textContent);
+  dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'}],items:[
+    {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1'},
+    {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
+  ]}) });
+  dom.window.document.querySelector('#code').value = '0123456789ABCDEF';
+  await dom.window.document.querySelector('#connect').onclick();
+  return dom;
+}
+
+describe('Scanner HP — perilaku input dan kamera', () => {
+  it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.pick('A');
+    d.querySelector('#qty').value = '7';
+    d.querySelector('#note').value = 'catatan barang A';
+    w.pick('B');
+    expect(d.querySelector('#qty').value).toBe('0');
+    expect(d.querySelector('#note').value).toBe('');
+    d.querySelector('#qty').value = '3';
+    w.pick('B');
+    expect(d.querySelector('#qty').value).toBe('3');
+    w.close();
+  });
+
+  it('scan alat fisik menambah satu unit untuk setiap pemicu scan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.scanUnit('111');
+    expect(d.querySelector('#selectedName').textContent).toBe('Barang A');
+    expect(d.querySelector('#qty').value).toBe('1');
+    w.scanUnit('111');
+    expect(d.querySelector('#qty').value).toBe('2');
+    w.close();
+  });
+
+  it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.__clock=1000; w.Date.now=()=>w.__clock;
+    expect(w.handleCameraResult('111')).toBe(true);
+    expect(d.querySelector('#qty').value).toBe('1');
+    expect(w.handleCameraResult('111')).toBe(false);
+    expect(d.querySelector('#qty').value).toBe('1');
+    w.__clock=2000;
+    w.handleCameraMiss();
+    w.__clock=3001;
+    w.handleCameraMiss();
+    expect(w.handleCameraResult('111')).toBe(true);
+    expect(d.querySelector('#qty').value).toBe('2');
+    w.close();
+  });
+  it('menyimpan hitungan offline per barang/lokasi dan menyinkronkan versi terbaru saat online', async () => {
+    const dom = await phone(), w = dom.window;
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
+    expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:4})).toBe(1);
+    expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:8})).toBe(1);
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true})};
+    };
+    expect(await w.syncPending()).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].quantity).toBe(8);
+    expect(w.localStorage.getItem('stockmaster_scanner_pending_v1:SO-1')).toBeNull();
+    w.close();
+  });
+
+});
