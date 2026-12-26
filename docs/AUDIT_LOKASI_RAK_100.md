@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–42. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–54. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -9,7 +9,8 @@
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
 - Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan peta kisi interaktif diuji. Kisi X/Y bukan ukuran fisik.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
-- Kemampuan 43–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
+- Kemampuan 55–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -81,17 +82,17 @@
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
 | 43 | Menyimpan tampilan riwayat dari semua SO selesai | TERSEDIA · UJI OTOMATIS | Riwayat dirakit dari seluruh sesi selesai. |
-| 44 | Mengurutkan riwayat berdasarkan waktu | TERSEDIA · BELUM DIUJI TERPISAH | Riwayat diurutkan menurun menurut waktu. |
+| 44 | Mengurutkan riwayat berdasarkan waktu | TERSEDIA · UJI OTOMATIS | Riwayat diurutkan menurun menurut waktu. |
 | 45 | Menampilkan sesi asal dan sesi tujuan perpindahan | TERSEDIA · UJI OTOMATIS | Tes memeriksa SO-001 dan SO-002. |
 | 46 | Menampilkan posisi lama dan posisi baru | TERSEDIA · UJI OTOMATIS | Kolom posisi lama/baru tersedia. |
 | 47 | Mendukung satu barang dengan beberapa posisi | TERSEDIA · UJI OTOMATIS | Model observasi menyimpan kumpulan posisi. |
 | 48 | Perubahan jumlah tanpa perubahan lokasi tidak dihitung sebagai perpindahan | TERSEDIA · UJI OTOMATIS | Aturan perpindahan membandingkan posisi, bukan kuantitas. |
 | 49 | Mengabaikan observasi yang berkonflik dari hitungan perpindahan | TERSEDIA · UJI OTOMATIS | Konflik dikecualikan dari moves(). |
 | 50 | Menandai dua sesi dengan waktu sama dan posisi berbeda sebagai konflik | TERSEDIA · UJI OTOMATIS | Tes memeriksa dua posisi konflik. |
-| 51 | Filter riwayat berdasarkan supplier | TERSEDIA · BELUM DIUJI TERPISAH | Filter supplier diterapkan pada riwayat. |
-| 52 | Filter riwayat berdasarkan merek/kategori/periode | SEBAGIAN | Filter tersedia, tetapi belum diuji seluruh kombinasi. |
-| 53 | Pencarian teks di seluruh riwayat | TERSEDIA · BELUM DIUJI TERPISAH | Fungsi filt() dipakai untuk daftar riwayat. |
-| 54 | Ekspor detail riwayat ke CSV | TERSEDIA · BELUM DIUJI TERPISAH | Fungsi ekspor riwayat tersedia. |
+| 51 | Filter riwayat berdasarkan supplier | TERSEDIA · UJI OTOMATIS | Filter supplier diterapkan pada riwayat. |
+| 52 | Filter riwayat berdasarkan merek/kategori/periode | TERSEDIA · UJI OTOMATIS | Filter merek, kategori, dan periode serta filter supplier diuji pada tabel perpindahan. |
+| 53 | Pencarian teks di seluruh riwayat | TERSEDIA · UJI OTOMATIS | Pencarian riwayat memeriksa sesi asal/tujuan, lokasi lama/baru, dan identitas barang; diuji otomatis. |
+| 54 | Ekspor detail riwayat ke CSV | TERSEDIA · UJI OTOMATIS | Ekspor CSV mempertahankan kolom riwayat dan menghormati filter aktif; diuji dengan isi file. |
 
 ## 6. Analisis Rak & Area (12 kriteria)
 
@@ -169,7 +170,7 @@
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–42. Kemampuan 43–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–54. Kemampuan 55–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.

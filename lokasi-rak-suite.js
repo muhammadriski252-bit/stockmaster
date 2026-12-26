@@ -83,8 +83,12 @@
   return filters(rs)+card("Pencarian & Pelacakan",'<p class="mu">'+a.length+' posisi terbaru. Supplier menjadi bagian identitas barang.</p>'+table(a,cols));
  }
  function historyPage(rs,mv){
-  var a=filt(rs).sort(function(x,y){return y.time.localeCompare(x.time)});
-  var changes=mv.filter(function(x){return (!st.supplier||x.row.supplier===st.supplier)&&(!st.brand||x.row.brand===st.brand)&&(!st.category||x.row.category===st.category)&&(!st.period||x.to.date.indexOf(st.period)===0)});
+  var a=filt(rs).sort(function(x,y){return y.time.localeCompare(x.time)}),q=st.q.toLowerCase();
+  var changes=mv.filter(function(x){
+   var row=x.row,common=(!st.supplier||row.supplier===st.supplier)&&(!st.brand||row.brand===st.brand)&&(!st.category||row.category===st.category)&&(!st.period||x.to.date.indexOf(st.period)===0);
+   var search=[row.name,row.sku,row.supplier,row.brand,row.category,x.from.session,x.to.session,x.from.date,x.to.date].concat(x.from.rows.map(function(p){return [p.code,p.locName,p.area,p.rack,p.tier,p.section].join(" ")}),x.to.rows.map(function(p){return [p.code,p.locName,p.area,p.rack,p.tier,p.section].join(" ")}));
+   return common&&(!q||search.some(function(v){return String(v||"").toLowerCase().indexOf(q)>=0}));
+  });
   var changeCols=[
    ["Barang",function(x){return esc(x.row.name)}],
    ["Supplier",function(x){return esc(x.row.supplier)}],
@@ -98,7 +102,7 @@
    ["Barang",function(x){return esc(x.name)}],["Supplier",function(x){return esc(x.supplier)}],
    ["Lokasi",function(x){return esc(x.code||x.locName)}],["Qty",function(x){return x.qty}]
   ];
-  return filters(rs)+card("Riwayat & Pergerakan",'<p class="mu">'+mv.length+' perubahan posisi terdeteksi; jumlah tanpa perubahan lokasi tidak dihitung.</p>'+table(changes,changeCols)+'<details><summary>Semua riwayat ('+a.length+')</summary>'+table(a,historyCols)+'</details>');
+  return filters(rs)+card("Riwayat & Pergerakan",'<p class="mu">'+changes.length+' perubahan posisi terdeteksi sesuai filter; jumlah tanpa perubahan lokasi tidak dihitung.</p>'+table(changes,changeCols)+'<details><summary>Semua riwayat ('+a.length+')</summary>'+table(a,historyCols)+'</details>');
  }
  function rackPage(rs,mv){var cur=current(rs).filter(function(x){return x.id}),g=new Map();cur.forEach(function(x){var k=[x.area||"Area belum tercatat",x.rack||"Rak belum tercatat",x.tier||"Tingkat belum tercatat",x.section||x.code||"Sekat belum tercatat"].join(" · ");if(!g.has(k))g.set(k,{key:k,items:new Set(),sup:new Set(),qty:0});var z=g.get(k);z.items.add(x.key);z.sup.add(x.supplier);z.qty+=x.qty});return card("Analisis Rak & Area",'<p class="mu">Kepadatan menunjukkan jumlah dan variasi barang yang tercatat, bukan kapasitas fisik. Kapasitas tidak ditebak.</p>'+table([...g.values()].sort(function(a,b){return b.qty-a.qty}),[["Lokasi",function(x){return esc(x.key)}],["Barang unik",function(x){return x.items.size}],["Supplier",function(x){return x.sup.size}],["Jumlah",function(x){return x.qty}]]))}
  function groupsPage(rs,mv){

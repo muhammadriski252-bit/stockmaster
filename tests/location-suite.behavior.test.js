@@ -411,4 +411,53 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     dom.window.close();
   });
 
+
+  it('riwayat menyaring perpindahan berdasarkan query, termasuk sesi asal dan posisi lama', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('history');
+    let body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('1 perubahan posisi terdeteksi');
+    dom.window.LR_SUITE_FILTER('q', 'SO-001');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('1 perubahan posisi terdeteksi sesuai filter');
+    expect(body.textContent).toContain('Kulkas Panasonic A');
+    dom.window.LR_SUITE_FILTER('q', 'R1-S01-LANTAI');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('1 perubahan posisi terdeteksi sesuai filter');
+    dom.window.LR_SUITE_FILTER('q', 'Supplier B');
+    body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('0 perubahan posisi terdeteksi sesuai filter');
+    dom.window.close();
+  });
+
+  it('filter supplier, merek, kategori, dan periode menyaring riwayat perpindahan', () => {
+    const dom = app();
+    dom.window.LR_SUITE_TAB('history');
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
+    dom.window.LR_SUITE_FILTER('brand', 'Panasonic');
+    dom.window.LR_SUITE_FILTER('category', 'Elektronik Besar');
+    dom.window.LR_SUITE_FILTER('period', '2026-02');
+    const body = dom.window.document.querySelector('#lr-suite-body');
+    expect(body.textContent).toContain('1 perubahan posisi terdeteksi sesuai filter');
+    expect(body.textContent).toContain('SO-001');
+    expect(body.textContent).toContain('SO-002');
+    dom.window.close();
+  });
+
+  it('ekspor riwayat CSV menghormati filter dan berisi detail histori', async () => {
+    const dom = app();
+    dom.window.LR_SUITE_FILTER('supplier', 'Supplier A');
+    dom.window.Blob = globalThis.Blob;
+    let exported;
+    dom.window.URL.createObjectURL = blob => { exported = blob; return 'blob:history'; };
+    dom.window.URL.revokeObjectURL = () => {};
+    dom.window.HTMLAnchorElement.prototype.click = function () {};
+    dom.window.LR_SUITE_EXPORT_HISTORY();
+    const csv = await exported.text();
+    expect(csv).toContain('"Kulkas Panasonic A"');
+    expect(csv).not.toContain('"Mesin Cuci Panasonic B"');
+    expect(csv).toContain('"SO-001"');
+    dom.window.close();
+  });
+
 });
