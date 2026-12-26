@@ -14,15 +14,6 @@ describe('Audit Lokasi & Rak — daftar 100 kriteria', () => {
   it('ringkasan status cocok dengan status masing-masing dari 100 baris', () => {
     const statuses = [...audit.matchAll(/^\|\s*\d+\s*\|.*?\|\s*(TERSEDIA · UJI OTOMATIS|TERSEDIA · UJI STATIS|TERSEDIA · BELUM DIUJI TERPISAH|SEBAGIAN|BELUM TERSEDIA)\s*\|/gm)].map(match => match[1]);
     expect(statuses).toHaveLength(100);
-    expect(statuses.filter(x => x === 'TERSEDIA · UJI OTOMATIS')).toHaveLength(91);
-    expect(statuses.filter(x => x === 'TERSEDIA · UJI STATIS')).toHaveLength(7);
-    expect(statuses.filter(x => x === 'SEBAGIAN')).toHaveLength(2);
-    expect(statuses.filter(x => x === 'BELUM TERSEDIA')).toHaveLength(0);
-  });
-
-  it('menghitung status seluruh 100 kriteria sesuai bukti uji', () => {
-    const statuses = [...audit.matchAll(/^\\|\\s*\\d+\\s*\\|.*?\\|\\s*(TERSEDIA · UJI OTOMATIS|TERSEDIA · UJI STATIS|TERSEDIA · BELUM DIUJI TERPISAH|SEBAGIAN|BELUM TERSEDIA)\\s*\\|/gm)].map(match => match[1]);
-    expect(statuses).toHaveLength(100);
     expect(statuses.filter(x => x === 'TERSEDIA · UJI OTOMATIS')).toHaveLength(98);
     expect(statuses.filter(x => x === 'SEBAGIAN')).toHaveLength(2);
     expect(statuses.filter(x => x === 'TERSEDIA · UJI STATIS' || x === 'TERSEDIA · BELUM DIUJI TERPISAH' || x === 'BELUM TERSEDIA')).toHaveLength(0);
