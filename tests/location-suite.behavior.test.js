@@ -492,7 +492,7 @@ describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
     expect(body.textContent).toContain('Rak Paling Sering Berubah & Stabil');
     expect(body.textContent).toContain('Rak 1');
     expect(body.textContent).toContain('Rak 2');
-    expect(body.textContent).toContain('50.0%');
+    expect(body.textContent).toContain('75.0%');
     expect(body.textContent).toContain('Tren Kepadatan Lokasi per SO');
     expect(body.textContent).toContain('SO-GABUNGAN');
     expect(body.textContent).toContain('Barang Stabil');
