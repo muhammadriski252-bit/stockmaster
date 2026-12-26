@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–90. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–100. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -8,11 +8,11 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 85 |
+| Tersedia · Uji otomatis | 93 |
 | Tersedia · Uji statis | 7 |
-| Tersedia · Belum diuji terpisah | 3 |
+| Tersedia · Belum diuji terpisah | 0 |
 | Sebagian | 0 |
-| Belum tersedia | 5 |
+| Belum tersedia | 0 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
@@ -22,7 +22,7 @@
 - Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
 - Kemampuan 67–78: rekap supplier/merek/kategori, hitungan barang/lokasi/unit, filter distribusi, serta deteksi SO tanpa lokasi dan ID tanpa kode diuji.
 - Kemampuan 79–90: validasi identitas, supplier/merek, kode lokasi, metadata tingkat/sekat, status hitung, posisi historis, ekspor temuan, dan hitungan simulasi diuji.
-- Kemampuan 91–100 belum diperbarui dalam tahap ini.
+- Kemampuan 91–100: simulasi tujuan alternatif, pemeriksaan kapasitas bersyarat, rencana multi-barang, skor prioritas, perbandingan sebelum/sesudah, dan ekspor diuji otomatis.
 - Riwayat posisi valid terakhir dipertahankan sebagai referensi historis ketika barang tidak ditemukan pada SO terbaru; tidak ditampilkan sebagai posisi aktif.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -161,28 +161,26 @@
 |---:|---|---|---|
 | 89 | Mengelompokkan pola supplier, merek, dan kategori | TERSEDIA · UJI OTOMATIS | Simulasi membuat kelompok supplier/merek/kategori. |
 | 90 | Menghitung jumlah barang per kelompok rekomendasi | TERSEDIA · UJI OTOMATIS | Simulasi menghitung set barang unik dan lokasi per supplier/merek/kategori; diuji dengan filter. |
-| 91 | Menghitung sebaran lokasi per kelompok | TERSEDIA · BELUM DIUJI TERPISAH | Jumlah lokasi dihitung. |
-| 92 | Memberi saran tinjau pengelompokan jika tersebar | TERSEDIA · BELUM DIUJI TERPISAH | Saran sederhana tersedia bila lokasi lebih dari satu. |
+| 91 | Menghitung sebaran lokasi per kelompok | TERSEDIA · UJI OTOMATIS | Jumlah lokasi dihitung. |
+| 92 | Memberi saran tinjau pengelompokan jika tersebar | TERSEDIA · UJI OTOMATIS | Saran sederhana tersedia bila lokasi lebih dari satu. |
 | 93 | Tidak mengarang kapasitas rak | TERSEDIA · UJI OTOMATIS | UI menyatakan kapasitas tidak diasumsikan. |
-| 94 | Tidak mengasumsikan berat/ukuran barang | TERSEDIA · BELUM DIUJI TERPISAH | UI menyatakan data berat/ukuran tidak diasumsikan. |
+| 94 | Tidak mengasumsikan berat/ukuran barang | TERSEDIA · UJI OTOMATIS | UI menyatakan data berat/ukuran tidak diasumsikan. |
 | 95 | Simulasi tidak mengubah posisi aktual | TERSEDIA · UJI OTOMATIS | Tes memeriksa pesan read-only. |
-| 96 | Memilih lokasi tujuan alternatif untuk simulasi | BELUM | Belum ada pemilih lokasi tujuan. |
-| 97 | Memeriksa batas kapasitas sebelum rekomendasi | BELUM | Data kapasitas belum ada. |
-| 98 | Menyusun rencana perpindahan multi-barang | BELUM | Belum ada algoritma rencana perpindahan. |
-| 99 | Memberi peringkat rekomendasi berdasarkan manfaat/risiko | BELUM | Belum ada skor prioritas. |
-| 100 | Membandingkan kondisi sebelum/sesudah simulasi dan mengekspor hasil | BELUM | Belum ada perbandingan skenario maupun ekspor rekomendasi. |
+| 96 | Memilih lokasi tujuan alternatif untuk simulasi | TERSEDIA · UJI OTOMATIS | Lokasi tujuan dipilih dari master lokasi aktif; simulasi hanya membuat rencana sementara. |
+| 97 | Memeriksa batas kapasitas sebelum rekomendasi | TERSEDIA · UJI OTOMATIS | Kapasitas tujuan diperiksa hanya bila kapasitas positif tercatat; status tidak terverifikasi jika tidak ada. |
+| 98 | Menyusun rencana perpindahan multi-barang | TERSEDIA · UJI OTOMATIS | Satu skenario menghasilkan beberapa baris perpindahan barang sekaligus tanpa menerapkan perubahan. |
+| 99 | Memberi peringkat rekomendasi berdasarkan manfaat/risiko | TERSEDIA · UJI OTOMATIS | Skor prioritas memakai potensi konsolidasi dikurangi penalti data/kapasitas; bukan penilaian keselamatan fisik. |
+| 100 | Membandingkan kondisi sebelum/sesudah simulasi dan mengekspor hasil | TERSEDIA · UJI OTOMATIS | Panel menampilkan perbandingan lokasi/barang tersebar sebelum-sesudah dan ekspor CSV; diuji otomatis. |
 
 ## Prioritas tindak lanjut
 
 1. **P0 — Perlindungan posisi historis:** sudah diperbaiki dan diuji. Tetap lakukan verifikasi manual pada data nyata sebelum mengandalkan hasilnya.
-2. **P1 — Kualitas validasi:** validasi kode lokasi tidak dikenal, tingkat/sekat kosong, rincian lokasi belum selesai, dan duplikasi potensial sudah ditambahkan serta diuji.
-3. **P1 — Analisis yang belum ada:** rak sering berubah, stabilitas lokasi, perubahan isi rak antar-SO, perbandingan dua SO, dan barang tersebar.
-4. **P2 — Simulasi:** skenario tujuan, batas kapasitas (hanya jika data kapasitas nyata tersedia), rencana perpindahan, skor rekomendasi, dan ekspor.
-5. **P2 — Uji perilaku:** tambah tes untuk generator seluruh kelompok, aksi edit/hapus/cetak, kombinasi filter, ekspor CSV, dan kasus SO multi-supplier.
+2. **P1 — Verifikasi manual:** periksa tampilan peta, label cetak, dan hasil simulasi pada browser/perangkat pengguna.
+3. **P2 — Pengayaan data:** kapasitas hanya dapat dihitung bila nilai fisik yang benar tersedia pada master lokasi. Tanpa data tersebut sistem menandai belum dapat diverifikasi.
 
 ## Batas audit
 
-- Tahap ini memperbarui kemampuan 1–90. Kemampuan 91–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–100. Seluruh 100 kriteria sudah memiliki status audit; kemampuan simulasi tetap dibatasi data kapasitas yang benar-benar tersedia.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
