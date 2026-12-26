@@ -25,6 +25,25 @@
  function tile(n,v,d){return '<div class="tile"><span>'+esc(n)+'</span><b>'+esc(v)+'</b><small>'+esc(d||"")+'</small></div>'}
  function table(rs,cols){if(!rs.length)return '<div class="em">Belum ada data yang cocok dari Stock Opname selesai.</div>';return '<div class="tw"><table><thead><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>'+rs.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+c[1](r)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>'}
  function card(title,body,desc){return '<section class="card lr-suite-card"><b>'+esc(title)+'</b>'+(desc?'<p class="mu">'+esc(desc)+'</p>':"")+body+'</section>'}
+ function distributionByLocation(rs,keyFn){
+  var groups=new Map();
+  rs.filter(function(x){return x&&x.id&&!x.notFound&&!x.conflict&&Number(x.qty)>0}).forEach(function(x){
+   var name=String(keyFn(x)||"Belum tercatat");
+   if(!groups.has(name))groups.set(name,{name:name,items:new Set(),locations:new Set(),suppliers:new Set(),qty:0});
+   var g=groups.get(name);g.items.add(x.key);g.locations.add(x.id);g.suppliers.add(x.supplier||"Tanpa supplier");g.qty+=Number(x.qty)||0;
+  });
+  return [...groups.values()].map(function(g){return {name:g.name,items:g.items.size,locations:g.locations.size,suppliers:g.suppliers.size,qty:g.qty}}).sort(function(a,b){return b.qty-a.qty||a.name.localeCompare(b.name,"id")});
+ }
+ function physicalMapGeometry(nodes,settings){
+  var width=Number(settings&&settings.width),depth=Number(settings&&settings.depth),scale=40,positions=settings&&settings.positions||{};
+  if(!Number.isFinite(width)||!Number.isFinite(depth)||width<=0||depth<=0)return {valid:false,width:0,depth:0,scale:scale,items:[]};
+  var items=[];
+  nodes.forEach(function(n){var p=positions[n.id]||{},x=Number(p.x),y=Number(p.y),w=Number(p.w),d=Number(p.d);
+   if(![x,y,w,d].every(Number.isFinite)||x<0||y<0||w<=0||d<=0||x+w>width||y+d>depth)return;
+   items.push({id:n.id,code:n.code,x:x*scale,y:y*scale,w:w*scale,h:d*scale,meters:{x:x,y:y,w:w,d:d}});
+  });
+  return {valid:true,width:width,depth:depth,scale:scale,pixelWidth:width*scale,pixelHeight:depth*scale,items:items};
+ }
  function dashboardData(rs,cur,mv,issues){
   var filtered=filt(rs),active=!!(st.q||st.supplier||st.brand||st.category||st.period),ids=new Set(filtered.map(function(x){return x.soId}));
   var ss=active?sessions().filter(function(s){return ids.has(String(s.id))}):sessions();
@@ -40,36 +59,35 @@
   html+='<div class="dash-stats">'+tile("Sesi SO selesai",ss.length,"Sesi yang sesuai filter")+tile("Barang terpetakan",new Set(placed.map(function(x){return x.key})).size,"Identitas barang + supplier")+tile("Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size,"Dari hasil SO sesuai filter")+tile("Perubahan posisi",d.moves.length,"Antarobservasi sesuai filter")+tile("Temuan validasi",d.issues.length,"Sesuai filter")+'</div>';
   html+=card("SO terakhir selesai",ss.length?'<h3>'+esc(V(ss[ss.length-1].no,ss[ss.length-1].id))+'</h3><p class="mu">'+esc(date(ss[ss.length-1]))+' · '+A(ss[ss.length-1].lines).length+' baris</p>':'<div class="em">Tidak ada sesi SO yang cocok dengan filter.</div>');
   html+=card("Akses cepat",'<div class="row"><button onclick="LR_SUITE_TAB(\'map\')">Peta Gudang</button><button class="g" onclick="LR_SUITE_TAB(\'search\')">Cari Barang</button><button class="g" onclick="LR_SUITE_TAB(\'monitor\')">Pemantauan</button></div>');
-  html+=card("Progres 100 Kemampuan",'<p class="mu">98 kemampuan tersedia penuh · 2 masih sebagian. Daftar 1–100 menampilkan status, bukti, dan pekerjaan yang belum selesai.</p><a class="g" href="https://github.com/muhammadriski252-bit/stockmaster/blob/main/docs/AUDIT_LOKASI_RAK_100.md" target="_blank" rel="noopener">Lihat status kemampuan 1–100</a>');
+  html+=card("Progres 100 Kemampuan",'<p class="mu">100 kemampuan tersedia penuh · 0 masih sebagian. Daftar 1–100 menampilkan status, bukti, dan pekerjaan yang belum selesai.</p><a class="g" href="https://github.com/muhammadriski252-bit/stockmaster/blob/main/docs/AUDIT_LOKASI_RAK_100.md" target="_blank" rel="noopener">Lihat status kemampuan 1–100</a>');
   html+='<p class="mu">Barang tidak ditemukan tidak otomatis dianggap berpindah. Perubahan jumlah tanpa perubahan lokasi bukan perpindahan.</p>';
   return html;
  }
  function mapPage(rs){
-  var cur=filt(current(rs)).filter(function(x){return x.id&&x.qty>0&&!x.notFound});
-  var locations=new Map();
-  cur.forEach(function(x){
-   var key=x.id||x.code||x.locName;
-   if(!locations.has(key))locations.set(key,{id:x.id,code:x.code||x.locName,locName:x.locName,area:x.area||"Area belum tercatat",rack:x.rack||"Rak belum tercatat",tier:x.tier||"Tingkat belum tercatat",section:x.section||"",items:[],qty:0,suppliers:new Set()});
-   var node=locations.get(key);node.items.push(x);node.qty+=x.qty;node.suppliers.add(x.supplier);
-  });
-  var areas=new Map();
-  [...locations.values()].forEach(function(x){if(!areas.has(x.area))areas.set(x.area,[]);areas.get(x.area).push(x)});
-  var html=filters(rs);
-  if(!cur.length)return html+card("Peta Gudang",'<div class="em">Belum ada posisi barang dari Stock Opname selesai.</div>');
-  var areaIndex=0;
-  areas.forEach(function(nodes,area){
-   nodes.sort(function(a,b){return String(a.code).localeCompare(String(b.code),"id",{numeric:true})});
-   var body='<div class="lr-map-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px">';
-   nodes.forEach(function(node,index){
-    var x=(index%4)+1,y=Math.floor(index/4)+1,detail=node.items.map(function(it){return '<div class="mu" style="font-size:12px">'+esc(it.name)+' · '+it.qty+' unit · '+esc(it.supplier)+'</div>'}).join("");
-    body+='<button type="button" class="tile lr-map-node" data-location-code="'+esc(node.code)+'" data-map-x="'+x+'" data-map-y="'+y+'" style="text-align:left;cursor:pointer;min-height:92px" onclick="LR_SUITE_OPEN_LOCATION(this.dataset.locationCode)"><b>'+esc(node.code)+'</b><span>'+esc(node.rack)+' · '+esc(node.tier)+'</span><small>'+node.qty+' unit · '+node.items.length+' baris · '+node.suppliers.size+' supplier</small>'+detail+'</button>';
-   });
-   body+='</div>';
-   html+=card(area+' · Peta Interaktif',body);
-   areaIndex++;
-  });
-  html+='<p class="mu">Koordinat X/Y adalah posisi kisi untuk navigasi visual, bukan ukuran atau jarak fisik gudang. Peta memakai lokasi dan isi dari SO selesai; klik satu lokasi untuk membuka pencarian barang di lokasi tersebut.</p>';
-  return html;
+  var cur=filt(current(rs)).filter(function(x){return x.id&&x.qty>0&&!x.notFound&&!x.conflict}),locations=new Map();
+  cur.forEach(function(x){var key=x.id||x.code;if(!locations.has(key))locations.set(key,{id:key,code:x.code||x.locName,area:x.area||"Area belum tercatat",rack:x.rack||"Rak belum tercatat",tier:x.tier||"Tingkat belum tercatat",section:x.section||"",items:[],qty:0,suppliers:new Set()});var n=locations.get(key);n.items.push(x);n.qty+=Number(x.qty)||0;n.suppliers.add(x.supplier)});
+  var nodes=[...locations.values()].sort(function(a,b){return String(a.area+" "+a.code).localeCompare(String(b.area+" "+b.code),"id",{numeric:true})});
+  var settings={width:0,depth:0,positions:{}};
+  try{settings=Object.assign(settings,JSON.parse(window.localStorage.getItem("stockmaster_lr_physical_map_v1")||"{}"))}catch(e){}
+  var geometry=physicalMapGeometry(nodes,settings),html=filters(rs);
+  if(!nodes.length)return html+card("Peta Gudang Berskala",'<div class="em">Belum ada posisi barang dari Stock Opname selesai.</div>');
+  var svg="";
+  if(geometry.valid){
+   svg='<svg class="lr-physical-map" role="img" aria-label="Denah gudang berskala" viewBox="0 0 '+geometry.pixelWidth+' '+geometry.pixelHeight+'" style="display:block;width:100%;height:auto;max-height:680px;background:#101d31;border:1px solid #52708e;border-radius:12px">';
+   for(var gx=0;gx<=geometry.width;gx++)svg+='<line x1="'+(gx*geometry.scale)+'" y1="0" x2="'+(gx*geometry.scale)+'" y2="'+geometry.pixelHeight+'" stroke="#52657c" stroke-opacity=".35"/>';
+   for(var gy=0;gy<=geometry.depth;gy++)svg+='<line x1="0" y1="'+(gy*geometry.scale)+'" x2="'+geometry.pixelWidth+'" y2="'+(gy*geometry.scale)+'" stroke="#52657c" stroke-opacity=".35"/>';
+   geometry.items.forEach(function(p){var n=nodes.find(function(z){return z.id===p.id}),label=n?n.code:p.id,details=n?n.items.map(function(it){return it.name+" · "+it.supplier+" · "+it.qty+" unit"}).join("; "):"";svg+='<g class="lr-physical-node" data-location-id="'+esc(p.id)+'" data-location-code="'+esc(label)+'" data-map-x="'+p.meters.x+'" data-map-y="'+p.meters.y+'" tabindex="0" role="button" aria-label="Buka lokasi '+esc(label)+'" onclick="LR_SUITE_OPEN_LOCATION(this.dataset.locationCode)" style="cursor:pointer"><title>'+esc(label+" · "+details)+'</title><rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="4" fill="#176b86" stroke="#8be5ff" stroke-width="1.5"/><text x="'+(p.x+4)+'" y="'+(p.y+15)+'" fill="#fff" font-size="10">'+esc(label)+'</text></g>'});
+   svg+='</svg><p class="mu">'+geometry.items.length+' dari '+nodes.length+' lokasi sudah ditempatkan pada denah. Skala 40 piksel per meter.</p>';
+  }else svg='<div class="em">Masukkan panjang dan lebar gudang untuk mengaktifkan denah berskala.</div>';
+  var rowsHtml=nodes.map(function(n){var p=settings.positions[n.id]||{},detail=n.items.map(function(it){return esc(it.name)+" · "+esc(it.supplier)+" · "+it.qty+" unit"}).join("<br>");return '<tr><td><button type="button" class="g" data-location-code="'+esc(n.code)+'" data-map-x="'+(p.x==null?"belum-diatur":esc(p.x))+'" data-map-y="'+(p.y==null?"belum-diatur":esc(p.y))+'" onclick="LR_SUITE_OPEN_LOCATION(this.dataset.locationCode)">'+esc(n.code)+'<small>'+detail+'</small></button><div class="mu">'+esc(n.area)+' · '+esc(n.rack)+' · '+esc(n.tier)+' · '+esc(n.section)+'</div><small>'+n.qty+' unit · '+n.items.length+' baris · '+n.suppliers.size+' supplier</small><div class="mu">'+detail+'</div></td>'+
+   '<td><input class="lr-map-pos" data-location-id="'+esc(n.id)+'" data-axis="x" type="number" min="0" step="0.1" placeholder="X (m)" value="'+(p.x==null?"":esc(p.x))+'"></td>'+
+   '<td><input class="lr-map-pos" data-location-id="'+esc(n.id)+'" data-axis="y" type="number" min="0" step="0.1" placeholder="Y (m)" value="'+(p.y==null?"":esc(p.y))+'"></td>'+
+   '<td><input class="lr-map-pos" data-location-id="'+esc(n.id)+'" data-axis="w" type="number" min="0.1" step="0.1" placeholder="Panjang (m)" value="'+(p.w==null?"":esc(p.w))+'"></td>'+
+   '<td><input class="lr-map-pos" data-location-id="'+esc(n.id)+'" data-axis="d" type="number" min="0.1" step="0.1" placeholder="Lebar (m)" value="'+(p.d==null?"":esc(p.d))+'"></td></tr>'}).join("");
+  var form='<div class="row"><label>Panjang gudang (meter)<input id="lr-map-width" type="number" min="0.1" step="0.1" value="'+(settings.width||"")+'" placeholder="Contoh: 12"></label><label>Lebar gudang (meter)<input id="lr-map-depth" type="number" min="0.1" step="0.1" value="'+(settings.depth||"")+'" placeholder="Contoh: 8"></label><button onclick="LR_SUITE_SAVE_MAP()">Simpan ukuran & posisi</button></div>'+
+   '<p class="mu">Koordinat X/Y dihitung dari sudut kiri atas denah. Isi posisi dan ukuran fisik setiap rak/area. Hanya konfigurasi denah yang disimpan di browser; data Stock Opname dan stok tidak diubah. Ukuran belum diisi berarti denah belum dapat dianggap sesuai kondisi nyata.</p>'+
+   '<div class="tw"><table><thead><tr><th>Lokasi dari SO</th><th>X (m)</th><th>Y (m)</th><th>Panjang (m)</th><th>Lebar (m)</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>';
+  return html+card("Denah Fisik Berskala",svg+form);
  }
  function searchPage(rs){
   var a=filt(current(rs));
@@ -117,24 +135,13 @@
   return filters(rs)+card("Analisis Rak & Area",'<p class="mu">Kepadatan menunjukkan jumlah dan variasi barang yang tercatat. Rasio kapasitas hanya dihitung bila Kapasitas fisik sudah tercatat pada master lokasi. Kapasitas tidak ditebak jika metadata fisik tidak tersedia.</p>'+table(data,[["Lokasi",function(x){return esc(x.key)}],["Barang unik",function(x){return x.items.size}],["Supplier",function(x){return x.sup.size}],["Jumlah unit",function(x){return x.qty}],["Kapasitas tercatat",function(x){return x.capacity===null?"Tidak tersedia":x.capacity}],["Rasio terpakai",function(x){return x.capacity===null?"—":(x.qty/x.capacity*100).toFixed(1)+"%"}]]));
  }
  function groupsPage(rs,mv){
-  var a=filt(current(rs));
-  var html=filters(rs);
+  var a=filt(current(rs)).filter(function(x){return x.id&&!x.notFound&&!x.conflict&&x.qty>0}),html=filters(rs);
   var pairs=[["supplier","Distribusi Supplier"],["brand","Distribusi Merek"],["category","Distribusi Kategori"]];
-  pairs.forEach(function(pair){
-   var g=new Map();
-   a.forEach(function(x){
-    var k=x[pair[0]]||"Tidak diketahui";
-    if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set(),qty:0});
-    var z=g.get(k);z.items.add(x.key);if(x.id)z.locs.add(x.id);z.qty+=x.qty;
-   });
-   var cols=[
-    ["Kelompok",function(x){return esc(x.name)}],
-    ["Barang",function(x){return x.items.size}],
-    ["Lokasi",function(x){return x.locs.size}],
-    ["Jumlah",function(x){return x.qty}]
-   ];
-   html+=card(pair[1],table([...g.values()].sort(function(x,y){return y.items.size-x.items.size}),cols));
-  });
+  pairs.forEach(function(pair){var g=new Map();a.forEach(function(x){var k=x[pair[0]]||"Tidak diketahui";if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set(),qty:0});var z=g.get(k);z.items.add(x.key);z.locs.add(x.id);z.qty+=Number(x.qty)||0});html+=card(pair[1],table([...g.values()].map(function(x){return {name:x.name,items:x.items.size,locs:x.locs.size,qty:x.qty}}).sort(function(x,y){return y.items-x.items}),[["Kelompok",function(x){return esc(x.name)}],["Barang unik",function(x){return x.items}],["Lokasi",function(x){return x.locs}],["Jumlah unit",function(x){return x.qty}]]))});
+  var cols=[["Tingkat / Sekat",function(x){return esc(x.name)}],["Barang unik",function(x){return x.items}],["Lokasi",function(x){return x.locations}],["Supplier",function(x){return x.suppliers}],["Jumlah unit",function(x){return x.qty}]];
+  html+=card("Distribusi Barang per Tingkat",'<p class="mu">Rekap posisi terkini dari SO selesai. Barang yang sama dari supplier berbeda tetap dihitung sebagai identitas berbeda.</p>'+table(distributionByLocation(a,function(x){return x.tier||"Tingkat belum tercatat"}),cols));
+  html+=card("Distribusi Barang per Sekat",table(distributionByLocation(a,function(x){return [x.area||"Area belum tercatat",x.rack||"Rak belum tercatat",x.tier||"Tingkat belum tercatat",x.section||x.code||"Sekat belum tercatat"].join(" · ")}),cols));
+  html+=card("Distribusi Kombinasi Tingkat & Sekat",table(distributionByLocation(a,function(x){return [x.tier||"Tingkat belum tercatat",x.section||x.code||"Sekat belum tercatat"].join(" · ")}),cols));
   return html;
  }
  function issues(rs,cur){
@@ -218,6 +225,16 @@
   var benefitPoints=group.benefitPoints,score=Math.max(0,benefitPoints-riskPoints);
   return {group:group.name,destinationId:dest.id,destinationCode:dest.kode,destinationName:dest.nama,movements:movements,beforeLocations:group.locations.size,afterLocations:group.items.length?1:0,beforeSpreadItems:group.spreadItems,afterSpreadItems:0,plannedQty:plannedQty,destinationCurrentQty:destinationCurrentQty,capacity:capacity,capacityStatus:capacityStatus,capacityPercent:capacity===null?null:(afterQty/capacity*100).toFixed(1),benefitPoints:benefitPoints,riskPoints:riskPoints,score:score,risks:risks};
  }
+ window.LR_SUITE_SAVE_MAP=function(){
+  var width=Number(document.getElementById("lr-map-width")&&document.getElementById("lr-map-width").value),depth=Number(document.getElementById("lr-map-depth")&&document.getElementById("lr-map-depth").value);
+  if(!Number.isFinite(width)||!Number.isFinite(depth)||width<=0||depth<=0)return alert("Masukkan panjang dan lebar gudang lebih dari 0 meter.");
+  var positions={};
+  document.querySelectorAll(".lr-map-pos").forEach(function(input){var id=input.dataset.locationId,axis=input.dataset.axis;if(!positions[id])positions[id]={};if(input.value.trim()!=="")positions[id][axis]=Number(input.value)});
+  var invalid=Object.values(positions).filter(function(p){return Object.keys(p).length&&!(["x","y","w","d"].every(function(k){return Number.isFinite(p[k])})&&p.x>=0&&p.y>=0&&p.w>0&&p.d>0&&p.x+p.w<=width&&p.y+p.d<=depth)});
+  if(invalid.length)return alert("Ada posisi/ukuran rak yang belum lengkap atau berada di luar batas denah. Periksa kembali X, Y, panjang, dan lebar.");
+  try{window.localStorage.setItem("stockmaster_lr_physical_map_v1",JSON.stringify({width:width,depth:depth,positions:positions}))}catch(e){return alert("Pengaturan denah tidak dapat disimpan di browser ini.")};
+  var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body();
+ };
  window.LR_SUITE_SIMULATE=function(){
   var g=document.getElementById("lr-sim-group"),d=document.getElementById("lr-sim-dest");if(!g||!d||!g.value||!d.value)return alert("Pilih kelompok barang dan lokasi tujuan.");
   simState.group=decodeURIComponent(g.value);simState.dest=d.value;simState.result=buildSimulationPlan(simState.group,simState.dest);
