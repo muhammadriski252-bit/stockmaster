@@ -2,6 +2,7 @@
 (function(){
  if(window.__LR_SUITE_V1)return; window.__LR_SUITE_V1=true;
  var originalPage=window.lokasiRakPage, st={tab:"dashboard",q:"",supplier:"",brand:"",category:"",period:""};
+ var simState={group:"",dest:"",result:null};
  var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
  var A=function(v){return Array.isArray(v)?v:[]}, V=function(){for(var i=0;i<arguments.length;i++)if(arguments[i]!=null&&String(arguments[i]).trim()!=="")return arguments[i];return ""};
  var sessions=function(){return A(window.S&&S.sos).filter(function(s){return s&&s.done===true&&!s.del&&!s.purged}).sort(function(a,b){return String(V(a.doneAt,a.endedAt,a.endAt,a.at,a.date)).localeCompare(String(V(b.doneAt,b.endedAt,b.endAt,b.at,b.date)))})};
@@ -163,7 +164,68 @@
   return out;
  }
  function monitorPage(rs,cur,mv,iss){return card("Pusat Pemantauan & Validasi",'<div class="row"><button onclick="LR_SUITE_EXPORT_ISSUES()">Ekspor temuan CSV</button></div>'+'<div class="dash-stats">'+[...new Set(iss.map(function(x){return x.kind}))].map(function(k){return tile(k,iss.filter(function(x){return x.kind===k}).length,"Temuan")}).join("")+'</div>'+table(iss,[["Temuan",function(x){return '<span class="tg wa">'+esc(x.kind)+'</span>'}],["Barang",function(x){return esc(x.x.name)}],["Supplier",function(x){return esc(x.x.supplier)}],["Sesi",function(x){return esc(x.x.session)}],["Keterangan",function(x){return esc(x.why)}]])+'<p class="mu">Perubahan posisi tidak otomatis berarti salah penempatan. Sistem hanya menandai anomali data yang dapat dibuktikan.</p>')}
- function simulationPage(rs){var a=current(rs).filter(function(x){return x.id}),g=new Map();a.forEach(function(x){var k=x.supplier+" · "+x.brand+" · "+x.category;if(!g.has(k))g.set(k,{name:k,items:new Set(),locs:new Set()});g.get(k).items.add(x.key);g.get(k).locs.add(x.id)});return card("Simulasi & Rekomendasi",'<p class="mu">Saran pengelompokan berbasis pola supplier, merek, dan kategori. Tidak mengasumsikan berat, ukuran, atau kapasitas rak.</p>'+table([...g.values()].sort(function(a,b){return b.locs.size-a.locs.size}),[["Kelompok",function(x){return esc(x.name)}],["Barang",function(x){return x.items.size}],["Lokasi tersebar",function(x){return x.locs.size}],["Saran",function(x){return x.locs.size>1?"Tinjau peluang pengelompokan":"Sudah terkonsentrasi"}]])+'<p class="mu">Simulasi tidak memindahkan barang dan tidak mengubah data aktual.</p>')}
+ function simulationGroups(rs){
+  var a=filt(current(rs)).filter(function(x){return x.id&&!x.notFound&&!x.conflict&&x.qty>0}),groups=new Map();
+  a.forEach(function(x){
+   var name=[x.supplier,x.brand,x.category].join(" · "),key=[x.supplier,x.brand,x.category].join("|");
+   if(!groups.has(key))groups.set(key,{key:key,name:name,supplier:x.supplier,brand:x.brand,category:x.category,items:new Map(),locations:new Set()});
+   var g=groups.get(key);if(!g.items.has(x.key))g.items.set(x.key,{key:x.key,name:x.name,sku:x.sku,rows:[]});
+   g.items.get(x.key).rows.push(x);g.locations.add(x.id);
+  });
+  return [...groups.values()].map(function(g){
+   g.items=[...g.items.values()];
+   g.spreadItems=g.items.filter(function(it){return new Set(it.rows.map(function(r){return r.id})).size>1}).length;
+   g.benefitPoints=g.spreadItems*10+Math.max(0,g.locations.size-1)*2;
+   g.riskFlags=[];
+   if(g.supplier==="Tanpa supplier")g.riskFlags.push("Supplier belum terpetakan");
+   if(g.items.some(function(it){return it.rows.some(function(r){return !r.code||!r.tier||!r.section})}))g.riskFlags.push("Metadata lokasi belum lengkap");
+   g.riskPoints=g.riskFlags.length*10;
+   g.score=Math.max(0,g.benefitPoints-g.riskPoints);
+   return g;
+  }).sort(function(a,b){return b.score-a.score||b.spreadItems-a.spreadItems||a.name.localeCompare(b.name,"id")});
+ }
+ function simulationResultHtml(r){
+  if(!r)return "";
+  var movementRows=r.movements.map(function(x){return {name:x.name,sku:x.sku,supplier:x.supplier,from:x.from,to:x.to,qty:x.qty}});
+  return card("Hasil Simulasi & Rencana Perpindahan",'<div class="dash-stats">'+tile("Lokasi sebelum",r.beforeLocations,"Lokasi berbeda dalam kelompok")+tile("Lokasi sesudah",r.afterLocations,"Dalam skenario tujuan")+tile("Barang tersebar sebelum",r.beforeSpreadItems,"Barang pada lebih dari satu lokasi")+tile("Barang tersebar sesudah",r.afterSpreadItems,"Setelah skenario simulasi")+tile("Jumlah perpindahan",r.movements.length,"Tidak dijalankan ke data aktual")+tile("Skor prioritas",r.score,"Potensi konsolidasi dikurangi penalti data")+'</div><p><b>Tujuan:</b> '+esc(r.destinationCode)+' · '+esc(r.destinationName)+'</p><p><b>Status kapasitas:</b> <span class="tg '+(r.capacityStatus==="Dalam kapasitas tercatat"?"ok":"wa")+'">'+esc(r.capacityStatus)+'</span></p><p class="mu">Qty di tujuan sekarang: '+r.destinationCurrentQty+' · Qty rencana masuk: '+r.plannedQty+' · Kapasitas tercatat: '+(r.capacity===null?"Tidak tersedia":r.capacity)+' · Estimasi terpakai: '+(r.capacityPercent===null?"—":r.capacityPercent+"%")+'</p><p><b>Manfaat analisis:</b> '+r.benefitPoints+' · <b>Penalti data/kapasitas:</b> '+r.riskPoints+'</p><p class="mu">Catatan risiko: '+esc(r.risks.join("; ")||"Tidak ada kekurangan metadata yang terdeteksi.")+'</p>'+table(movementRows,[[ "Barang",function(x){return esc(x.name)}],["SKU",function(x){return esc(x.sku)}],["Supplier",function(x){return esc(x.supplier)}],["Dari",function(x){return esc(x.from)}],["Ke",function(x){return esc(x.to)}],["Qty",function(x){return x.qty}]])+'<div class="row"><button onclick="LR_SUITE_EXPORT_SIM()">Ekspor hasil simulasi CSV</button></div><p class="mu">Simulasi bersifat sementara. Tidak ada lokasi, stok, snapshot, atau hasil SO yang diubah.</p>');
+ }
+ function simulationPage(rs){
+  var groups=simulationGroups(rs),destinations=A(S.locs).filter(function(x){return x&&!x.del&&(x.status||"Aktif")==="Aktif"&&x.id&&x.kode});
+  var selected=groups.find(function(g){return g.key===simState.group})||groups[0];
+  var groupOpts=groups.map(function(g){return '<option value="'+esc(encodeURIComponent(g.key))+'" '+(selected&&selected.key===g.key?"selected":"")+'>'+esc(g.name)+' · '+g.items.length+' barang · skor '+g.score+'</option>'}).join("");
+  var destOpts=destinations.map(function(x){return '<option value="'+esc(x.id)+'" '+(simState.dest===x.id?"selected":"")+'>'+esc(x.kode)+' · '+esc(x.nama)+'</option>'}).join("");
+  var ranked=groups.map(function(g){return {name:g.name,items:g.items.length,spread:g.spreadItems,locations:g.locations.size,benefit:g.benefitPoints,risk:g.riskPoints,score:g.score}});
+  var html=filters(rs)+card("Simulasi & Rekomendasi",'<p class="mu">Pilih kelompok barang dan lokasi master sebagai tujuan alternatif. Rekomendasi hanya berdasarkan potensi penggabungan lokasi dan kelengkapan data; tidak mengasumsikan ukuran, berat, atau kapasitas.</p><div class="row"><label>Kelompok barang<select id="lr-sim-group">'+(groupOpts||'<option value="">Belum ada kelompok</option>')+'</select></label><label>Lokasi tujuan alternatif<select id="lr-sim-dest"><option value="">Pilih lokasi tujuan</option>'+destOpts+'</select></label><button '+(groups.length&&destinations.length?'':'disabled')+' onclick="LR_SUITE_SIMULATE()">Buat simulasi rencana</button></div>'+table(ranked,[[ "Kelompok",function(x){return esc(x.name)}],["Barang unik",function(x){return x.items}],["Barang tersebar",function(x){return x.spread}],["Lokasi",function(x){return x.locations}],["Potensi",function(x){return x.benefit}],["Penalti data",function(x){return x.risk}],["Skor prioritas",function(x){return x.score}]])+'<p class="mu">Skor prioritas = poin potensi pengurangan sebaran dikurangi penalti data yang belum lengkap. Skor ini bukan penilaian keselamatan fisik atau instruksi pemindahan.</p>');
+  if(simState.result)html+=simulationResultHtml(simState.result);
+  return html;
+ }
+ function buildSimulationPlan(groupKey,destinationId){
+  var group=simulationGroups(rows()).find(function(g){return g.key===groupKey}),dest=A(S.locs).find(function(x){return x&&x.id===destinationId&&!x.del&&(x.status||"Aktif")==="Aktif"});
+  if(!group||!dest)return null;
+  var movements=[];
+  group.items.forEach(function(it){it.rows.filter(function(x){return x.id!==dest.id}).forEach(function(x){movements.push({key:it.key,name:it.name,sku:it.sku,supplier:x.supplier,from:x.code||x.locName,to:dest.kode,qty:x.qty})})});
+  var allCurrent=current(rows()).filter(function(x){return x.id&&!x.notFound&&!x.conflict&&x.qty>0});
+  var destinationCurrentQty=allCurrent.filter(function(x){return x.id===dest.id}).reduce(function(n,x){return n+x.qty},0);
+  var plannedQty=movements.reduce(function(n,x){return n+x.qty},0);
+  var rawCapacity=Number(V(dest.kapasitas,dest.capacity,dest.kapasitasUnit,dest.capacityUnits));
+  var capacity=Number.isFinite(rawCapacity)&&rawCapacity>0?rawCapacity:null;
+  var afterQty=destinationCurrentQty+plannedQty,capacityStatus=capacity===null?"Belum bisa diverifikasi · kapasitas tidak tersedia":afterQty>capacity?"Melebihi kapasitas tercatat":"Dalam kapasitas tercatat";
+  var risks=group.riskFlags.slice(),riskPoints=group.riskPoints;
+  if(capacity===null){risks.push("Kapasitas tujuan belum tercatat");riskPoints+=20}
+  else if(afterQty>capacity){risks.push("Rencana melebihi kapasitas yang tercatat");riskPoints+=50}
+  if(!dest.tingkat||!(dest.sekat||dest.section||dest.namaSekat)){risks.push("Metadata tingkat/sekat tujuan belum lengkap");riskPoints+=10}
+  var benefitPoints=group.benefitPoints,score=Math.max(0,benefitPoints-riskPoints);
+  return {group:group.name,destinationId:dest.id,destinationCode:dest.kode,destinationName:dest.nama,movements:movements,beforeLocations:group.locations.size,afterLocations:group.items.length?1:0,beforeSpreadItems:group.spreadItems,afterSpreadItems:0,plannedQty:plannedQty,destinationCurrentQty:destinationCurrentQty,capacity:capacity,capacityStatus:capacityStatus,capacityPercent:capacity===null?null:(afterQty/capacity*100).toFixed(1),benefitPoints:benefitPoints,riskPoints:riskPoints,score:score,risks:risks};
+ }
+ window.LR_SUITE_SIMULATE=function(){
+  var g=document.getElementById("lr-sim-group"),d=document.getElementById("lr-sim-dest");if(!g||!d||!g.value||!d.value)return alert("Pilih kelompok barang dan lokasi tujuan.");
+  simState.group=decodeURIComponent(g.value);simState.dest=d.value;simState.result=buildSimulationPlan(simState.group,simState.dest);
+  var e=document.getElementById("lr-suite-body");if(e)e.innerHTML=body();
+ };
+ window.LR_SUITE_EXPORT_SIM=function(){
+  var r=simState.result;if(!r)return alert("Buat simulasi terlebih dahulu.");
+  exportCSV("simulasi-lokasi-rak.csv",[["Kelompok","Tujuan","Lokasi sebelum","Lokasi sesudah","Barang tersebar sebelum","Barang tersebar sesudah","Jumlah perpindahan","Qty direncanakan","Kapasitas","Status kapasitas","Skor prioritas","Risiko"],[r.group,r.destinationCode,r.beforeLocations,r.afterLocations,r.beforeSpreadItems,r.afterSpreadItems,r.movements.length,r.plannedQty,r.capacity===null?"Tidak tersedia":r.capacity,r.capacityStatus,r.score,r.risks.join("; ")],["Barang","SKU","Supplier","Dari","Ke","Qty"],...r.movements.map(function(x){return [x.name,x.sku,x.supplier,x.from,x.to,x.qty]})]);
+ };
  function exportCSV(name,data){var csv=data.map(function(r){return r.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n"),blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
  function reportsPage(rs,cur,mv,iss){var placed=cur.filter(function(x){return x.id&&!x.notFound}),data=[["Indikator","Nilai"],["Sesi SO selesai",sessions().length],["Barang terpetakan",new Set(placed.map(function(x){return x.key})).size],["Lokasi terpakai",new Set(placed.map(function(x){return x.id})).size],["Perubahan posisi",mv.length],["Temuan validasi",iss.length],["Tidak ditemukan",cur.filter(function(x){return x.notFound}).length]];return card("Dashboard & Laporan",'<div class="row"><button onclick="LR_SUITE_EXPORT()">Ekspor ringkasan CSV</button><button class="g" onclick="LR_SUITE_EXPORT_HISTORY()">Ekspor riwayat CSV</button></div>'+table(data.slice(1).map(function(x){return {name:x[0],value:x[1]}}),[["Indikator",function(x){return esc(x.name)}],["Nilai",function(x){return esc(x.value)}]])+'<p class="mu">Sesi gabungan beberapa supplier tetap dihitung satu sesi SO.</p>')}
 
