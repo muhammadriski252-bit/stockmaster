@@ -18,7 +18,7 @@ async function phone() {
 }
 
 describe('Scanner HP — perilaku input dan kamera', () => {
-  it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', () => {
+  it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.pick('A');
     d.querySelector('#qty').value = '7';
@@ -32,8 +32,8 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
-  it('scan alat fisik menambah satu unit untuk setiap pemicu scan', () => {
-    const dom = phone(), w = dom.window, d = w.document;
+  it('scan alat fisik menambah satu unit untuk setiap pemicu scan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
     w.scanUnit('111');
     expect(d.querySelector('#selectedName').textContent).toBe('Barang A');
     expect(d.querySelector('#qty').value).toBe('1');
@@ -42,7 +42,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
-  it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', () => {
+  it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', async () => {
     const dom = phone(), w = dom.window, d = w.document;
     w.__clock=1000; w.Date.now=()=>w.__clock;
     expect(w.handleCameraResult('111')).toBe(true);
@@ -59,10 +59,10 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
   it('menyimpan hitungan offline per barang/lokasi dan menyinkronkan versi terbaru saat online', async () => {
     const dom = await phone(), w = dom.window;
-    w.eval('code="0123456789ABCDEF"; Object.defineProperty(navigator,"onLine",{configurable:true,value:false})');
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
     expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:4})).toBe(1);
     expect(w.queuePending({action:'save',itemId:'A',locationId:'L1',quantity:8})).toBe(1);
-    w.eval('Object.defineProperty(navigator,"onLine",{configurable:true,value:true})');
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});
     const sent = [];
     w.fetch = async (_url, options) => {
       sent.push(JSON.parse(options.body));
