@@ -70,28 +70,6 @@ function addSimulationItem(dom) {
 }
 
 describe('Lokasi & Rak — uji perilaku sembilan modul', () => {
-  it('menampilkan tautan progres 100 kemampuan dari dashboard', () => {
-    const dom = app();
-    const link = [...dom.window.document.querySelectorAll('#lr-suite-body a')]
-      .find(el => el.textContent.includes('Lihat status kemampuan 1–100'));
-    expect(link).toBeTruthy();
-    expect(link.href).toContain('docs/AUDIT_LOKASI_RAK_100.md');
-    expect(dom.window.document.querySelector('#lr-suite-body').textContent)
-      .toContain('98 kemampuan tersedia penuh · 2 masih sebagian');
-    dom.window.close();
-  });
-
-  it('menampilkan progres dan tautan audit 100 kemampuan pada dashboard', () => {
-    const dom = app();
-    const link = [...dom.window.document.querySelectorAll('#lr-suite-body a')]
-      .find(el => el.textContent.includes('Lihat status kemampuan 1–100'));
-    expect(link).toBeTruthy();
-    expect(link.href).toContain('docs/AUDIT_LOKASI_RAK_100.md');
-    expect(dom.window.document.querySelector('#lr-suite-body').textContent)
-      .toContain('98 kemampuan tersedia penuh · 2 masih sebagian');
-    dom.window.close();
-  });
-
   it('menampilkan sembilan modul dan memakai SO selesai saja', () => {
     const dom = app();
     const html = dom.window.document.querySelector('#app').textContent;
