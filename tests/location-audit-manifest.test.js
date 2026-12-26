@@ -12,7 +12,7 @@ describe('Audit Lokasi & Rak — daftar 100 kriteria', () => {
   });
 
   it('mencatat batas audit dan temuan posisi historis', () => {
-    expect(audit).toContain('Belum dilakukan pemeriksaan manual melalui browser');
+    expect(audit).toContain('Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.');
     expect(audit).toContain('posisi valid terakhir');
     expect(audit).toContain('Tidak membaca atau mengubah data Supabase');
   });
