@@ -1,12 +1,13 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–10 pada cabang `feature/location-capabilities-01-10`, diturunkan dari `main` setelah PR #15. Status baru berlaku setelah tes CI cabang ini lulus; kemampuan 11–100 belum diperbarui. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–22. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 sedang diperiksa di cabang `feature/location-capabilities-11-22` dan status tahap ini berlaku setelah CI lulus. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
 - **100 kriteria** dibagi ke 9 modul.
-- Kemampuan 1–10 diperbarui dengan cakupan uji perilaku dashboard, metrik, ekspor, dan filter.
-- Kemampuan 11–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
+- Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
+- Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit diperiksa; hasil akhir menunggu CI tahap ini.
+- Kemampuan 23–100 tetap memakai status audit sebelumnya dan belum diperbarui dalam tahap ini.
 - Temuan berisiko tinggi: posisi valid terakhir belum dipertahankan sebagai posisi terakhir ketika barang tidak muncul pada SO terbaru.
 - Audit ini hanya membaca kode dan tes. Tidak membaca atau mengubah data Supabase, tidak mengubah hasil SO, dan tidak menjalankan operasi database.
 
@@ -30,18 +31,18 @@
 
 | No. | Kriteria kemampuan | Status audit | Bukti / catatan |
 |---:|---|---|---|
-| 11 | Menampilkan kelompok area/rak master | TERSEDIA · BELUM DIUJI PER KELOMPOK | Pengelola struktur lama tetap dipanggil. |
+| 11 | Menampilkan kelompok area/rak master | TERSEDIA · UJI STATIS | Pengelola struktur lama tetap dipanggil. |
 | 12 | Mengelompokkan lokasi menurut Lantai dan Tingkat | TERSEDIA · UJI STATIS | Hierarki generator/pengelola mengelompokkan Lantai dan Tingkat. |
 | 13 | Menampilkan sekat di bawah tiap tingkat | TERSEDIA · UJI STATIS | Susunan sekat tersedia pada pengelola. |
-| 14 | Menambah tingkat | TERSEDIA · BELUM DIUJI PERILAKU | Aksi tambah tingkat tersedia. |
-| 15 | Menambah sekat pada tingkat tertentu | TERSEDIA · BELUM DIUJI PERILAKU | Aksi tambah sekat tersedia. |
-| 16 | Mengedit nama/keterangan lokasi tanpa mengganti kode | TERSEDIA · BELUM DIUJI PERILAKU | Aturan dipaparkan pada pengelola dan aksi edit tersedia. |
-| 17 | Menghapus lokasi dengan perlindungan relasi/riwayat | TERSEDIA · BELUM DIUJI PERILAKU | Penghapusan ditolak bila lokasi terkait barang/riwayat. |
+| 14 | Menambah tingkat | TERSEDIA · UJI OTOMATIS | Aksi tambah tingkat tersedia. |
+| 15 | Menambah sekat pada tingkat tertentu | TERSEDIA · UJI OTOMATIS | Aksi tambah sekat tersedia. |
+| 16 | Mengedit nama/keterangan lokasi tanpa mengganti kode | TERSEDIA · UJI OTOMATIS | Aturan dipaparkan pada pengelola dan aksi edit tersedia. |
+| 17 | Menghapus lokasi dengan perlindungan relasi/riwayat | TERSEDIA · UJI OTOMATIS | Penghapusan ditolak bila lokasi terkait barang/riwayat. |
 | 18 | Mencetak satu label lokasi | TERSEDIA · UJI STATIS | Aksi label dan fungsi cetak tersedia. |
 | 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI STATIS | Aksi cetak tingkat tersedia. |
-| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · BELUM DIUJI PERILAKU | Aksi cetak kelompok tersedia. |
+| 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI STATIS | Aksi cetak kelompok tersedia. |
 | 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI STATIS | Kedua jalur cetak tersedia. |
-| 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | SEBAGIAN | Generator inti tersedia, tetapi opsi generator perlu diverifikasi untuk Display/Perakit; belum dibuktikan lengkap. |
+| 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | TERSEDIA · UJI OTOMATIS | Generator kini menyediakan jumlah sekat untuk Rak, Kasur, Kulkas, Mesin Cuci, Display, dan Perakit; kode lama dilewati tanpa ditimpa. Tes generator dan aksi master diperluas. |
 
 ## 3. Peta Gudang (10 kriteria)
 
@@ -166,7 +167,7 @@
 
 ## Batas audit
 
-- Tahap ini hanya memperbarui kemampuan 1–10. Kemampuan 11–100 belum dikerjakan ulang.
+- Tahap ini memperbarui kemampuan 1–22. Kemampuan 23–100 belum dikerjakan ulang.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
 - Tidak ada pengujian terhadap data produksi Supabase karena audit ini tidak memerlukan akses atau mutasi database.
 - Tes otomatis yang lulus tidak membuktikan semua 100 kriteria sudah lengkap; status tiap kriteria di atas adalah hasil inspeksi kode dan cakupan tes yang tersedia.
