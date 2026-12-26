@@ -27,10 +27,22 @@ describe('STOCKMASTER PRO — Scanner Gudang', () => {
   });
 
   it('hitungan lokasi mencegah penambahan ganda dan menghitung Service/Retur sebagai fisik', () => {
-    expect(scanner).toContain('memperbarui angka tersimpan, bukan menambah hitungan ganda');
+    expect(scanner).toContain('menggantikan nilai sebelumnya, bukan menambah hitungan ganda');
     expect(scanner).toContain('serviceQty:service');
     expect(scanner).toContain('const total=matching.reduce');
     expect(scanner).toContain('outsideWarehouse:outside');
+  });
+
+  it('Scanner HP mencegah pembacaan kamera berulang dan reset jumlah saat barang berganti', () => {
+    const phone = read('scanner-phone.html');
+    expect(phone).toContain('function cameraHit(raw)');
+    expect(phone).toContain('function cameraMiss()');
+    expect(phone).toContain('if(selected?.id!==next?.id)$("qty").value="0"');
+  });
+
+  it('Popup riwayat kode memanggil fungsi pencabutan Admin yang sebenarnya', () => {
+    expect(scanner).toContain('window.opener.scannerAdminRevoke');
+    expect(scanner).not.toContain('Cabut kode melalui menu Scanner Admin.');
   });
 
   it('Scanner menyediakan barcode, OCR, kondisi, temuan tambahan, foto, dan ekspor', () => {
