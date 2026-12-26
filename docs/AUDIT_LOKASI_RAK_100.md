@@ -8,8 +8,8 @@
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 95 |
-| Tersedia · Uji statis | 5 |
+| Tersedia · Uji otomatis | 93 |
+| Tersedia · Uji statis | 7 |
 | Tersedia · Belum diuji terpisah | 0 |
 | Sebagian | 0 |
 | Belum tersedia | 0 |
