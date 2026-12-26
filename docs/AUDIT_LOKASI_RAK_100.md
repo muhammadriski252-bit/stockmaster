@@ -4,22 +4,24 @@
 
 ## Ringkasan hasil
 
+**Penyelesaian dua kemampuan terakhir:** #32 denah fisik berskala berbasis meter dan #64 rekap distribusi per tingkat/sekat telah diimplementasikan serta diuji otomatis. Akurasi denah aktual bergantung pada pengisian ukuran gudang dan posisi rak yang benar.
+
 - **100 kriteria** dibagi ke 9 modul.
 
 | Status | Jumlah |
 |---|---:|
-| Tersedia · Uji otomatis | 98 |
+| Tersedia · Uji otomatis | 100 |
 | Tersedia · Uji statis | 0 |
 | Tersedia · Belum diuji terpisah | 0 |
-| Sebagian | 2 |
+| Sebagian | 0 |
 | Belum tersedia | 0 |
 | **Total** | **100** |
 - Kemampuan 1–10: dashboard, metrik, filter, dan ekspor telah diuji otomatis.
 - Kemampuan 11–22: struktur master, aksi tambah/edit/hapus, label, dan generator Display/Perakit sudah diuji.
-- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, dan navigasi kisi interaktif diuji. Kemampuan denah fisik berskala masih sebagian karena ukuran/koordinat gudang belum tersedia.
+- Kemampuan 23–32: sumber SO selesai, isi peta, filter gabungan, navigasi lokasi, konversi meter-ke-koordinat SVG, skala 40 piksel per meter, dan validasi batas ukuran denah diuji. Ukuran fisik aktual tetap harus diisi pengguna agar peta sesuai kondisi gudang.
 - Kemampuan 33–42: pencarian semua atribut, filter gabungan, dan barcode alias diuji.
 - Kemampuan 43–54: riwayat perpindahan, pencarian sesi/posisi lama, filter, dan ekspor CSV diuji.
-- Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, dan kapasitas bersyarat diuji.
+- Kemampuan 55–66: metrik isi lokasi, analisis perubahan/stabilitas, barang tersebar, perbandingan SO, tren kepadatan, kapasitas bersyarat, serta rekap distribusi per tingkat, sekat, dan kombinasi tingkat-sekat diuji.
 - Kemampuan 67–78: rekap supplier/merek/kategori, hitungan barang/lokasi/unit, filter distribusi, serta deteksi SO tanpa lokasi dan ID tanpa kode diuji.
 - Kemampuan 79–90: validasi identitas, supplier/merek, kode lokasi, metadata tingkat/sekat, status hitung, posisi historis, ekspor temuan, dan hitungan simulasi diuji.
 - Kemampuan 91–100: simulasi tujuan alternatif, pemeriksaan kapasitas bersyarat, rencana multi-barang, skor prioritas, perbandingan sebelum/sesudah, dan ekspor diuji otomatis.
@@ -72,7 +74,7 @@
 | 29 | Satu barang dapat muncul pada beberapa lokasi | TERSEDIA · UJI OTOMATIS | Tes multi-lokasi tersedia. |
 | 30 | Menampilkan hanya posisi terkini | TERSEDIA · UJI OTOMATIS | Fungsi current memilih observasi terbaru. |
 | 31 | Filter peta berdasarkan supplier/merek/kategori/periode | TERSEDIA · UJI OTOMATIS | Filter gabungan supplier, merek, kategori, dan periode diuji pada peta; sumber tetap SO selesai. |
-| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | SEBAGIAN | Kisi interaktif, koordinat X/Y navigasi, dan klik lokasi tersedia serta diuji. Denah fisik berskala belum dapat dibuat tanpa ukuran dan koordinat gudang yang benar. |
+| 32 | Peta visual denah gudang dengan koordinat/klik lokasi | TERSEDIA · UJI OTOMATIS | Denah SVG berskala memakai ukuran gudang dan posisi/ukuran rak dalam meter; skala 40 piksel per meter, posisi di luar batas ditolak, dan navigasi lokasi tetap tersedia. Pengguna perlu memasukkan ukuran nyata agar gambar mencerminkan gudang sebenarnya. |
 
 ## 4. Pencarian & Pelacakan (10 kriteria)
 
@@ -119,7 +121,7 @@
 | 61 | Mengkategorikan isi rak menjadi barang baru/hilang/pindah/berubah jumlah | TERSEDIA · UJI OTOMATIS | Klasifikasi mencakup muncul kembali, tidak ditemukan, pindah lokasi, jumlah berubah, dan tetap; tanpa menganggap ketiadaan baris sebagai barang hilang. |
 | 62 | Mendeteksi barang yang tersebar di banyak lokasi | TERSEDIA · UJI OTOMATIS | Analisis khusus menampilkan barang, SKU, supplier, jumlah lokasi, dan daftar lokasi; diuji dengan data satu barang pada beberapa lokasi. |
 | 63 | Membandingkan kondisi gudang antara dua periode/SO | TERSEDIA · UJI OTOMATIS | Pemilih dua sesi SO selesai tersedia; hasil membandingkan identitas, supplier, posisi, jumlah, dan status yang tidak tercatat tanpa menganggap cakupan yang tidak diketahui sebagai barang hilang. |
-| 64 | Menganalisis distribusi barang per tingkat/sekat | SEBAGIAN | Tingkat/sekat ditampilkan pada analisis per lokasi, tetapi rekap agregat distribusi khusus per tingkat dan sekat belum tersedia. |
+| 64 | Menganalisis distribusi barang per tingkat/sekat | TERSEDIA · UJI OTOMATIS | Rekap agregat per tingkat, per sekat, dan kombinasi tingkat-sekat menampilkan barang unik, lokasi, supplier, dan total unit; diuji dengan identitas lintas supplier, beberapa lokasi, serta baris nol/tidak ditemukan. |
 | 65 | Menganalisis tren kepadatan area dari waktu ke waktu | TERSEDIA · UJI OTOMATIS | Tren per sesi menampilkan barang unik, lokasi terpakai, dan jumlah unit; sesi multi-supplier dihitung satu kali. |
 | 66 | Menghitung rasio kapasitas terpakai terhadap kapasitas fisik | TERSEDIA · UJI OTOMATIS | Rasio hanya dihitung jika kapasitas positif tercatat pada master lokasi; jika tidak, tampil Tidak tersedia. |
 
@@ -203,6 +205,8 @@ Bukti pada commit terakhir `26cf285845e144c3008c8133d9a91379d77f0d1f`:
 3. **P2 — Pengayaan data:** kapasitas hanya dapat dihitung bila nilai fisik yang benar tersedia pada master lokasi. Tanpa data tersebut sistem menandai belum dapat diverifikasi.
 
 ## Batas audit
+
+- Denah berskala tersedia; ukuran gudang serta posisi/ukuran rak disimpan lokal pada browser perangkat yang mengaturnya. Pengaturan ini tidak mengubah data Stock Opname atau Supabase dan tidak otomatis tersinkron ke perangkat lain.
 
 - Tahap ini memperbarui kemampuan 1–100. Seluruh 100 kriteria sudah memiliki status audit; kemampuan simulasi tetap dibatasi data kapasitas yang benar-benar tersedia.
 - Pemeriksaan manual melalui browser pada perangkat pengguna belum dilakukan.
