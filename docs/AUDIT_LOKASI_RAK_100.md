@@ -1,6 +1,6 @@
 # Audit 100 Kemampuan — Lokasi & Rak STOCKMASTER PRO
 
-**Basis audit:** pembaruan berurutan kemampuan 1–22. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 sedang diperiksa di cabang `feature/location-capabilities-11-22` dan status tahap ini berlaku setelah CI lulus. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
+**Basis audit:** pembaruan berurutan kemampuan 1–22. Kemampuan 1–10 digabung di commit `4b45c892730ab3ff0df717c7c1982f1613124f53`; kemampuan 11–22 ditambahkan di cabang `feature/location-capabilities-11-22`; CI tahap ini menjadi bukti verifikasi sebelum penggabungan. Audit ini membedakan keberadaan kode dari pengujian perilaku. Label `UJI OTOMATIS` hanya dipakai jika tes yang ada benar-benar memeriksa perilaku terkait; `BELUM DIUJI` bukan berarti fitur gagal, tetapi belum ada bukti tes khusus. Daftar ini adalah 100 kriteria audit operasional yang direkonstruksi dari 9 modul dan kesepakatan fitur, bukan klaim bahwa daftar percakapan lama yang persis sama berhasil dipulihkan.
 
 ## Ringkasan hasil
 
@@ -42,7 +42,7 @@
 | 19 | Mencetak seluruh sekat dalam satu tingkat | TERSEDIA · UJI STATIS | Aksi cetak tingkat tersedia. |
 | 20 | Mencetak seluruh lokasi dalam kelompok | TERSEDIA · UJI STATIS | Aksi cetak kelompok tersedia. |
 | 21 | Mencetak seluruh label master dan barcode dari SO | TERSEDIA · UJI STATIS | Kedua jalur cetak tersedia. |
-| 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | TERSEDIA · UJI OTOMATIS | Generator kini menyediakan jumlah sekat untuk Rak, Kasur, Kulkas, Mesin Cuci, Display, dan Perakit; kode lama dilewati tanpa ditimpa. Tes generator dan aksi master diperluas. |
+| 22 | Generator mencakup semua kelompok, termasuk Display dan Perakit | TERSEDIA · UJI OTOMATIS | Generator kini menyediakan jumlah sekat untuk Rak, Kasur, Kulkas, Mesin Cuci, Display, dan Perakit; tes runtime memastikan kode Display/Perakit terbentuk. Kode lama tetap dilewati tanpa ditimpa. |
 
 ## 3. Peta Gudang (10 kriteria)
 
