@@ -154,4 +154,23 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+
+  it('membatalkan hanya pemindaian barcode terakhir tanpa menyentuh hitungan manual', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.scanUnit('111');
+    w.scanUnit('111');
+    expect(d.querySelector('#qty').value).toBe('2');
+    expect(d.querySelector('#undoScan').disabled).toBe(false);
+    d.querySelector('#undoScan').click();
+    expect(d.querySelector('#qty').value).toBe('1');
+    expect(d.querySelector('#undoScan').disabled).toBe(true);
+    w.scanUnit('111');
+    d.querySelector('#qty').value = '9';
+    d.querySelector('#qty').dispatchEvent(new w.Event('input'));
+    d.querySelector('#undoScan').click();
+    expect(d.querySelector('#qty').value).toBe('9');
+    expect(d.querySelector('#saveMsg').textContent).toContain('jumlah sudah berubah');
+    w.close();
+  });
+
 });
