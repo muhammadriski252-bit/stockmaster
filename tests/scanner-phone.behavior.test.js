@@ -43,7 +43,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
   it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', async () => {
-    const dom = phone(), w = dom.window, d = w.document;
+    const dom = await phone(), w = dom.window, d = w.document;
     w.__clock=1000; w.Date.now=()=>w.__clock;
     expect(w.handleCameraResult('111')).toBe(true);
     expect(d.querySelector('#qty').value).toBe('1');
