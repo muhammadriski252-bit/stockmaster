@@ -83,6 +83,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
       return {ok:true,json:async()=>({ok:true})};
     };
     w.pick('A');
+    d.querySelector('#location').value = 'L1';
     d.querySelector('#qty').value = '2';
     await d.querySelector('#save').onclick();
     expect(d.querySelector('#saveMsg').textContent).toContain('Nama petugas wajib diisi');
@@ -104,6 +105,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
       return {ok:true,json:async()=>({ok:true})};
     };
     w.pick('A');
+    d.querySelector('#location').value = 'L1';
     d.querySelector('#petugas').value = 'Petugas Uji';
     d.querySelector('#qty').value = '0';
     await d.querySelector('#save').onclick();
