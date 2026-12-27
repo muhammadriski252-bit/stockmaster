@@ -1,7 +1,7 @@
 /* Pusat Berbagi PRO — batch 09 (fitur 81–90). */
 (function(){
  if(window.__PB_AUTOMATION_BATCH09__)return;window.__PB_AUTOMATION_BATCH09__=true;
- const state={stats:[],templates:[],checkedAt:null,busy:false,syncState:"menunggu",syncAt:null,syncError:"",autoArchive:false};
+ const state={stats:[],templates:[],checkedAt:null,busy:false,syncState:"menunggu",syncAt:null,syncError:"",autoArchive:false};\n let ready=Promise.resolve();
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const links=()=>Array.isArray(PB.links)?PB.links:[];
  const meta=l=>l.pb_meta||{};
@@ -102,7 +102,7 @@
  };
  const oldPage=pbPage;
  pbPage=function(){const html=oldPage();if(!AU||pendamping())return html;return html+window.pbAutomation9()};
- (async()=>{state.autoArchive=!!(await getK("pb_auto_archive_expired"));await loadTemplates();render()})();
+ ready=(async()=>{state.autoArchive=!!(await getK("pb_auto_archive_expired"));await loadTemplates();render()})();
  const st=document.createElement("style");st.id="pb-automation-batch09-style";st.textContent='.pb-auto9{border-color:rgba(25,199,160,.3)}.pb-auto9-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pb-auto9-head small{color:var(--mu)}.pb-auto9-sync,.pb-auto9-grid>div,.pb-auto9-templates{padding:11px;border:1px solid var(--edge);border-radius:12px;margin-top:10px}.pb-auto9-sync p{margin:5px 0;color:var(--mu);font-size:12px}.pb-auto9-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}.pb-auto9-grid p,.pb-auto9-template{padding:8px 0;border-top:1px solid var(--edge);margin:6px 0}.pb-auto9-grid small,.pb-auto9-template small{display:block;color:var(--mu);font-size:11px}.pb-auto9-archive{padding:12px 0}.pb-auto9-archive label{display:flex;gap:8px;align-items:center}.pb-auto9-archive input{min-height:0}.pb-auto9-links>div{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--edge)}.pb-auto9-links span{font-size:12px}.pb-auto9-template button{margin:6px 6px 0 0;font-size:12px}@media(max-width:760px){.pb-auto9-grid{grid-template-columns:1fr}.pb-auto9-links>div{flex-wrap:wrap}}';
  document.head.appendChild(st);
 })();
