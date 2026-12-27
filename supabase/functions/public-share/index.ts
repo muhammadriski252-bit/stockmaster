@@ -75,7 +75,7 @@ function cleanMeta(raw: any, base: any = {}) {
 function readPerms(raw: any) {
   const p = cleanPerms(raw);
   if (Object.keys(p).length) return { p, dl: raw?._unduh === true };
-  return { p: { katalog: Object.fromEntries(PERMS.katalog.map((k) => [k, true])) } as any, dl: true };
+  return { p: { katalog: Object.fromEntries(["foto","kode","deskripsi","supplier","kategori"].map((k) => [k, true])) } as any, dl: true };
 }
 
 const term = (b: any) => String(b.q ?? "").trim().slice(0, 60);
@@ -122,14 +122,14 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   photos.sort((a, b) => PT.indexOf(a.data.type) - PT.indexOf(b.data.type));
   return {
     total: count, page, suppliers: opts(sups), cats: opts(cats), brands,
-    items: rows.map(({ id, data: d }: any) => ({
+    items: rows.map(({ id, data: d, updated_at }: any) => ({
       nama: d.nama ?? "", nonaktif: d.status === "Nonaktif",
       ...(can.kode && { kode: d.sku || d.kode || "" }),
       ...(can.deskripsi && { deskripsi: d.deskripsiPublik ?? "" }),
       ...(can.supplier && { supplier: SM.get(d.supplierId) ?? "" }),
       ...(can.kategori && { kategori: CM.get(d.kategoriId) ?? "" }),
       ...(can.merek && { merek: d.merek ?? d.merk ?? d.brand ?? "" }),
-      changedSinceShare: !!(b._shareCreatedAt && r.updated_at && new Date(r.updated_at) > new Date(b._shareCreatedAt)),
+      changedSinceShare: !!(b._shareCreatedAt && updated_at && new Date(updated_at) > new Date(b._shareCreatedAt)),
       ...(can.foto && { foto: photos.filter((p) => p.data.item === id)
         .map((p) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
     })),
