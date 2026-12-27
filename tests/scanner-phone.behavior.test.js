@@ -219,6 +219,43 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('membaca barcode dari foto pada Scanner HP lalu memakai alur scan barang biasa', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const fileInput=d.querySelector('#barcodePhoto');
+    expect(fileInput).not.toBeNull();
+    const calls=[];
+    w.scanUnit=code=>calls.push(code);
+    Object.defineProperty(w,'BarcodeDetector',{configurable:true,value:class{
+      async detect(){return [{rawValue:'111'}]}
+    }});
+    w.createImageBitmap=async()=>({close(){}});
+    Object.defineProperty(w,'File',{configurable:true,value:class extends w.Blob{constructor(parts,name,opts){super(parts,opts);this.name=name;this.lastModified=1}}});
+    const file=new w.File(['image'],'barcode.jpg',{type:'image/jpeg'});
+    Object.defineProperty(fileInput,'files',{configurable:true,value:[file]});
+    await w.readBarcodePhoto(file);
+    expect(calls).toEqual(['111']);
+    expect(d.querySelector('#barcodePhotoMsg').textContent).toContain('Barcode terbaca: 111');
+    expect(fileInput.value).toBe('');
+    w.close();
+  });
+
+  it('memberi pesan yang jelas jika foto tidak memuat barcode yang dikenali', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const fileInput=d.querySelector('#barcodePhoto');
+    Object.defineProperty(w,'BarcodeDetector',{configurable:true,value:class{
+      async detect(){return []}
+    }});
+    w.createImageBitmap=async()=>({close(){}});
+    w.URL.createObjectURL=()=> 'blob:test-image'; w.URL.revokeObjectURL=()=>{};
+    w.ZXing={BrowserMultiFormatReader:class{async decodeFromImageUrl(){throw new Error('NotFoundException')}}};
+    Object.defineProperty(w,'File',{configurable:true,value:class extends w.Blob{constructor(parts,name,opts){super(parts,opts);this.name=name;this.lastModified=1}}});
+    const file=new w.File(['image'],'empty.jpg',{type:'image/jpeg'});
+    Object.defineProperty(fileInput,'files',{configurable:true,value:[file]});
+    await w.readBarcodePhoto(file);
+    expect(d.querySelector('#barcodePhotoMsg').textContent).toContain('Barcode tidak terbaca');
+    w.close();
+  });
+
   it('membatalkan hanya pemindaian barcode terakhir tanpa menyentuh hitungan manual', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.scanUnit('111');
