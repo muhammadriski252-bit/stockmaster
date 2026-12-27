@@ -184,6 +184,41 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('mengirim foto bukti ke sesi SO setelah hitungan berhasil disimpan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      const body = JSON.parse(options.body); sent.push(body);
+      return {ok:true,json:async()=>body.action==='save'?({ok:true,itemKey:'item:A'}):({ok:true,previewUrl:'https://example.test/signed-photo'})};
+    };
+    w.pick('A'); d.querySelector('#location').value='L1'; d.querySelector('#petugas').value='Petugas Uji';
+    d.querySelector('#qty').value='2';
+    await d.querySelector('#save').onclick();
+    expect(d.querySelector('#photoBox').classList.contains('hidden')).toBe(false);
+    w.photoDataUrl='data:image/jpeg;base64,ZmFrZQ==';
+    await d.querySelector('#uploadPhoto').onclick();
+    expect(sent[1]).toMatchObject({action:'photo',locationId:'L1',itemKey:'item:A',mime:'image/jpeg'});
+    expect(sent[1].imageBase64).toContain('data:image/jpeg;base64,');
+    expect(d.querySelector('#photoMsg').textContent).toContain('berhasil disimpan');
+    w.close();
+  });
+
+  it('tidak mengirim foto saat offline dan tetap memberi peringatan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => { sent.push(JSON.parse(options.body)); return {ok:true,json:async()=>({ok:true,itemKey:'item:A'})}; };
+    w.pick('A'); d.querySelector('#location').value='L1'; d.querySelector('#petugas').value='Petugas Uji';
+    d.querySelector('#qty').value='1'; await d.querySelector('#save').onclick();
+    w.photoDataUrl='data:image/jpeg;base64,ZmFrZQ==';
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
+    await d.querySelector('#uploadPhoto').onclick();
+    expect(sent).toHaveLength(1);
+    expect(d.querySelector('#photoMsg').textContent).toContain('offline');
+    w.close();
+  });
+
+
   it('membatalkan hanya pemindaian barcode terakhir tanpa menyentuh hitungan manual', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.scanUnit('111');
