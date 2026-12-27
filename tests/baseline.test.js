@@ -151,3 +151,15 @@ describe('Ekspor laporan SO lanjutan', () => {
     expect(() => new Script(module, { filename: 'so-opname-100.js' })).not.toThrow();
   });
 });
+
+
+describe('Ekspor laporan SO — status turunan', () => {
+  it('CSV memakai status hasil perhitungan yang sama dengan tampilan SO', () => {
+    const module = read('so-opname-100.js');
+    expect(module).toContain('status=stat(l)[0]');
+    expect(module).toContain('roundCount,photoCount,status};');
+    expect(module).toContain('x.status||""');
+    expect(module).not.toContain('x.l.status||"",x.roundCount');
+    expect(() => new Script(module, { filename: 'so-opname-100.js' })).not.toThrow();
+  });
+});
