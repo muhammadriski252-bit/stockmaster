@@ -15,9 +15,9 @@
 
 | Status | Jumlah |
 |---|---:|
-| TERSEDIA · UJI OTOMATIS | 33 |
+| TERSEDIA · UJI OTOMATIS | 34 |
 | TERSEDIA · UJI STATIS | 63 |
-| TERSEDIA · BELUM DIUJI TERPISAH | 1 |
+| TERSEDIA · BELUM DIUJI TERPISAH | 0 |
 | SEBAGIAN | 3 |
 | BELUM TERSEDIA | 0 |
 | **Total** | **100** |
@@ -49,7 +49,7 @@
 
 | No. | Kriteria | Permukaan | Status audit | Bukti dan catatan |
 |---:|---|---|---|---|
-| 11 | Menyimpan jumlah fisik barang pada sesi SO | ADMIN+HP | TERSEDIA · BELUM DIUJI TERPISAH | index.html: alur hitung SO; scanner-phone.html. Implementasi tersedia; alur inti Admin belum memiliki uji perilaku end-to-end khusus pada daftar tes yang diperiksa. |
+| 11 | Menyimpan jumlah fisik barang pada sesi SO | ADMIN+HP | TERSEDIA · UJI OTOMATIS | index.html: cnt; tests/so-admin-count.behavior.test.js. Uji perilaku Admin memeriksa penyimpanan putaran baru, audit, validasi jumlah, sesi selesai, dan input kosong. Alur HP tetap diuji terpisah pada tes Scanner HP. |
 | 12 | Memberi label khusus untuk hasil nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Kode membedakan hasil nol otomatis. |
 | 13 | Tidak menimpa baris yang masih memerlukan Recount dengan nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Pemeriksaan kontrak memeriksa syarat !recount. |
 | 14 | Mencatat barang tidak ditemukan dengan jumlah fisik nol | HP | TERSEDIA · UJI OTOMATIS | scanner-phone.html; tests/scanner-phone.behavior.test.js. Uji perilaku memastikan jumlah nol terkirim. |
