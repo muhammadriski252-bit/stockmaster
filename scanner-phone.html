@@ -81,7 +81,8 @@ async function readBarcodePhoto(file){
   scanUnit(code);out.textContent="Barcode terbaca: "+code;
  }catch(e){const missing=/NotFoundException|NotFound/i.test(String(e?.name||"")+" "+String(e?.message||""));out.textContent=missing?"Barcode tidak terbaca. Coba foto lebih dekat atau gunakan scan kamera.":(e.message||"Foto barcode gagal dibaca.")}
 }
-window.readBarcodePhoto=readBarcodePhoto;\nasync function readLabelOCR(file){
+window.readBarcodePhoto=readBarcodePhoto;
+async function readLabelOCR(file){
  const out=$("labelOCRMsg");if(!file)return;
  out.classList.remove("hidden");out.textContent="Membaca teks label...";
  try{
