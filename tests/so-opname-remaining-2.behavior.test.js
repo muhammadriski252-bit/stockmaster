@@ -292,7 +292,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     const { result } = run(inline, 'anBandingkan', { doneList: () => [a,b], AN: { cmpA: 'a', cmpB: 'b', sup: '', cat: '', brand: '' },
       S: { items: [], cats: [] }, ended: s => s.no, tglF: () => '01/12/2026', lkey: l => l.itemId, supOf: () => 'Supplier A', stat: l => ['Status'],
       phys: l => l.rounds[l.final].v, photos: () => [], soKey: () => '', alasanTakMasuk: () => '',
-      esc, tglF: () => '01/12/2026', table, angka: String, rekonsiliasiStatus: () => 'Belum',
+      esc, tglF: () => '01/12/2026', table, kartuG: (title, body, desc) => '<section>' + title + desc + body + '</section>', angka: String, rekonsiliasiStatus: () => 'Belum',
       itemBarcodes: () => [] });
     expect(result).toContain('Hanya membaca arsip');
     expect(JSON.stringify([a,b])).toBe(before);
