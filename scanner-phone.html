@@ -79,7 +79,7 @@ async function readBarcodePhoto(file){
   }
   if(!code)throw Error("Barcode tidak terbaca. Coba foto lebih dekat atau gunakan scan kamera.");
   scanUnit(code);out.textContent="Barcode terbaca: "+code;
- }catch(e){out.textContent=e.message||"Foto barcode gagal dibaca."}
+ }catch(e){const missing=/NotFoundException|NotFound/i.test(String(e?.name||"")+" "+String(e?.message||""));out.textContent=missing?"Barcode tidak terbaca. Coba foto lebih dekat atau gunakan scan kamera.":(e.message||"Foto barcode gagal dibaca.")}
 }
 window.readBarcodePhoto=readBarcodePhoto;
 function handleCameraResult(raw){const value=String(raw||"").trim();if(!value)return false;cameraMissSince=0;if(cameraLocked&&value===lastCameraCode)return false;lastCameraCode=value;lastCameraAt=Date.now();cameraLocked=true;scanUnit(value);return true}
