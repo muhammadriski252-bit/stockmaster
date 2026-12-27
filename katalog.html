@@ -178,5 +178,6 @@ $("excel").onclick=()=>exportExcel().catch(e=>alert(e.message||"Ekspor Excel gag
 $("summaryExport").onclick=()=>exportSummary().catch(e=>alert(e.message||"Ekspor ringkasan gagal."));
 $("pdf").onclick=()=>printAll().catch(e=>alert(e.message||"Cetak/PDF gagal."));
 function setView(mode){viewMode=mode;try{sessionStorage.setItem("pb-share-view",mode)}catch(_){}$("viewCard").classList.toggle("on",mode==="card");$("viewTable").classList.toggle("on",mode==="table");load()}
-$("viewCard").classList.toggle("on",viewMode==="card");$("viewTable").classList.toggle("on",viewMode==="table");onhashchange=()=>location.reload();load();\nsetInterval(()=>{const a=document.activeElement;if(PREVIEW||document.hidden||!section||page!==0||$("dlg").open||(a&&["INPUT","SELECT"].includes(a.tagName)))return;autoRefreshing=true;load().finally(()=>autoRefreshing=false)},120000);
+$("viewCard").classList.toggle("on",viewMode==="card");$("viewTable").classList.toggle("on",viewMode==="table");onhashchange=()=>location.reload();load();
+setInterval(()=>{const a=document.activeElement;if(PREVIEW||document.hidden||!section||page!==0||$("dlg").open||(a&&["INPUT","SELECT"].includes(a.tagName)))return;autoRefreshing=true;load().finally(()=>autoRefreshing=false)},120000);
 </script></body></html>
