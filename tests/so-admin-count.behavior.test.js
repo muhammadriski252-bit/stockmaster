@@ -36,6 +36,7 @@ function runCount({ value, done = false, rounds = [] }) {
     S: { sos: [{ done, lines: [line] }] },
     $: id => id === 'c0' ? { value } : null,
     audit: (...args) => calls.audit.push(args),
+    soKey: () => 'SO-UJI:0',
     save: (...args) => calls.save.push(args),
     render: () => calls.renders++,
     alert: message => calls.alerts.push(message),
