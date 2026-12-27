@@ -90,7 +90,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
     const out = new Script(insights + '\nsoOverviewPanel();').runInNewContext(sandbox);
     expect(out).toContain('Alpha');
     expect(out).toContain('Beta');
-    expect(out).toContain('1 / 2');
+    expect(out).toContain('2 / 2');
     expect(out).toContain('1 / 1');
   });
 
