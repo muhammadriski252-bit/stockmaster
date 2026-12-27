@@ -6,7 +6,7 @@ const admin = readFileSync('index.html', 'utf8');
 const scanner = readFileSync('scanner.js', 'utf8');
 const phone = readFileSync('scanner-phone.html', 'utf8');
 const edge = readFileSync('supabase/functions/scanner-access/index.ts', 'utf8');
-const migration = readFileSync('supabase/migrations/20261227080000_scanner_sync_confirmation.sql', 'utf8');
+const migration = readFileSync('supabase/migrations/20261227140802_scanner_sync_confirmation.sql', 'utf8');
 
 function extractDoneSO() {
   const start = admin.indexOf('async function doneSO(');
