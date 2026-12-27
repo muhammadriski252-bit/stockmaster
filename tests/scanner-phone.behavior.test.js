@@ -243,6 +243,19 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+  it('foto QR lokasi memilih rak aktif tanpa menambah jumlah barang', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    Object.defineProperty(w,'BarcodeDetector',{configurable:true,value:class{async detect(){return [{rawValue:'R2'}]}}});
+    w.createImageBitmap=async()=>({close(){}});
+    w.setLocationScanMode(true);
+    const file=new w.File(['image'],'rack.jpg',{type:'image/jpeg'});
+    await w.readBarcodePhoto(file);
+    expect(d.querySelector('#location').value).toBe('L2');
+    expect(d.querySelector('#qty').value).toBe('0');
+    expect(d.querySelector('#barcodePhotoMsg').textContent).toContain('QR lokasi terbaca');
+    w.close();
+  });
+
   it('OCR label mengisi kata kunci pencarian tanpa menambah hitungan', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     const calls=[];
