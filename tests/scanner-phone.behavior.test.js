@@ -219,6 +219,33 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('OCR label mengisi kata kunci pencarian tanpa menambah hitungan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const calls=[];
+    w.renderItems=()=>calls.push('render');
+    Object.defineProperty(w,'TextDetector',{configurable:true,value:class{
+      async detect(){return [{rawValue:'KULKAS 2 PINTU'},{rawValue:'MODEL ABC'}]}
+    }});
+    w.createImageBitmap=async()=>({close(){}});
+    const file=new w.File(['image'],'label.jpg',{type:'image/jpeg'});
+    await w.readLabelOCR(file);
+    expect(d.querySelector('#search').value).toBe('KULKAS 2 PINTU MODEL ABC');
+    expect(calls).toEqual(['render']);
+    expect(d.querySelector('#labelOCRMsg').textContent).toContain('tidak menambah hitungan');
+    expect(d.querySelector('#qty').value).toBe('0');
+    w.close();
+  });
+
+  it('OCR memberi petunjuk jika browser tidak mendukung TextDetector', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    delete w.TextDetector;
+    const file=new w.File(['image'],'label.jpg',{type:'image/jpeg'});
+    await w.readLabelOCR(file);
+    expect(d.querySelector('#labelOCRMsg').textContent).toContain('belum didukung browser');
+    expect(d.querySelector('#qty').value).toBe('0');
+    w.close();
+  });
+
   it('membaca barcode dari foto pada Scanner HP lalu memakai alur scan barang biasa', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     const fileInput=d.querySelector('#barcodePhoto');
