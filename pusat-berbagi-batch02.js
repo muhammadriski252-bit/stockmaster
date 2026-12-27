@@ -119,7 +119,7 @@
       }).join(''):'<p class="mu">Tidak ada link pada filter ini.</p>')+'</section>';
   };
   const oldPage=pbPage;
-  pbPage=function(){return oldPage()+window.pbBatch2Manage()};
+  pbPage=function(){if(!AU||pendamping())return oldPage();return oldPage()+window.pbBatch2Manage()};
   const style=document.createElement("style");style.id="pb-manage-batch02-style";
   style.textContent='.pb-manage2{border-color:rgba(34,211,238,.3)}.pb-manage2-row{padding:12px 0;border-top:1px solid var(--edge)}.pb-manage2-top{display:flex;gap:10px;justify-content:space-between;align-items:center}.pb-manage2-actions{margin:10px 0 0}.pb-manage2-actions button{font-size:12px;padding:7px 10px;min-height:34px}@media(max-width:760px){.pb-manage2-actions button{flex:1;min-width:42%}}';
   document.head.appendChild(style);
