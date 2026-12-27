@@ -12,7 +12,7 @@ function soInsightPanel(i,so){
  const supplierProgress=suppliers.map(sup=>{const L=active.filter(l=>(supOf(so,l)||"Tanpa supplier")===sup),n=L.length,d=L.filter(l=>phys(l)!=null).length;return{sup,n,d,pct:n?Math.round(d/n*100):0}}).filter(x=>!fs||x.sup===fs);
  const previous=(S.sos||[]).filter(x=>x.done&&x.id!==so.id);
  const identity=(s,l)=>String(l.itemId||"")||[(supOf(s,l)||""),String(l.sku||l.kode||l.nama||"").toLowerCase()].join("|");
- const recurring=rows.map(x=>{const key=identity(so,x.l);const hits=previous.filter(old=>old.lines.some(l=>!l.batal&&identity(old,l)===key&&phys(l)!=null&&l.sys!=null&&rnd(phys(l)-l.sys)!==0));return hits.length?{name:x.l.nama,sup:x.sup,hits,last:hits.sort((a,b)=>String(b.doneAt||b.at||"").localeCompare(String(a.doneAt||a.at||"")))[0]}:null}).filter(Boolean).sort((a,b)=>b.hits-a.hits);
+ const recurring=rows.map(x=>{const key=identity(so,x.l);const hits=previous.filter(old=>old.lines.some(l=>!l.batal&&identity(old,l)===key&&phys(l)!=null&&l.sys!=null&&rnd(phys(l)-l.sys)!==0));return hits.length?{name:x.l.nama,sup:x.sup,hits,last:hits.sort((a,b)=>String(b.doneAt||b.at||"").localeCompare(String(a.doneAt||a.at||"")))[0]}:null}).filter(Boolean).sort((a,b)=>b.hits.length-a.hits.length);
  const audit=(S.audit||[]).filter(a=>a.k==="sos"&&(a.ref===so.id||String(a.ref||"").startsWith("so:"+so.id+":"))).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
  const queue=S.queue||[],pending=queue.filter(q=>q.status!=="Tersinkronisasi").length,failed=queue.filter(q=>/gagal|error/i.test(String(q.status||""))).length;
  const n=v=>Number(v||0).toLocaleString("id-ID"),pct=active.length?Math.round(counted/active.length*100):0;
