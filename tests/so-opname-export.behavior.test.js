@@ -11,7 +11,10 @@ function runExport(filters) {
       locationCounts: [{ locationCode: 'R2', locationName: 'Sekat A', quantity: 1 }] },
     { nama: 'Mesin Cuci Lain', sku: 'SKU-B', sys: 2, physical: 2,
       item: { barcode: 'BC-333', sku: 'SKU-B', kategori: 'Elektronik' },
-      locationCounts: [{ locationCode: 'R3', locationName: 'Sekat B', quantity: 1 }] }
+      locationCounts: [{ locationCode: 'R3', locationName: 'Sekat B', quantity: 1 }] },
+    { nama: '=HYPERLINK("https://example.invalid","klik")', sku: '+SUM(1,1)', sys: 1, physical: 1,
+      item: { barcode: '@FORMULA', sku: '+SUM(1,1)', kategori: 'Elektronik' },
+      locationCounts: [{ locationCode: 'R4', locationName: 'Sekat C', quantity: 1 }] }
   ];
   let savedBlob = null, clicked = null;
   class CapturedBlob {
@@ -51,5 +54,16 @@ describe('Ekspor Stock Opname — kesamaan filter layar dan CSV', () => {
     expect(csv).toContain('Mesin Cuci Lain');
     expect(csv).toContain('R3 · Sekat B');
     expect(csv).not.toContain('Kulkas Pilihan');
+  });
+});
+
+
+describe('Ekspor Stock Opname — keamanan formula CSV', () => {
+  it('menetralisir awalan formula pada nama barang dan SKU', () => {
+    const { csv } = runExport({});
+    expect(csv).toContain("'=HYPERLINK(");
+    expect(csv).toContain("'+SUM(1,1)");
+    expect(csv).not.toContain('"=HYPERLINK(');
+    expect(csv).not.toContain('"+SUM(1,1)');
   });
 });
