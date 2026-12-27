@@ -13,7 +13,7 @@ header{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 #home{display:flex;gap:10px;align-items:center;border:0;background:none;padding:0;text-align:left;flex:1;min-width:0}
 #home svg{flex:none}h1{font-size:19px;margin:0;line-height:1.2}small{display:block;color:var(--mu);font-weight:400}
 nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}nav button{white-space:nowrap}
-#tools{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:8px}#q{grid-column:1/-1}
+#watermark{position:sticky;top:0;z-index:4;text-align:center;padding:7px 12px;margin:0 0 10px;border:1px dashed var(--pr);border-radius:10px;background:color-mix(in srgb,var(--pr) 12%,var(--card));font-size:12px;font-weight:800;letter-spacing:.6px;opacity:.9}#tools{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:8px}#q{grid-column:1/-1}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
 .grid.gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .c{background:var(--card);border:1px solid var(--edge);border-radius:16px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 220px;cursor:pointer}
@@ -31,7 +31,7 @@ dialog{width:min(640px,100%);max-height:92vh;padding:14px;border:1px solid var(-
 .zoom{overflow:auto;background:#fff;border-radius:12px;max-height:55vh;margin:10px 0;text-align:center;color:#51617d}.zoom img{width:100%;cursor:zoom-in;display:block}.zoom img.big{width:250%;cursor:zoom-out}
 .thumbs{display:flex;gap:8px;overflow-x:auto}.thumbs img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;cursor:pointer;flex:none}
 </style></head><body><main>
-<header><button id="home" type="button"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b9cff" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span><h1 id="ttl">Pusat Berbagi</h1><small>STOCKMASTER PRO · Pusat Berbagi</small></span></button><button id="reload" type="button" hidden>Muat ulang</button></header>
+<header><button id="home" type="button"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b9cff" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span><h1 id="ttl">Pusat Berbagi</h1><small>STOCKMASTER PRO · Pusat Berbagi</small></span></button><button id="reload" type="button" hidden>Muat ulang</button></header><div id="watermark" hidden></div>
 <form id="gate" hidden><input id="pin" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN" maxlength="20"> <button class="on">Buka</button></form>
 <nav id="nav"></nav>
 <div id="tools" hidden><button id="back" type="button" hidden>Kembali ke daftar lokasi</button><input id="q" type="search" placeholder="Cari nama atau kode" aria-label="Cari"><select id="urut"></select><select id="sid" hidden></select><select id="sup" hidden></select><select id="cat" hidden></select><select id="jn" hidden></select><select id="st" hidden></select></div>
@@ -70,7 +70,7 @@ async function load(add){const n=++seq;$("msg").textContent="Memuat…";$("more"
 try{let p=add?page+(terbalik()?-1:1):0,d=await call({page:p});
 if(n!==seq)return;
 if(!add&&terbalik()&&d.total>50){p=Math.ceil(d.total/50)-1;d=await call({page:p});if(n!==seq)return}
-page=p;menus=d.menus;$("gate").hidden=true;$("reload").hidden=false;$("ttl").textContent=d.title+(PREVIEW?" (pratinjau)":"");
+page=p;menus=d.menus;$("gate").hidden=true;$("reload").hidden=false;$("ttl").textContent=d.title+(PREVIEW?" (pratinjau)":"");$("watermark").textContent=d.watermark||"";$("watermark").hidden=!d.watermark;
 if(!section&&menus.length>1)return beranda();
 section=d.section;$("tools").hidden=false;
 $("nav").innerHTML=(menus.length>1?menus:[]).map(m=>`<button type="button" data-menu="${m}" class="${m===section?"on":""}" ${m===section?'aria-current="page"':""}>${MENU[m][0]}</button>`).join("");
