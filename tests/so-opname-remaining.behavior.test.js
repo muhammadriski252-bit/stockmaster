@@ -76,7 +76,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
       { nama: 'Kulkas A', supplier: 'A', itemId: 'a' },
       { nama: 'Speaker B', supplier: 'B', itemId: 'b' }
     ] };
-    const { result } = run(inline, 'soPage', { ui: { sid: 's1', ssup: 'A' }, S: { cats: [] },
+    const { result } = run(inline, 'soPage', { ui: { sid: 's1', ssup: 'A', sp: 0 }, S: { cats: [] },
       itemForSnap: l => l, itemBarcodes: () => [], supOf: (s,l) => l.supplier, phys: () => 1, SOP: 50 }, [so]);
     expect(result.total).toBe(1);
     expect(JSON.stringify(result.rows)).toContain('Kulkas A');
@@ -86,7 +86,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     const so = { id: 's1', lines: [
       { nama: 'Kulkas', kategoriId: 'c1' }, { nama: 'Speaker', kategoriId: 'c2' }
     ] };
-    const { result } = run(inline, 'soPage', { ui: { sid: 's1', skat: 'Audio' }, S: { cats: [{ id: 'c1', nama: 'Elektronik' }, { id: 'c2', nama: 'Audio' }] },
+    const { result } = run(inline, 'soPage', { ui: { sid: 's1', skat: 'Audio', sp: 0 }, S: { cats: [{ id: 'c1', nama: 'Elektronik' }, { id: 'c2', nama: 'Audio' }] },
       itemForSnap: l => l, itemBarcodes: () => [], supOf: () => 'A', phys: () => 1, SOP: 50 }, [so]);
     expect(result.total).toBe(1);
     expect(JSON.stringify(result.rows)).toContain('Speaker');
@@ -152,7 +152,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     const report = run(inline, 'lpData', { LP: { j: 'so', from: '', to: '', sup: '', brand: '' },
       S: { sos: [so], items: [], notes: [] }, doneList: () => [so], day: () => '2026-12-01',
       ended: () => '2026-12-01', supOf: () => 'A', lpIn: () => true, phys: () => 0, eff: () => null,
-      stat: () => ['Sesuai', 'ok'], lpBrand: () => 'Brand A', keputusanAdminTerakhir: () => null, rekonsiliasiStatus: () => '-' });
+      stat: () => ['Sesuai', 'ok'], lpBrand: () => 'Brand A', soApprovalStage: () => 'Disahkan Final', keputusanAdminTerakhir: () => null, rekonsiliasiStatus: () => '-' });
     expect(report.result.r[0][10]).toContain('nol otomatis');
   });
 
