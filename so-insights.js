@@ -1,4 +1,20 @@
 /* STOCKMASTER PRO · Dashboard analisis Stock Opname (baca-saja). */
+
+function soOverviewPanel(){
+ const sessions=(S.sos||[]).filter(s=>!s.done&&!s.del),lines=sessions.flatMap(s=>aktif(s).map(l=>({s,l})));
+ const done=lines.filter(x=>phys(x.l)!=null).length,missing=lines.filter(x=>!!eff(x.l)?.nf).length;
+ const diff=lines.filter(x=>phys(x.l)!=null&&x.l.sys!=null&&rnd(phys(x.l)-x.l.sys)!==0).length;
+ const recount=lines.filter(x=>x.l.recount).length,unread=lines.filter(x=>phys(x.l)==null&&!x.l.recount&&!x.l.auto).length;
+ const suppliers=[...new Set(lines.map(x=>supOf(x.s,x.l)||"Tanpa supplier"))].sort((a,b)=>a.localeCompare(b,"id"));
+ const progress=suppliers.map(sup=>{const L=lines.filter(x=>(supOf(x.s,x.l)||"Tanpa supplier")===sup),n=L.length,d=L.filter(x=>phys(x.l)!=null).length;return{sup,n,d,p:n?Math.round(d/n*100):0}});
+ const num=x=>Number(x||0).toLocaleString("id-ID");
+ return `<section class="card"><div class="row" style="justify-content:space-between"><div><b>Dashboard Kondisi Stock Opname</b><div class="mu" style="font-size:12px">Ringkasan seluruh sesi yang masih berjalan.</div></div><span class="tg">${num(sessions.length)} sesi aktif</span></div>
+ <div class="dash-stats"><div class="tile"><span>Barang dalam sesi aktif</span><b>${num(lines.length)}</b><small>${num(done)} sudah memiliki hasil fisik</small></div><div class="tile"><span>Belum diperiksa</span><b>${num(unread)}</b><small>Menunggu hitungan</small></div><div class="tile"><span>Selisih</span><b>${num(diff)}</b><small>Perlu ditinjau</small></div><div class="tile"><span>Perlu Recount</span><b>${num(recount)}</b><small>Belum dituntaskan</small></div><div class="tile"><span>Tidak ditemukan</span><b>${num(missing)}</b><small>Sudah diberi status</small></div></div>
+ <details><summary style="cursor:pointer;font-weight:700">Progres seluruh supplier (${progress.length})</summary>${table(["Supplier","Progres","Persentase"],progress.map(x=>`<tr><td>${esc(x.sup)}</td><td>${num(x.d)} / ${num(x.n)}<div class="dash-progress"><i style="width:${x.p}%"></i></div></td><td>${x.p}%</td></tr>`).join(""))}</details>
+ ${sessions.length?table(["Sesi","Cakupan","Progres","Aksi"],sessions.map((s,i)=>{const L=aktif(s),d=L.filter(l=>phys(l)!=null).length,p=L.length?Math.round(d/L.length*100):0,idx=S.sos.findIndex(x=>x.id===s.id);return `<tr><td><b>${esc(s.no||"SO")}</b><div class="mu">${new Date(s.at).toLocaleString("id-ID")}</div></td><td>${esc(s.sup||"Semua supplier")}</td><td>${num(d)} / ${num(L.length)} · ${p}%<div class="dash-progress"><i style="width:${p}%"></i></div></td><td><button class="g" onclick="ui.so=${idx};render()">Buka analisis</button></td></tr>`}).join("")):`<p class="mu">Belum ada sesi yang sedang berjalan. Buat sesi dari Snapshot Stok.</p>`}
+ </section>`;
+}
+
 function soInsightPanel(i,so){
  const active=aktif(so),cat=l=>{const it=itemForSnap(l)||{};return S.cats.find(c=>c.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori"};
  const suppliers=[...new Set(active.map(l=>supOf(so,l)||"Tanpa supplier"))].sort((a,b)=>a.localeCompare(b,"id"));
