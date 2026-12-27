@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 const audit = readFileSync('docs/AUDIT_STOCK_OPNAME_100.md', 'utf8');
 const expected = [
   ['TERSEDIA · UJI OTOMATIS', 25],
-  ['TERSEDIA · UJI STATIS', 62],
-  ['TERSEDIA · BELUM DIUJI TERPISAH', 10],
+  ['TERSEDIA · UJI STATIS', 63],
+  ['TERSEDIA · BELUM DIUJI TERPISAH', 9],
   ['SEBAGIAN', 3],
   ['BELUM TERSEDIA', 0]
 ];
