@@ -121,3 +121,15 @@ describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
   });
 
 });
+  it('perbandingan sesi menampilkan kategori, merek, dan ekspor CSV dengan pemisah baris nyata', () => {
+    const html = read('index.html');
+    const start = html.indexOf('function anBandingkan(){');
+    const end = html.indexOf('function anBody()', start);
+    const compare = html.slice(start, end);
+    expect(compare).toContain('"Kategori"');
+    expect(compare).toContain('"Merek"');
+    expect(compare).toContain('function anCompareExport');
+    expect(compare).toContain('.join("\\\\r\\\\n")');
+    expect(compare).not.toContain('replace(/\\\\\\"/g');
+  });
+
