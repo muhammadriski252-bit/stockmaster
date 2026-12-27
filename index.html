@@ -598,12 +598,21 @@ function soEligibility(so){
  });
  return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:L.length,selisih,tidakDitemukan,nolOtomatis,nomorSeri:seri,aksesoriTidakLengkap}};
 }
-function doneSO(i){
+async function doneSO(i){
  const s=S.sos[i];if(!s||s.done)return;if(pendamping())return alert("Hanya Admin yang dapat menyelesaikan dan mengarsipkan sesi Stock Opname.");
  const L=aktif(s),rc=L.filter(l=>l.recount),missing=L.filter(l=>!l.recount&&!l.auto&&(l.final==null||!l.rounds[l.final]||l.rounds[l.final].void));
  if(rc.length||missing.length){const names=[...rc.map(l=>l.nama+" (Perlu Recount)"),...missing.map(l=>l.nama+" (hasil final belum dipilih)")];return alert("Sesi belum bisa diselesaikan.\n\n"+names.slice(0,12).join("\n")+(names.length>12?"\nDan "+(names.length-12)+" barang lainnya.":"")+"\n\nSelesaikan Recount dan pilih satu hasil final untuk setiap barang. Jika memang tidak dihitung, gunakan Nol Otomatis untuk barang yang belum dihitung.")}
  const eligibility=soEligibility(s);if(eligibility.blocking.length)return alert("Pemeriksaan kelayakan gagal:\n\n"+eligibility.blocking.slice(0,12).join("\n")+(eligibility.blocking.length>12?"\nDan "+(eligibility.blocking.length-12)+" masalah lainnya.":""));
  const c=eligibility.counts,w=eligibility.warnings;
+ if(typeof scannerAdminAccessCall!=="function")return alert("Pemeriksaan sinkronisasi Scanner tidak tersedia. Muat ulang aplikasi sebelum finalisasi.");
+ try{
+   const sync=await scannerAdminAccessCall({action:"sync_status",soId:s.id});
+   const waiting=(sync.sessions||[]).filter(x=>!x.sync_confirmed);
+   if(waiting.length){
+    const detail=waiting.slice(0,8).map(x=>(x.connected_at?"HP pernah terhubung":"Kode belum digunakan")+" · "+(x.created_at?new Date(x.created_at).toLocaleString("id-ID"):"kode Scanner")).join("\n");
+    return alert("Finalisasi ditahan: "+waiting.length+" kode/perangkat Scanner belum mengonfirmasi sinkronisasi.\n\n"+detail+"\n\nMinta petugas membuka Scanner saat online, sinkronkan antrean sampai kosong, lalu tekan Selesaikan & Konfirmasi Sinkronisasi. Kode yang tidak dipakai dapat dicabut dari Riwayat / Cabut Kode.");
+   }
+ }catch(e){return alert("Status sinkronisasi HP tidak dapat diverifikasi. Finalisasi ditahan demi keamanan data.\n\n"+(e.message||"Periksa koneksi Admin lalu coba lagi."));}
  const summary="Pemeriksaan kelayakan: LOLOS\n"+c.barang+" barang · "+c.selisih+" selisih · "+c.tidakDitemukan+" tidak ditemukan · "+c.nolOtomatis+" nol otomatis · "+c.nomorSeri+" nomor seri/IMEI\n"+(c.aksesoriTidakLengkap?c.aksesoriTidakLengkap+" barang aksesori tidak lengkap\n":"")+(w.length?"\nPERINGATAN (tidak memblokir):\n"+w.slice(0,8).join("\n")+(w.length>8?"\nDan "+(w.length-8)+" peringatan lainnya.":""):"\nTidak ada peringatan tambahan.");
  ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
   audit("pemeriksaan kelayakan SO","sos",s.id,{}, {status:"Lolos",ringkasan:c,peringatan:w.length});

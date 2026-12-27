@@ -1,0 +1,144 @@
+import { withSupabase } from "npm:@supabase/server@1";
+const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+const sha=async(s:string)=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const fail=(message:string,status=400)=>json({ok:false,message},status);
+export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
+ if(req.method!=="POST")return fail("Method tidak diizinkan",405);
+ const b=await req.json().catch(()=>({})),db=ctx.supabaseAdmin as any;
+ try{
+  if(["create","list","revoke","photos","sync_status"].includes(b.action)){
+   const uid=ctx.userClaims?.id;if(!uid)return fail("Masuk sebagai Admin",401);
+   const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",uid).maybeSingle();if(pe)throw pe;if(p?.role!=="admin")return fail("Khusus Admin",403);
+   if(b.action==="create"){
+    const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO");
+    const {data:so,error}=await db.from("records").select("id,data").eq("kind","sos").eq("id",soId).maybeSingle();if(error)throw error;
+    if(!so||so.data?.done||so.data?.del)return fail("Sesi tidak aktif",404);
+    const code=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const {data:r,error:e}=await db.from("scanner_access").insert({code_hash:await sha(code),so_id:soId,created_by:uid,expires_at:new Date(Date.now()+12*3600000).toISOString()}).select("id,expires_at").single();if(e)throw e;
+    return json({ok:true,id:r.id,code,expiresAt:r.expires_at,soNo:so.data.no||"Stock Opname"});
+   }
+   if(b.action==="list"){const {data,error}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,created_at,last_used_at,revoked_at,connected_at,pending_count,sync_confirmed,sync_confirmed_at").eq("created_by",uid).order("created_at",{ascending:false}).limit(100);if(error)throw error;return json({ok:true,sessions:data});} 
+   if(b.action==="sync_status"){
+    const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO terlebih dahulu.");
+    const {data,error}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,created_at,last_used_at,revoked_at,connected_at,pending_count,sync_confirmed,sync_confirmed_at").eq("so_id",soId).order("created_at",{ascending:true});
+    if(error)throw error;
+    return json({ok:true,sessions:data||[],waiting:(data||[]).filter((x:any)=>!x.sync_confirmed).length});
+   }
+   if(b.action==="photos"){
+    const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO terlebih dahulu.");
+    const {data:so,error:soError}=await db.from("records").select("id").eq("kind","sos").eq("id",soId).maybeSingle();if(soError)throw soError;if(!so)return fail("Sesi SO tidak ditemukan.",404);
+    const {data:records,error:recordsError}=await db.from("records").select("id,data").eq("kind","scans").limit(5000);if(recordsError)throw recordsError;
+    const photos:any[]=[];
+    for(const row of records||[]){
+     const rec=row.data||{};if(rec.soId!==soId)continue;
+     for(const entry of Array.isArray(rec.entries)?rec.entries:[]){
+      if(entry.deletedAt)continue;
+      for(const photo of Array.isArray(entry.photos)?entry.photos:[]){
+       const path=String(photo.path||"");
+       if(!path.startsWith("scanner/"+soId+"/"+String(rec.locationId||"")+"/")||path.split("/").length!==4||!path.endsWith(".jpg"))continue;
+       const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,900);if(signedError)throw signedError;
+       photos.push({itemName:entry.name||"Barang",sku:entry.sku||entry.code||"",quantity:Number(entry.quantity)||0,locationCode:rec.locationCode||"",locationName:rec.locationName||"",kind:photo.kind||"Bukti kondisi",at:photo.at||"",by:photo.by||"Scanner HP",signedUrl:signed.signedUrl});
+       if(photos.length>=200)break;
+      }
+      if(photos.length>=200)break;
+     }
+     if(photos.length>=200)break;
+    }
+    return json({ok:true,photos,total:photos.length,limited:photos.length>=200,expiresIn:900});
+   }
+   const {data:target,error:targetError}=await db.from("scanner_access").select("id,connected_at,sync_confirmed").eq("id",String(b.id||"")).eq("created_by",uid).maybeSingle();if(targetError)throw targetError;if(!target)return fail("Kode Scanner tidak ditemukan.",404);const now=new Date().toISOString();const {error}=await db.from("scanner_access").update({is_active:false,revoked_at:now,...(!target.connected_at?{sync_confirmed:true,sync_confirmed_at:now}:{})}).eq("id",target.id).eq("created_by",uid);if(error)throw error;return json({ok:true,syncConfirmed:!target.connected_at||!!target.sync_confirmed});
+  }
+  const remote=req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+  const ipHash=await sha(remote),since=new Date(Date.now()-15*60*1000).toISOString();
+  const {count:failedCount,error:countError}=await db.from("scanner_access_attempts").select("id",{count:"exact",head:true}).eq("ip_hash",ipHash).gte("attempted_at",since);if(countError)throw countError;
+  if((failedCount||0)>=10)return fail("Terlalu banyak percobaan kode. Coba lagi 15 menit kemudian.",429);
+  const code=String(b.code||"").trim().toUpperCase();
+  if(!/^[0-9A-F]{16}$/.test(code)){await db.from("scanner_access_attempts").insert({ip_hash:ipHash});return fail("Kode Scanner tidak valid",401);}
+  const {data:a,error:ae}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,connected_at").eq("code_hash",await sha(code)).maybeSingle();if(ae)throw ae;
+  if(!a||!a.is_active||(a.expires_at&&new Date(a.expires_at)<=new Date())){await db.from("scanner_access_attempts").insert({ip_hash:ipHash});return fail("Kode tidak berlaku atau sudah dinonaktifkan",401);}
+  const {data:so,error:se}=await db.from("records").select("id,data").eq("kind","sos").eq("id",a.so_id).maybeSingle();if(se)throw se;if(!so||so.data?.done||so.data?.del)return fail("Sesi SO sudah tidak aktif",410);
+  if(b.action==="heartbeat"){
+   const pending=Number(b.pendingCount);
+   if(!Number.isSafeInteger(pending)||pending<0||pending>5000)return fail("Jumlah antrean sinkronisasi tidak valid.");
+   const now=new Date().toISOString();
+   const {error}=await db.from("scanner_access").update({connected_at:a.connected_at||now,last_used_at:now,expires_at:new Date(Date.now()+12*3600000).toISOString(),pending_count:pending}).eq("id",a.id).eq("is_active",true);
+   if(error)throw error;
+   return json({ok:true,pendingCount:pending,serverAt:now});
+  }
+  if(b.action==="finish"){
+   const pending=Number(b.pendingCount);
+   if(pending!==0)return fail("Antrean HP belum kosong. Sinkronkan terlebih dahulu.");
+   const now=new Date().toISOString();
+   const {error}=await db.from("scanner_access").update({connected_at:a.connected_at||now,last_used_at:now,expires_at:new Date(Date.now()+12*3600000).toISOString(),pending_count:0,sync_confirmed:true,sync_confirmed_at:now,is_active:false,revoked_at:now}).eq("id",a.id).eq("is_active",true);
+   if(error)throw error;
+   return json({ok:true,syncConfirmed:true,finishedAt:now});
+  }
+  if(b.action==="open"){
+   const kinds=["suppliers","cats","items","locs"],out:any={};for(const k of kinds){const {data,error}=await db.from("records").select("id,data").eq("kind",k);if(error)throw error;out[k]=data||[];}
+   const openedAt=new Date().toISOString();await db.from("scanner_access").update({connected_at: a.connected_at||openedAt,last_used_at:openedAt,expires_at:new Date(Date.now()+12*3600000).toISOString()}).eq("id",a.id);
+   return json({ok:true,so:{id:so.id,no:so.data.no||"Stock Opname"},suppliers:out.suppliers.filter((x:any)=>!x.data.del).map((x:any)=>({id:x.id,nama:x.data.nama})),categories:out.cats.filter((x:any)=>!x.data.del).map((x:any)=>({id:x.id,nama:x.data.nama})),items:out.items.filter((x:any)=>!x.data.del&&(x.data.status||"Aktif")!=="Nonaktif"&&(so.data.lines||[]).some((l:any)=>l.itemId===x.id)).map((x:any)=>({id:x.id,nama:x.data.nama,sku:x.data.sku||x.data.kode||"",kode:x.data.kode||"",barcode:x.data.barcode||"",barcodes:[...new Set([x.data.barcode,x.data.barcodeAlias,x.data.aliasBarcode,...(Array.isArray(x.data.barcodes)?x.data.barcodes:[]),...(Array.isArray(x.data.barcodeAliases)?x.data.barcodeAliases:[]),...(Array.isArray(x.data.aliases)?x.data.aliases:[])].map((v:any)=>typeof v==="object"?v?.code||v?.barcode||v?.value:v).filter(Boolean).map(String))],merek:x.data.merek||"",supplierId:x.data.supplierId||"",categoryId:x.data.kategoriId||x.data.categoryId||"",supplierName:out.suppliers.find((s:any)=>s.id===x.data.supplierId)?.data?.nama||"",categoryName:out.cats.find((c:any)=>c.id===(x.data.kategoriId||x.data.categoryId))?.data?.nama||""})),locations:out.locs.filter((x:any)=>!x.data.del&&(x.data.status||"Aktif")==="Aktif").map((x:any)=>({id:x.id,nama:x.data.nama,kode:x.data.kode||"",rak:x.data.rak||"",area:x.data.area||""}))});
+  }
+  if(b.action==="save"){
+   const additional=b.additional===true,locationId=String(b.locationId||""),qty=Number(b.quantity),serviceQty=Number(b.serviceQty||0),note=String(b.note||"").trim(),condition=String(b.condition||"Normal"),partial=!!b.partial,outsideWarehouse=!!b.outsideWarehouse;
+   const allowedConditions=["Normal","Kemasan rusak","Barang rusak","Tidak lengkap","Perlu pemeriksaan"];
+   if(!locationId||!Number.isSafeInteger(qty)||qty<0)return fail("Lokasi dan jumlah harus benar");
+   if(!Number.isSafeInteger(serviceQty)||serviceQty<0||serviceQty>qty)return fail("Jumlah Service/Retur harus 0 sampai jumlah fisik");
+   if(!allowedConditions.includes(condition))return fail("Kondisi barang tidak valid");
+   if(qty===0&&!note)return fail("Catatan wajib diisi untuk barang yang tidak ditemukan");
+   const {data:loc,error:le}=await db.from("records").select("id,data").eq("kind","locs").eq("id",locationId).maybeSingle();if(le)throw le;
+   if(!loc||loc.data.del||(loc.data.status||"Aktif")!=="Aktif")return fail("Lokasi tidak aktif",404);
+   let itemId=String(b.itemId||""),itemKey="",name=String(b.name||"").trim().slice(0,160),itemData:any=null,supplierId=String(b.supplierId||""),categoryId=String(b.categoryId||""),supplierName="",categoryName="",brand="";
+   const code=String(b.itemCode||"").trim().slice(0,100);
+   if(additional){
+    if(!name)return fail("Nama barang temuan wajib diisi");
+    const identity=(code||name).toLowerCase().replace(/\\s+/g," ").trim();
+    const identityHash=await sha(supplierId+"|"+categoryId+"|"+identity);
+    itemId="scanner-extra-"+identityHash.slice(0,32);
+    itemKey="temp:"+identityHash;
+    if(supplierId){const {data:s,error}=await db.from("records").select("id,data").eq("kind","suppliers").eq("id",supplierId).maybeSingle();if(error)throw error;if(!s||s.data.del)return fail("Supplier barang temuan tidak valid",404);supplierName=s.data.nama||"";}
+    if(categoryId){const {data:c,error}=await db.from("records").select("id,data").eq("kind","cats").eq("id",categoryId).maybeSingle();if(error)throw error;if(!c||c.data.del)return fail("Kategori barang temuan tidak valid",404);categoryName=c.data.nama||"";}
+   }else{
+    if(!itemId)return fail("Pilih barang dari katalog atau tandai sebagai barang temuan");
+    const {data:item,error:ie}=await db.from("records").select("id,data").eq("kind","items").eq("id",itemId).maybeSingle();if(ie)throw ie;
+    if(!item||item.data.del||(item.data.status||"Aktif")==="Nonaktif")return fail("Barang tidak aktif",404);
+    itemData=item;
+    if(b.supplierId&&item.data.supplierId!==b.supplierId)return fail("Supplier barang tidak cocok",403);
+    if(b.categoryId&&![item.data.kategoriId,item.data.categoryId].includes(b.categoryId))return fail("Kategori barang tidak cocok",403);
+    supplierId=item.data.supplierId||"";categoryId=item.data.kategoriId||item.data.categoryId||"";
+    const [{data:supplier,error:supplierError},{data:category,error:categoryError}]=await Promise.all([
+     db.from("records").select("data").eq("kind","suppliers").eq("id",supplierId||"").maybeSingle(),
+     db.from("records").select("data").eq("kind","cats").eq("id",categoryId||"").maybeSingle()
+    ]);if(supplierError||categoryError)throw supplierError||categoryError;
+    supplierName=supplier?.data?.nama||"";categoryName=category?.data?.nama||"";
+    name=item.data.nama||"";itemKey="item:"+itemId;
+    brand=item.data.merek||"";
+   }
+   const now=new Date().toISOString(),entry={id:crypto.randomUUID(),itemKey,itemId,additional,code:additional?code:(itemData.data.barcode||itemData.data.sku||itemData.data.kode||""),sku:additional?code:(itemData.data.sku||itemData.data.kode||""),name,supplierId,supplierName,categoryId,categoryName,brand,quantity:qty,serviceQty,outsideWarehouse,condition,note:note.slice(0,500),status:qty===0?"Tidak ditemukan":partial?"Belum selesai dihitung":"Dihitung",partial,source:additional?"Barang temuan tambahan · Scanner HP":"Mode Scanner HP",updatedAt:now,locationId,by:String(b.device||"Petugas Scanner").slice(0,60)};
+   const {data:written,error:we}=await db.rpc("scanner_upsert_entry",{p_so_id:so.id,p_location_id:locationId,p_location_code:loc.data.kode||"",p_location_name:loc.data.nama||"",p_so_no:so.data.no||"",p_entry:entry});if(we)throw we;
+   await db.from("scanner_access").update({last_used_at:now}).eq("id",a.id);return json({ok:true,message:"Hitungan tersimpan",quantity:qty,location:loc.data.kode||loc.data.nama,updatedAt:now,entryId:written.entryId,additional,itemKey});
+  }
+  if(b.action==="photo"){
+   const locationId=String(b.locationId||""),itemKey=String(b.itemKey||"");
+   const mime=String(b.mime||""),encoded=String(b.imageBase64||"");
+   if(!locationId||!itemKey)return fail("Lokasi dan barang harus dipilih");
+   if(mime!=="image/jpeg"||!encoded||encoded.length>2800000)return fail("Foto harus JPEG hasil kompresi, maksimal sekitar 2 MB");
+   const {data:loc,error:le}=await db.from("records").select("id,data").eq("kind","locs").eq("id",locationId).maybeSingle();if(le)throw le;
+   if(!loc||loc.data.del||(loc.data.status||"Aktif")!=="Aktif")return fail("Lokasi tidak aktif",404);
+   const clean=encoded.replace("data:image/jpeg;base64,","");
+   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(clean))return fail("Format foto tidak valid");
+   const binary=atob(clean),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   if(bytes.length<100||bytes.length>2*1024*1024)return fail("Ukuran foto harus di bawah 2 MB");
+   const photoId=crypto.randomUUID(),path="scanner/"+so.id+"/"+locationId+"/"+photoId+".jpg";
+   const {error:uploadError}=await db.storage.from("photos").upload(path,bytes,{contentType:"image/jpeg",upsert:false,cacheControl:"3600"});
+   if(uploadError)throw uploadError;
+   const photo={id:photoId,path,mime:"image/jpeg",size:bytes.length,kind:String(b.kind||"Bukti kondisi").slice(0,40),name:String(b.name||"").slice(0,120),at:new Date().toISOString(),by:"Scanner HP"};
+   const {error:attachError}=await db.rpc("scanner_attach_photo",{p_so_id:so.id,p_location_id:locationId,p_item_key:itemKey,p_photo:photo});
+   if(attachError){await db.storage.from("photos").remove([path]);throw attachError;}
+   const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,3600);
+   if(signedError)throw signedError;
+   await db.from("scanner_access").update({last_used_at:new Date().toISOString()}).eq("id",a.id);
+   return json({ok:true,photo,previewUrl:signed.signedUrl});
+  }
+  return fail("Aksi tidak dikenal");
+ }catch(e){console.error(e);return fail("Kesalahan server Scanner",500);}
+})};
