@@ -4626,10 +4626,10 @@ let PB={links:null,local:{},msg:"",logs:{},f:{t:"",d:"0",pin:"",dl:true,m:{}}};
 const pbCall=async b=>(await api("/functions/v1/public-share",{method:"POST",body:JSON.stringify(b)})).json();
 const pbUrl=t=>new URL("katalog.html",location.href).href+"#"+t;
 // [kunci, label, aktif sejak awal]
-const PBM={katalog:["Katalog Foto",[["foto","Foto",1],["kode","Kode barang",1],["deskripsi","Deskripsi publik",1],["supplier","Supplier",1],["kategori","Kategori",0]]],
-opname:["Stock Opname",[["sesi","Informasi sesi",1],["sistem","Stok sistem",0],["fisik","Stok fisik",1],["selisih","Selisih",0],["status","Status pemeriksaan",1]]],
-penanganan:["Penanganan Barang",[["kode","Kode barang",1],["info","Jenis, jumlah, tanggal",1],["status","Status",1],["supplier","Supplier",0],["keterangan","Alasan/kondisi/kerusakan",0],["pasangan","Pasangan Plus-Minus",1]]],
-lokasi:["Lokasi dan Rak",[["rak","Nomor rak",1],["detail","Jenis, area, tingkat",1],["ket","Keterangan lokasi",0],["barang","Daftar barang",1],["kode","Kode barang",1]]]};
+const PBM={katalog:["Katalog Foto",[["foto","Foto",1],["kode","Kode barang",1],["deskripsi","Deskripsi publik",1],["supplier","Supplier",1],["kategori","Kategori",0],["merek","Merek",0]]],
+opname:["Stock Opname",[["sesi","Informasi sesi",1],["sistem","Stok sistem",0],["fisik","Stok fisik",1],["selisih","Selisih",0],["status","Status pemeriksaan",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["lokasi","Lokasi temuan",0]]],
+penanganan:["Penanganan Barang",[["kode","Kode barang",1],["info","Jenis, jumlah, tanggal",1],["status","Status",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["keterangan","Alasan/kondisi/kerusakan",0],["pasangan","Pasangan Plus-Minus",1]]],
+lokasi:["Lokasi dan Rak",[["rak","Nomor rak",1],["detail","Jenis, area, tingkat",1],["ket","Keterangan lokasi",0],["barang","Daftar barang",1],["kode","Kode barang",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["sekat","Sekat",0]]]};
 function pbPerms(){const o={};for(const[k,p]of Object.entries(PB.f.m))if(p.on)o[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!p[a[0]]]));return o}
 function pbMenu(k,on){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=on;render()}
 function pbAll(){for(const k in PBM){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=true}render()}
