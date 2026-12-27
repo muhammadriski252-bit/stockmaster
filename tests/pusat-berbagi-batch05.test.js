@@ -12,7 +12,7 @@ function boot({links,stored={},stats=baseStats}={}){
  const sandbox={PB,AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',
   pbCall:async b=>{calls.push(b);return b.action==='stats'?stats:{ok:true}},
   pbLoad:async()=>{},toast:x=>toasts.push(x),getK:async k=>memory[k],put:async(k,v)=>{memory[k]=v;return true},
-  render:()=>{},prompt:()=>'Watermark Uji',confirm:()=>true,document:doc,window:win,
+  render:()=>{},prompt:()=>'Watermark Uji',confirm:()=>true,document:doc,
   Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math,window:null};
  sandbox.window=sandbox;new Script(source).runInNewContext(sandbox);
  return {sandbox,calls,toasts,memory,PB};

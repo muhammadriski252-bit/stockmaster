@@ -21,8 +21,8 @@ describe('Pusat Berbagi PRO — pengingat dan otomatisasi fitur 81–90',()=>{
   expect(sandbox.pbAutomation9()).toContain('Segera Habis');
  });
  it('82 — arsip otomatis hanya menandai link kedaluwarsa, bukan menghapusnya',async()=>{
-  const {sandbox,calls}=boot({links:[{id:'A',title:'Expired',is_active:true,expires_at:'2020-01-01T00:00:00Z',pb_meta:{}}]});
-  await sandbox.pbToggleAutoArchive9();expect(calls.some(x=>x.action==='update'&&x.meta.archived===true)).toBe(true);
+  const {sandbox,calls}=boot({stored:{pb_auto_archive_expired:true},links:[{id:'A',title:'Expired',is_active:true,expires_at:'2020-01-01T00:00:00Z',pb_meta:{}}]});
+  await sandbox.pbLoad();expect(calls.some(x=>x.action==='update'&&x.meta.archived===true)).toBe(true);
  });
  it('83 — refresh otomatis mengirim penanda refresh agar tidak dihitung sebagai kunjungan baru',()=>{
   expect(catalog).toContain('refresh:autoRefreshing');expect(edge).toContain('!b.refresh');
