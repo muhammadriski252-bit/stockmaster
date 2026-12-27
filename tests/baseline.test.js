@@ -78,6 +78,7 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
 describe('Stock Opname insight dashboard', () => {
   it('menyediakan analisis baca-saja, filter, rekomendasi, riwayat, dan ekspor CSV', () => {
     const html = read('index.html');
+    const module = read('so-insights.js');
     for (const feature of [
       'function soInsightPanel(i,so)',
       'Dashboard & Pusat Analisis SO',
@@ -89,8 +90,10 @@ describe('Stock Opname insight dashboard', () => {
       'function soInsightExport(i)',
       'Ekspor laporan CSV',
       'Peta progres lokasi tetap tersedia'
-    ]) expect(html).toContain(feature);
+    ]) expect(module).toContain(feature);
     expect(html).toContain('${soInsightPanel(i,s)}${addBox(i)}${soBar(s)}${soLocationProgress(i,s)}');
+    expect(html).toContain('./so-insights.js');
+    expect(() => new Script(module, { filename: 'so-insights.js' })).not.toThrow();
     expect(html).not.toContain('S.snaps.push(');
   });
 });
