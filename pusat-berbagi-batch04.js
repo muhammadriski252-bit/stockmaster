@@ -25,6 +25,7 @@
   state.busy=false;render();
  };
  function statBlock(id,s){
+  const downloads=(s.recentEvents||[]).filter(e=>e.event==="download").slice(0,10);
   return '<div class="pb-analytics-detail"><b>'+esc4(links().find(l=>l.id===id)?.title||"Link")+'</b>'+
    '<div class="pb-analytics-grid">'+
    '<div><small>Total akses berhasil</small><strong>'+Number(s.totalViews||0).toLocaleString("id-ID")+'</strong></div>'+
@@ -33,7 +34,8 @@
    '<div><small>PIN gagal</small><strong>'+Number(s.failedPin||0).toLocaleString("id-ID")+'</strong></div></div>'+
    '<p class="mu">Akses pertama: '+esc4(fmt(s.firstAccess))+'<br>Akses terakhir: '+esc4(fmt(s.lastAccess))+'</p>'+
    '<div class="pb-analytics-two"><div><b>Akses per jam (waktu perangkat)</b>'+bar(s.byHour)+'</div><div><b>Akses per hari</b>'+bar(s.byDay)+'</div></div>'+
-   '<div><b>Akses per bagian</b>'+bar(s.bySection)+'</div></div>';
+   '<div><b>Akses per bagian</b>'+bar(s.bySection)+'</div>'+
+   '<div class="pb-download-history"><b>Riwayat unduhan terbaru</b>'+(downloads.length?downloads.map(e=>'<p><small>'+esc4(e.section||"Bagian")+' · '+esc4(fmt(e.created_at))+'</small></p>').join(""):'<p class="mu">Belum ada unduhan tercatat.</p>')+'</div></div>';
  }
  function comparison(){
   if(!state.compare)return "";
