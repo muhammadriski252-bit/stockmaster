@@ -11,7 +11,7 @@ function boot({links,stored={},stats=baseStats}={}){
  const PB={links:links||[{id:'A',title:'Link A',pin:false,expires_at:null,download:true,menus:['katalog','opname','penanganan','lokasi'],pb_meta:{}}]};
  const sandbox={PB,AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',
   pbCall:async b=>{calls.push(b);return b.action==='stats'?stats:{ok:true}},
-  pbLoad:async()=>{},toast:x=>toasts.push(x),getK:async()=>memory,put:async(k,v)=>{memory[k]=v;return true},
+  pbLoad:async()=>{},toast:x=>toasts.push(x),getK:async k=>memory[k],put:async(k,v)=>{memory[k]=v;return true},
   render:()=>{},prompt:()=>'Watermark Uji',confirm:()=>true,document:doc,window:win,
   Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
  Object.assign(win,sandbox);new Script(source).runInNewContext(sandbox);
