@@ -154,7 +154,7 @@ async function exportCsv(){
 async function exportExcel(){
  const data=await fetchAllRows(),meta=exportMeta(data.length);await trackExport();
  const keys=[...new Set(data.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris","changedSinceShare"].includes(k));
- const esc=v=>E(v??"");
+ const esc=v=>{const x=String(v??"");return E(typeof v==="string"&&/^[=+\\-@]/.test(x)?"'"+x:v)};
  const table='<table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join("")+'</tr></thead><tbody>'+data.map(r=>'<tr>'+keys.map(k=>'<td>'+esc(r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
  const doc='<html><head><meta charset="utf-8"></head><body><h2>STOCKMASTER PRO</h2><p>'+E(meta.title)+' · '+E(meta.reference)+' · '+E(meta.date)+'</p>'+table+'</body></html>';
  saveBlob(new Blob(["\ufeff",doc],{type:"application/vnd.ms-excel;charset=utf-8"}),section+"-"+meta.reference+".xls");
@@ -171,7 +171,7 @@ async function printAll(){
  $("printReport").innerHTML='<h1>STOCKMASTER PRO · '+E(meta.title)+'</h1><div class="meta">Referensi: '+E(meta.reference)+'<br>Bagian: '+E(meta.section)+'<br>Tanggal: '+E(meta.date)+'<br>Jumlah data: '+meta.count+'<br>Filter: '+E(meta.filters.map(x=>x.join(": ")).join(" · ")||"Tidak ada")+'</div>'+table;
  $("printReport").hidden=false;document.body.classList.add("printing");
  const done=()=>{$("printReport").hidden=true;document.body.classList.remove("printing")};
- window.addEventListener("afterprint",done,{once:true});window.print();setTimeout(done,30000);
+ window.addEventListener("afterprint",done,{once:true});window.print();setTimeout(done,120000);
 }
 $("csv").onclick=()=>exportCsv().catch(e=>alert(e.message||"Ekspor CSV gagal."));
 $("excel").onclick=()=>exportExcel().catch(e=>alert(e.message||"Ekspor Excel gagal."));
