@@ -33,6 +33,12 @@ describe('STOCKMASTER PRO — Scanner Gudang', () => {
     expect(scanner).toContain('outsideWarehouse:outside');
   });
 
+  it('Scanner menyediakan dashboard aktivitas petugas dari catatan tersimpan', () => {
+    expect(scanner).toContain('scanner-operator-dashboard');
+    expect(scanner).toContain('Aktivitas Petugas Scanner HP');
+    expect(scanner).toContain('Kode perlu identifikasi');
+  });
+
   it('Scanner menyediakan barcode, OCR, kondisi, temuan tambahan, foto, dan ekspor', () => {
     for (const token of ['scannerStartCamera', 'scannerReadOCR', 'scannerAttachPhoto',
       'scannerMarkAdditional', 'scannerFinishLocation', 'scannerExport',
