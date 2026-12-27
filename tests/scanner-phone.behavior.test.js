@@ -168,7 +168,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     d.querySelector('#qty').value = '2';
     await d.querySelector('#save').onclick();
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({action:'save',itemId:null,additional:true,name:'Kursi lipat temuan',code:'TEMUAN-001',quantity:2,locationId:'L1'});
+    expect(sent[0]).toMatchObject({action:'save',itemId:null,additional:true,name:'Kursi lipat temuan',itemCode:'TEMUAN-001',quantity:2,locationId:'L1'});
     expect(sent[0].itemKey).toContain('temp:');
     w.close();
   });
