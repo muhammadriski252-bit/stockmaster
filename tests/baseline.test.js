@@ -139,3 +139,15 @@ describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
     expect(exportBlock).toContain('alasanTakMasuk(b,x)');
   });
 
+describe('Ekspor laporan SO lanjutan', () => {
+  it('menyertakan jumlah putaran Recount, foto bukti, dan catatan pada CSV hasil filter', () => {
+    const module = read('so-opname-100.js');
+    expect(module).toContain('roundCount=(l.rounds||[]).filter(r=>!r.void).length');
+    expect(module).toContain('photoCount=photos(soKey(so,j)).length');
+    expect(module).toContain('"Jumlah Putaran Recount"');
+    expect(module).toContain('"Jumlah Foto Bukti"');
+    expect(module).toContain('"Catatan"');
+    expect(module).toContain('x.roundCount,x.photoCount,x.l.note||""');
+    expect(() => new Script(module, { filename: 'so-opname-100.js' })).not.toThrow();
+  });
+});
