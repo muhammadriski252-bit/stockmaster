@@ -1,4 +1,3 @@
-| 100 | Memastikan panel analisis tidak menulis ke stok utama atau Snapshot | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js; so-opname-100.js; tests/so-insights-readonly.behavior.test.js; tests/so-opname-analysis.behavior.test.js. Uji perilaku memastikan panel hanya membaca data, menampilkan ringkasan, dan tidak memanggil fungsi simpan/audit atau mengubah objek sesi. |
 
 > **Basis audit:** kode cabang utama setelah commit `4ecaceda7d93b535216fd06919925163df724c30` (27 Desember 2026). Daftar ini adalah **rekonstruksi operasional 10 kelompok × 10 kriteria**, bukan klaim bahwa redaksi daftar lama dari percakapan berhasil dipulihkan secara persis.
 
@@ -178,6 +177,7 @@
 | 97 | Menyediakan pencarian global untuk sesi SO dan Snapshot | ADMIN | TERSEDIA · UJI STATIS | advanced-features.js; tests/advanced-features.test.js. Pencarian global mencakup sos dan snaps. |
 | 98 | Menampilkan jumlah antrean sinkron lokal | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js: soInsightPanel; tests/so-insights-readonly.behavior.test.js. Uji perilaku memverifikasi jumlah antrean lokal dan label batasannya; status perangkat jarak jauh diperiksa terpisah oleh konfirmasi server. |
 | 99 | Memastikan seluruh HP petugas telah sinkron sebelum SO difinalisasi | ADMIN+HP | TERSEDIA · UJI OTOMATIS | scanner-access v14, scanner-phone.html, scanner.js, index.html; tests/scanner-sync-confirmation.behavior.test.js. Setiap kode perangkat melaporkan antrean melalui heartbeat; petugas mengonfirmasi selesai hanya setelah antrean lokal kosong dan online. Admin memblokir finalisasi jika ada kode belum terkonfirmasi atau status server gagal dibaca. Kode yang belum pernah terhubung dapat dicabut; kode yang pernah terhubung tetap memerlukan konfirmasi. |
+| 100 | Memastikan panel analisis tidak menulis ke stok utama atau Snapshot | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js; so-opname-100.js; tests/so-insights-readonly.behavior.test.js; tests/so-opname-analysis.behavior.test.js. Uji perilaku memastikan panel hanya membaca data, menampilkan ringkasan, dan tidak memanggil fungsi simpan/audit atau mengubah objek sesi. |
 
 
 ## Temuan dan batasan penting
