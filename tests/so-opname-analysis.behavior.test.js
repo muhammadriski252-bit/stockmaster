@@ -16,7 +16,9 @@ function renderPanel(filters = {}) {
       rounds: [{ n: 1, nf: true, v: 0 }, { n: 2, nf: true, v: 0 }],
       item: { kategori: 'Elektronik', sku: 'NF-1' } },
     { nama: 'Speaker Belum Dihitung', sys: 2, final: null,
-      rounds: [], item: { kategori: 'Audio', sku: 'OPEN-1' } }
+      rounds: [], item: { kategori: 'Audio', sku: 'OPEN-1' } },
+    { nama: 'Saldo Sistem Minus', sys: -2, final: 0,
+      rounds: [{ n: 1, v: 0 }], item: { kategori: 'Audio', sku: 'NEG-1' } }
   ];
   const sandbox = {
     S: { cats: [], sos: [] },
@@ -39,10 +41,11 @@ describe('Pusat Pemeriksaan Stock Opname — perilaku analisis', () => {
   it('memisahkan selisih plus dan minus serta menandai selisih besar', () => {
     const html = renderPanel();
     expect(html).toContain('Fisik lebih banyak</span><b>1');
-    expect(html).toContain('Fisik lebih sedikit</span><b>1');
+    expect(html).toContain('Fisik lebih sedikit</span><b>2');
     expect(html).toContain('Selisih besar</span><b>2');
     expect(html).toContain('Kulkas Plus');
     expect(html).toContain('Mesin Cuci Minus');
+    expect(html).toContain('Saldo Sistem Minus');
   });
 
   it('mengelompokkan barang tidak ditemukan dan belum diperiksa', () => {
@@ -70,8 +73,10 @@ describe('Pusat Pemeriksaan Stock Opname — perilaku analisis', () => {
 
   it('menerapkan filter status minus pada daftar barang', () => {
     const html = renderPanel({ status: 'minus' });
-    expect(html).toContain('Mesin Cuci Minus');
+    expect(html).toContain('Saldo Sistem Minus');
     expect(html).not.toContain('Kulkas Plus<div');
+    expect(html).not.toContain('Mesin Cuci Minus<div');
     expect(html).not.toContain('TV Tidak Ditemukan<div');
+    expect(html).not.toContain('Speaker Belum Dihitung<div');
   });
 });
