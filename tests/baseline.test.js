@@ -131,5 +131,11 @@ describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
     expect(compare).toContain('function anCompareExport');
     expect(compare).toContain('const csv=rows.map');
     expect(compare).not.toContain('replace(/\\\\\\"/g');
+    const exportBlock = html.slice(html.indexOf('function anCompareExport(){'), html.indexOf('function anBody()', html.indexOf('function anCompareExport(){')));
+    expect(exportBlock).toContain('"Alasan tidak masuk A"');
+    expect(exportBlock).toContain('"Alasan tidak masuk B"');
+    expect(exportBlock).toContain('if(!changed)continue;');
+    expect(exportBlock).toContain('alasanTakMasuk(a,y)');
+    expect(exportBlock).toContain('alasanTakMasuk(b,x)');
   });
 

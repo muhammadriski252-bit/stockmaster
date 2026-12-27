@@ -1738,11 +1738,21 @@ function anBandingkan(){
 }
 function anCompareExport(){
  const D=doneList(),a=D.find(s=>s.id===AN.cmpA)||D.at(-2)||D.at(-1),b=D.find(s=>s.id===AN.cmpB)||D.at(-1);if(!a||!b)return toast("Pilih dua sesi selesai.");
- const map=s=>{const m=new Map();s.lines.forEach(l=>{if(!l.batal&&!m.has(lkey(l)))m.set(lkey(l),l)});return m},A=map(a),B=map(b),keys=new Set([...A.keys(),...B.keys()]),item=l=>S.items.find(z=>z.id===l.itemId)||{},meta=l=>{const it=item(l);return{cat:S.cats.find(z=>z.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori",brand:it.merek||it.brand||it.namaMerek||it.merk||l.merek||l.brand||l.merk||"Tanpa merek"}};
- const rows=[["Barang","SKU/Kode","Supplier","Kategori","Merek","Saldo sistem A","Fisik A","Selisih A","Status A","Lokasi A","Temuan A","Catatan A","Foto A","Saldo sistem B","Fisik B","Selisih B","Status B","Lokasi B","Temuan B","Catatan B","Foto B"]];
- for(const k of keys){const x=A.get(k),y=B.get(k),l=y||x,sp=supOf(b,y||x)||supOf(a,x||y)||"",m=meta(l);if((AN.sup&&sp!==AN.sup)||(AN.cat&&m.cat!==AN.cat)||(AN.brand&&m.brand!==AN.brand))continue;const px=x?phys(x):null,py=y?phys(y):null,dx=x&&px!=null&&x.sys!=null?px-x.sys:"",dy=y&&py!=null&&y.sys!=null?py-y.sys:"";rows.push([l.nama||"",l.sku||l.kode||"",sp,m.cat,m.brand,x?.sys??"",px??"",dx,x?stat(x)[0]:"Tidak masuk sesi",x?.lokasi||"",x?.temuNama||"",x?.note||"",x?photos(soKey(a,a.lines.indexOf(x))).length:0,y?.sys??"",py??"",dy,y?stat(y)[0]:"Tidak masuk sesi",y?.lokasi||"",y?.temuNama||"",y?.note||"",y?photos(soKey(b,b.lines.indexOf(y))).length:0])}
- const csv=rows.map(row=>row.map(v=>{let s=String(v??"");if("=+-@\\t\\r".includes(s[0]))s="\u0027"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(",")).join("\r\n");
- dlText("\uFEFF"+csv,"perbandingan-"+String(a.no||"SO-A")+"-"+String(b.no||"SO-B")+".csv","text/csv;charset=utf-8").then(result=>toast(result==="ok"?"Ekspor perbandingan berhasil.":"Ekspor gagal: "+result)).catch(()=>toast("Ekspor gagal."));
+ const map=s=>{const m=new Map();s.lines.forEach((l,j)=>{if(!l.batal&&!m.has(lkey(l)))m.set(lkey(l),{l,j})});return m},A=map(a),B=map(b),keys=new Set([...A.keys(),...B.keys()]),item=l=>S.items.find(z=>z.id===l.itemId)||{},meta=l=>{const it=item(l);return{cat:S.cats.find(z=>z.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori",brand:it.merek||it.brand||it.namaMerek||it.merk||l.merek||l.brand||l.merk||"Tanpa merek"}};
+ const rows=[["Barang","SKU/Kode","Supplier","Kategori","Merek","Saldo sistem A","Fisik A","Selisih A","Status A","Alasan tidak masuk A","Lokasi A","Temuan A","Catatan A","Foto A","Saldo sistem B","Fisik B","Selisih B","Status B","Alasan tidak masuk B","Lokasi B","Temuan B","Catatan B","Foto B"]];
+ for(const k of keys){
+  const ax=A.get(k),by=B.get(k),x=ax?.l,y=by?.l,l=y||x,sp=supOf(b,y||x)||supOf(a,x||y)||"",m=meta(l);
+  if((AN.sup&&sp!==AN.sup)||(AN.cat&&m.cat!==AN.cat)||(AN.brand&&m.brand!==AN.brand))continue;
+  const sx=x?stat(x)[0]:"Tidak masuk sesi · "+alasanTakMasuk(a,y),sy=y?stat(y)[0]:"Tidak masuk sesi · "+alasanTakMasuk(b,x),
+   px=x?phys(x):null,py=y?phys(y):null,dx=x&&px!=null&&x.sys!=null?px-x.sys:"",dy=y&&py!=null&&y.sys!=null?py-y.sys:"",
+   lx=x?(x.lokasi||""):"",ly=y?(y.lokasi||""):"",tx=x?(x.temuNama||""):"",ty=y?(y.temuNama||""):"",
+   nx=x?(x.note||""):"",ny=y?(y.note||""):"",fx=x?photos(soKey(a,ax.j)).length:0,fy=y?photos(soKey(b,by.j)).length:0,
+   changed=!x||!y||sx!==sy||dx!==dy||px!==py||x.sys!==y.sys||lx!==ly||tx!==ty||nx!==ny||fx!==fy;
+  if(!changed)continue;
+  rows.push([l.nama||"",l.sku||l.kode||"",sp,m.cat,m.brand,x?.sys??"",px??"",dx,x?stat(x)[0]:"Tidak masuk sesi",x?"":alasanTakMasuk(a,y),lx,tx,nx,fx,y?.sys??"",py??"",dy,y?stat(y)[0]:"Tidak masuk sesi",y?"":alasanTakMasuk(b,x),ly,ty,ny,fy]);
+ }
+ const csv=rows.map(row=>row.map(v=>{let s=String(v??"");if("=+-@\\t\\r".includes(s[0]))s="\\u0027"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(",")).join("\\r\\n");
+ dlText("\\uFEFF"+csv,"perbandingan-"+String(a.no||"SO-A")+"-"+String(b.no||"SO-B")+".csv","text/csv;charset=utf-8").then(result=>toast(result==="ok"?"Ekspor perbandingan berhasil.":"Ekspor gagal: "+result)).catch(()=>toast("Ekspor gagal."));
 }
 function anBody(){$("anb").innerHTML=AN.tab==="grafik"?anGrafik():AN.tab==="ubah"?anRows():AN.tab==="jadwal"?anJadwal():anBandingkan()}
 function anSet(k,v){AN[k]=v;if(k!=="pg")AN.pg=0;if(k==="tab")render();else anBody()}
