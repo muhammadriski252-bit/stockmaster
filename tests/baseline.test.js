@@ -113,4 +113,4 @@ describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
     expect(read('index.html')).toContain('${so100Panel(i,s)}');
     expect(read('index.html')).toContain('./so-opname-100.js');
   });
-});
+  it('perbandingan sesi SO menyediakan filter kategori/merek dan ekspor CSV', () => {\n    expect(html).toContain('Filter kategori perbandingan');\n    expect(html).toContain('Filter merek perbandingan');\n    expect(html).toContain('function anCompareExport()');\n    expect(html).toContain('perbandingan-');\n  });\n\n});
