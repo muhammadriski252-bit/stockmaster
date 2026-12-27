@@ -80,6 +80,8 @@ describe('Stock Opname insight dashboard', () => {
     const html = read('index.html');
     const module = read('so-insights.js');
     for (const feature of [
+      'function soOverviewPanel()',
+      'Dashboard Kondisi Stock Opname',
       'function soInsightPanel(i,so)',
       'Dashboard & Pusat Analisis SO',
       'Progres per supplier',
