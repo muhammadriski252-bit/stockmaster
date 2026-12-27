@@ -74,3 +74,25 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(html).toContain('const d=p-l.sys');
   });
 });
+
+describe('Stock Opname insight dashboard', () => {
+  it('menyediakan analisis baca-saja, filter, rekomendasi, riwayat, dan ekspor CSV', () => {
+    const html = read('index.html');
+    const module = read('so-insights.js');
+    for (const feature of [
+      'function soInsightPanel(i,so)',
+      'Dashboard & Pusat Analisis SO',
+      'Progres per supplier',
+      'Rekomendasi Recount',
+      'Selisih berulang antar sesi selesai',
+      'Riwayat aktivitas sesi',
+      'Status antrean sinkronisasi perangkat',
+      'function soInsightExport(i)',
+      'Ekspor laporan CSV',
+      'Peta progres lokasi'
+    ]) expect(module).toContain(feature);
+    expect(html).toContain('${soInsightPanel(i,s)}${addBox(i)}${soBar(s)}${soLocationProgress(i,s)}');
+    expect(html).toContain('./so-insights.js');
+    expect(() => new Script(module, { filename: 'so-insights.js' })).not.toThrow();
+  });
+});
