@@ -121,5 +121,6 @@ $("csv").onclick=async()=>{if(!PREVIEW){try{await fetch(API,{method:"POST",heade
 const keys=[...new Set(rows.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris"].includes(k));
 const cell=v=>{let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv"}));a.download=section+".csv";a.click();URL.revokeObjectURL(a.href)};
-function setView(mode){viewMode=mode;try{sessionStorage.setItem("pb-share-view",mode)}catch(_){}$("viewCard").classList.toggle("on",mode==="card");$("viewTable").classList.toggle("on",mode==="table");load()}\n$("viewCard").classList.toggle("on",viewMode==="card");$("viewTable").classList.toggle("on",viewMode==="table");onhashchange=()=>location.reload();load();
+function setView(mode){viewMode=mode;try{sessionStorage.setItem("pb-share-view",mode)}catch(_){}$("viewCard").classList.toggle("on",mode==="card");$("viewTable").classList.toggle("on",mode==="table");load()}
+$("viewCard").classList.toggle("on",viewMode==="card");$("viewTable").classList.toggle("on",viewMode==="table");onhashchange=()=>location.reload();load();
 </script></body></html>
