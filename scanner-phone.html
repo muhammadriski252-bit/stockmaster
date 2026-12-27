@@ -81,6 +81,7 @@ async function readBarcodePhoto(file){
   scanUnit(code);out.textContent="Barcode terbaca: "+code;
  }catch(e){out.textContent=e.message||"Foto barcode gagal dibaca."}
 }
+window.readBarcodePhoto=readBarcodePhoto;
 function handleCameraResult(raw){const value=String(raw||"").trim();if(!value)return false;cameraMissSince=0;if(cameraLocked&&value===lastCameraCode)return false;lastCameraCode=value;lastCameraAt=Date.now();cameraLocked=true;scanUnit(value);return true}
 function handleCameraMiss(){if(!cameraLocked)return;const now=Date.now();if(!cameraMissSince)cameraMissSince=now;if(now-cameraMissSince>=900){cameraLocked=false;lastCameraCode="";cameraMissSince=0}}
 async function stopCamera(){try{cameraControls?.stop?.()}catch{}cameraControls=null;cameraLocked=false;cameraMissSince=0;lastCameraCode="";if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const v=$("cameraView");v.pause();v.srcObject=null;v.classList.add("hidden");$("startCamera").disabled=false;$("stopCamera").disabled=true;msg("cameraMsg","Kamera dimatikan.")}
