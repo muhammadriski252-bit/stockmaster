@@ -1682,7 +1682,7 @@ $("main").innerHTML='<div class="card">Menyiapkan penyimpanan dan memeriksa sesi
 </script>
 <script>
 /* ---- Tahap 5: riwayat per barang, perubahan antarperiode, jadwal SO (hanya baca) ---- */
-const AN={tab:"ubah",sup:"",f:"",q:"",pg:0,bln:day(new Date()).slice(0,7),cmpA:"",cmpB:""};
+const AN={tab:"ubah",sup:"",cat:"",brand:"",f:"",q:"",pg:0,bln:day(new Date()).slice(0,7),cmpA:"",cmpB:""};
 const AK=["Membaik","Memburuk","Masalah baru","Berulang","Ditemukan lagi","Ganti supplier","Terlewat"];
 const doneList=()=>live("sos").filter(s=>s.done).sort((a,b)=>ended(a).localeCompare(ended(b)));
 const tglF=x=>new Date(x).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
@@ -1724,13 +1724,13 @@ function anBandingkan(){
  if(!a||!b)return kosongG("Pilih dua sesi untuk dibandingkan.");
  const map=s=>{const m=new Map();s.lines.forEach((l,j)=>{if(!l.batal){const k=lkey(l);if(!m.has(k))m.set(k,{l,j})}});return m};
  const A=map(a),B=map(b),keys=new Set([...A.keys(),...B.keys()]);
- const rows=[...keys].map(k=>{const ax=A.get(k),by=B.get(k),x=ax?.l,y=by?.l,l=y||x,sp=supOf(b,y||x)||supOf(a,x||y)||"";if(AN.sup&&sp!==AN.sup)return null;
+ const rows=[...keys].map(k=>{const ax=A.get(k),by=B.get(k),x=ax?.l,y=by?.l,l=y||x,sp=supOf(b,y||x)||supOf(a,x||y)||"",it=S.items.find(z=>z.id===l.itemId)||{},cat=S.cats.find(z=>z.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori",br=it.merek||it.brand||it.namaMerek||it.merk||l.merek||l.brand||l.merk||"Tanpa merek";if((AN.sup&&sp!==AN.sup)||(AN.cat&&cat!==AN.cat)||(AN.brand&&br!==AN.brand))return null;
   const sx=x?stat(x)[0]:"Tidak masuk sesi · "+alasanTakMasuk(a,y),sy=y?stat(y)[0]:"Tidak masuk sesi · "+alasanTakMasuk(b,x),px=x?phys(x):null,py=y?phys(y):null,
    dx=x&&px!=null&&x.sys!=null?px-x.sys:null,dy=y&&py!=null&&y.sys!=null?py-y.sys:null,
    lx=x?(x.lokasi||"-"):"-",ly=y?(y.lokasi||"-"):"-",tx=x?(x.temuNama||"-"):"-",ty=y?(y.temuNama||"-"):"-",
    nx=x?(x.note||""):"",ny=y?(y.note||""):"",fx=x?photos(soKey(a,ax.j)).length:0,fy=y?photos(soKey(b,by.j)).length:0,
    changed=!x||!y||sx!==sy||dx!==dy||px!==py||x.sys!==y.sys||lx!==ly||tx!==ty||nx!==ny||fx!==fy;
-  return changed?{l,sp,sx,sy,sysx:x?.sys,sysy:y?.sys,dx,dy,px,py,lx,ly,tx,ty,nx,ny,fx,fy}:null}).filter(Boolean);
+  return changed?{l,sp,cat,br,sx,sy,sysx:x?.sys,sysy:y?.sys,dx,dy,px,py,lx,ly,tx,ty,nx,ny,fx,fy}:null}).filter(Boolean);
  const sum=s=>{const c={ok:0,kurang:0,lebih:0,nf:0,belum:0,total:0};s.lines.filter(l=>!l.batal&&(!AN.sup||supOf(s,l)===AN.sup)).forEach(l=>{c.total++;const z=stat(l)[0];if(z==="Sesuai")c.ok++;else if(z.startsWith("Kurang"))c.kurang++;else if(z.startsWith("Lebih"))c.lebih++;else if(z==="Tidak ditemukan")c.nf++;else c.belum++});return c};
  const tiles=(s,c)=>`<div class="card"><b>${esc(s.no)}</b><p class="mu">${tglF(ended(s))} · Snapshot ${esc(s.snap||"-")}</p><div class="dash-stats"><div class="tile"><span>Total barang</span><b>${angka(c.total)}</b></div><div class="tile"><span>Sesuai</span><b>${angka(c.ok)}</b></div><div class="tile"><span>Kurang</span><b>${angka(c.kurang)}</b></div><div class="tile"><span>Lebih</span><b>${angka(c.lebih)}</b></div><div class="tile"><span>Tidak ditemukan</span><b>${angka(c.nf)}</b></div><div class="tile"><span>Belum ada hasil</span><b>${angka(c.belum)}</b></div></div></div>`;
  const ca=sum(a),cb=sum(b),side=(tag,sys,p,d,st,loc,found,note,photo)=>`<b>${esc(st)}</b><br><span class="mu">Saldo: ${sys==null?"-":qty(sys)} · Fisik: ${p==null?"-":qty(p)} · Selisih: ${d==null?"-":sg(d)}</span><br><span class="mu">Lokasi: ${esc(loc)} · Ditemukan: ${esc(found)} · Foto bukti: ${photo}</span>${note?`<br><span>${esc(note)}</span>`:""}`;
