@@ -97,7 +97,7 @@ async function itemFlags(db: any) {
 
 async function katalog(db: any, b: any, can: any, dl: boolean) {
   const page = pageNo(b);
-  let q = db.from("records").select("id,data", { count: "exact" }).eq("kind", "items").is("data->>del", null);
+  let q = db.from("records").select("id,data,updated_at", { count: "exact" }).eq("kind", "items").is("data->>del", null);
   const s = term(b).replace(/[,()"\\*%]/g, "_");
   const fields = can.kode ? ["nama","sku","kode"] : ["nama"];
   if (s) q = q.or(fields.map((f) => `data->>${f}.ilike.*${s}*`).join(","));
@@ -129,6 +129,7 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
       ...(can.supplier && { supplier: SM.get(d.supplierId) ?? "" }),
       ...(can.kategori && { kategori: CM.get(d.kategoriId) ?? "" }),
       ...(can.merek && { merek: d.merek ?? d.merk ?? d.brand ?? "" }),
+      changedSinceShare: !!(b._shareCreatedAt && r.updated_at && new Date(r.updated_at) > new Date(b._shareCreatedAt)),
       ...(can.foto && { foto: photos.filter((p) => p.data.item === id)
         .map((p) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
     })),
@@ -151,14 +152,14 @@ function stat(l: any) {
 async function opname(db: any, b: any, can: any) {
   const page = pageNo(b), s = term(b), from = String(b.from ?? "").slice(0, 10), to = String(b.to ?? "").slice(0, 10);
   let ses = (must(await db.from("records")
-    .select("id,no:data->>no,at:data->>at,done:data->>done,doneAt:data->>doneAt,sup:data->>sup,snapAt:data->>snapAt")
+    .select("id,no:data->>no,at:data->>at,done:data->>done,doneAt:data->>doneAt,sup:data->>sup,snapAt:data->>snapAt,updated_at")
     .eq("kind", "sos").is("data->>del", null).order("data->>at", { ascending: false }).limit(200)) as any).data;
   if (from) ses = ses.filter((x: any) => String(x.at ?? "").slice(0, 10) >= from);
   if (to) ses = ses.filter((x: any) => String(x.at ?? "").slice(0, 10) <= to);
   const cur = ses.find((x: any) => x.id === b.sid) ?? ses[0];
   const sessions = ses.map((x: any) => ({ id: x.id, nama: x.no }));
   if (!cur) return { total: 0, page: 0, sessions, items: [], suppliers: [], cats: [], brands: [], locations: [] };
-  const { data: row } = must(await db.from("records").select("data").eq("kind", "sos").eq("id", cur.id).single()) as any;
+  const { data: row } = must(await db.from("records").select("data,updated_at").eq("kind", "sos").eq("id", cur.id).single()) as any;
   const f = await itemFlags(db);
   const rawLines = (row.data.lines ?? []).filter((l: any) => !l.batal && !f.del.has(l.itemId));
   const ids = [...new Set(rawLines.map((l: any) => l.itemId).filter(Boolean))];
@@ -211,6 +212,7 @@ async function opname(db: any, b: any, can: any) {
         ...(can.kategori && { kategori: CM.get(d.kategoriId) || "" }),
         ...(can.merek && { merek: d.merek || d.merk || d.brand || l.merek || "" }),
         ...(can.lokasi && { lokasi: (l.locationCounts || []).map((x: any) => x.locationName || x.locationCode || x.locationId).filter(Boolean).join(", ") }),
+        changedSinceShare: !!(b._shareCreatedAt && row.updated_at && new Date(row.updated_at) > new Date(b._shareCreatedAt)),
       };
     }),
   };
@@ -245,8 +247,8 @@ async function pasangan(db: any, b: any, can: any, f: any) {
 async function penanganan(db: any, b: any, can: any) {
   const page = pageNo(b), s = term(b), f = await itemFlags(db);
   const extra = can.pasangan ? [{ id: PAIR, nama: PAIR }] : [];
-  let rows = (await all(() => db.from("records").select("id,data").eq("kind", "notes").is("data->>del", null)))
-    .map((r) => ({ ...r.data, jenis: LEG[r.data.jenis] ?? r.data.jenis, status: r.data.status || "Baru" }))
+  let rows = (await all(() => db.from("records").select("id,data,updated_at").eq("kind", "notes").is("data->>del", null)))
+    .map((r) => ({ ...r.data, _updatedAt: r.updated_at, jenis: LEG[r.data.jenis] ?? r.data.jenis, status: r.data.status || "Baru" }))
     .filter((n) => n.jenis !== "Catatan Saja" && !f.del.has(n.itemId));
   const ids = [...new Set(rows.map((n: any) => n.itemId).filter(Boolean))];
   const itemRows = ids.length ? await all(() => db.from("records").select("id,data").eq("kind", "items").in("id", ids)) : [];
@@ -283,6 +285,7 @@ async function penanganan(db: any, b: any, can: any) {
       ...(can.supplier && { supplier: n._supplier ?? "" }),
       ...(can.kategori && { kategori: n._category ?? "" }),
       ...(can.merek && { merek: n._brand ?? "" }),
+      changedSinceShare: !!(b._shareCreatedAt && n._updatedAt && new Date(n._updatedAt) > new Date(b._shareCreatedAt)),
       ...(can.keterangan && { alasan: n.alasan ?? "", kondisi: n.kondisi ?? "", kerusakan: n.kerusakan ?? "" }),
     })),
   };
@@ -290,8 +293,8 @@ async function penanganan(db: any, b: any, can: any) {
 
 async function lokasi(db: any, b: any, can: any) {
   const page = pageNo(b), s = term(b);
-  const locs = (await all(() => db.from("records").select("id,data").eq("kind", "locs").is("data->>del", null)))
-    .map((r) => ({ ...r.data, id: r.id }))
+  const locs = (await all(() => db.from("records").select("id,data,updated_at").eq("kind", "locs").is("data->>del", null)))
+    .map((r) => ({ ...r.data, id: r.id, _updatedAt: r.updated_at }))
     .sort((a, b) => String(a.kode).localeCompare(String(b.kode), "id", { numeric: true }));
   const info = (x: any) => ({
     id: x.id, nama: x.nama ?? "", kodeLokasi: x.kode ?? "", nonaktif: (x.status || "Aktif") !== "Aktif",
@@ -299,13 +302,14 @@ async function lokasi(db: any, b: any, can: any) {
     ...(can.detail && { jenis: x.jenis || "Rak", area: x.area ?? "", tingkat: x.tingkat ?? "" }),
     ...(can.sekat && { sekat: x.sekat ?? x.section ?? "" }),
     ...(can.ket && { keterangan: x.ket ?? "" }),
+    changedSinceShare: !!(b._shareCreatedAt && x._updatedAt && new Date(x._updatedAt) > new Date(b._shareCreatedAt)),
   });
   const racks = can.rak ? [...new Set(locs.map((x) => x.rak).filter(Boolean))].sort().map((x) => ({id:x,nama:x})) : [];
   const tiers = can.detail ? [...new Set(locs.map((x) => x.tingkat).filter(Boolean))].sort().map((x) => ({id:x,nama:x})) : [];
   const sections = can.sekat ? [...new Set(locs.map((x) => x.sekat || x.section).filter(Boolean))].sort().map((x) => ({id:x,nama:x})) : [];
   const cur = can.barang && b.loc ? locs.find((x) => x.id === b.loc) : null;
   if (cur) {
-    let q = db.from("records").select("id,data", { count: "exact" }).eq("kind", "items")
+    let q = db.from("records").select("id,data,updated_at", { count: "exact" }).eq("kind", "items")
       .is("data->>del", null).eq("data->>lokasiId", cur.id);
     const t = (b.item || s).replace(/[,()"\\*%]/g, "_");
     if (t) q = q.or((can.kode ? ["nama","sku","kode"] : ["nama"]).map((f) => `data->>${f}.ilike.*${t}*`).join(","));
@@ -320,12 +324,13 @@ async function lokasi(db: any, b: any, can: any) {
     const brands = [...new Set(brandRows.map((x: any) => x.merek || x.merk || x.brand).filter(Boolean))]
       .sort((a: string, b: string) => a.localeCompare(b, "id")).map((x: string) => ({id:x,nama:x}));
     return { total: count, page, lokasi: info(cur), suppliers: opts(sups), cats: opts(cats), brands,
-      items: data.map(({ data: d }: any) => ({
+      items: data.map(({ data: d, updated_at }: any) => ({
         nama: d.nama ?? "", nonaktif: d.status === "Nonaktif",
         ...(can.kode && { kode: d.sku || d.kode || "" }),
         ...(can.supplier && { supplier: SM.get(d.supplierId) || "" }),
         ...(can.kategori && { kategori: CM.get(d.kategoriId) || "" }),
         ...(can.merek && { merek: d.merek || d.merk || d.brand || "" }),
+        changedSinceShare: !!(b._shareCreatedAt && updated_at && new Date(updated_at) > new Date(b._shareCreatedAt)),
       })) };
   }
   const list = locs.filter((x) => match(s, x.nama, x.kode, can.rak ? x.rak : "", can.detail ? x.area : "") &&
@@ -342,7 +347,8 @@ async function render(db: any, b: any, perms: any, dl: boolean, title: string, w
   const section = b.section ? String(b.section) : menus[0];
   if (!menus.includes(section)) return fail("Menu ini tidak dibagikan", 403);
   const data = await SECTIONS[section](db, b, perms[section], dl);
-  return json({ ok: true, title, menus, section, can: perms[section], download: dl, watermark, ...data });
+  return json({ ok: true, title, menus, section, can: perms[section], download: dl, watermark,
+    summary: { menuCount: menus.length, menus, downloadAllowed: dl }, ...data });
 }
 
 async function track(db: any, b: any) {
@@ -368,17 +374,19 @@ async function track(db: any, b: any) {
 }
 
 async function view(db: any, b: any) {
-  const gone = () => fail("Link tidak berlaku atau sudah dicabut", 404);
-  if (typeof b.token !== "string" || !/^[0-9a-f]{64}$/.test(b.token)) return gone();
+  if (typeof b.token !== "string" || !/^[0-9a-f]{64}$/.test(b.token))
+    return fail("Link tidak ditemukan atau token tidak valid", 404);
   const { data: link } = must(await db.from("share_links")
-    .select("id,title,permissions,is_active,expires_at,revoked_at")
+    .select("id,title,permissions,is_active,expires_at,revoked_at,created_at")
     .eq("token_hash", await sha(b.token)).maybeSingle()) as any;
-  if (!link || !link.is_active || link.revoked_at ||
-      (link.expires_at && new Date(link.expires_at) <= new Date())) return gone();
+  if (!link) return fail("Link tidak ditemukan atau token tidak valid", 404);
+  if (link.revoked_at) return fail("Link sudah dicabut oleh Admin", 410);
+  if (!link.is_active) return fail("Link dinonaktifkan oleh Admin", 410);
+  if (link.expires_at && new Date(link.expires_at) <= new Date()) return fail("Masa berlaku link sudah habis", 410);
   const meta = link.permissions?._pb_meta ?? {};
   const now = Date.now();
   if (meta.startsAt && new Date(meta.startsAt).getTime() > now) return fail("Link belum aktif", 403);
-  if (meta.endsAt && new Date(meta.endsAt).getTime() <= now) return gone();
+  if (meta.endsAt && new Date(meta.endsAt).getTime() <= now) return fail("Link sudah dinonaktifkan sesuai jadwal", 410);
   if (Number.isInteger(meta.maxAccess) && meta.maxAccess > 0) {
     const { count } = must(await db.from("share_access_logs").select("id", { count: "exact", head: true })
       .eq("link_id", link.id).eq("event", "view").eq("result", "success")) as any;
@@ -404,6 +412,7 @@ async function view(db: any, b: any) {
   }
 
   const { p, dl } = readPerms(link.permissions);
+  b._shareCreatedAt = link.created_at;
   const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80));
   if (res.ok && !pageNo(b) && !term(b) && !b.sup && !b.cat && !b.st && !b.jn && !b.loc && !b.sid) {
     const visitor = typeof b.visitorKey === "string" && b.visitorKey.length >= 8
