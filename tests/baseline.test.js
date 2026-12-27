@@ -65,4 +65,12 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(html).toContain('if(saved?.access&&saved?.uid&&["admin","pendamping"].includes(saved.role))');
     expect(html).toContain('storageScope="u:"+saved.uid+":"+saved.role;');
   });
+
+  it('Stock Opname menyediakan filter barang minus tanpa mengubah rumus selisih', () => {
+    const html = read('index.html');
+    expect(html).toContain('["minus","Barang Minus saja"]');
+    expect(html).toContain('p.md==="minus"&&!(Number(l.stok)<0)');
+    expect(html).toContain('p.md==="ada"&&Number(l.stok)===0');
+    expect(html).toContain('const d=p-l.sys');
+  });
 });
