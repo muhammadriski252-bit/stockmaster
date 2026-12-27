@@ -176,8 +176,8 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   it('membedakan antrean offline untuk dua barang temuan yang berbeda', async () => {
     const dom = await phone(), w = dom.window;
     Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
-    expect(w.queuePending({action:'save',itemId:null,name:'Barang A',code:'A-1',locationId:'L1',quantity:1})).toBe(1);
-    expect(w.queuePending({action:'save',itemId:null,name:'Barang B',code:'B-1',locationId:'L1',quantity:1})).toBe(2);
+    expect(w.queuePending({action:'save',itemId:null,name:'Barang A',itemCode:'A-1',locationId:'L1',quantity:1})).toBe(1);
+    expect(w.queuePending({action:'save',itemId:null,name:'Barang B',itemCode:'B-1',locationId:'L1',quantity:1})).toBe(2);
     const rows = JSON.parse(w.localStorage.getItem('stockmaster_scanner_pending_v1:SO-1'));
     expect(rows).toHaveLength(2);
     w.close();
