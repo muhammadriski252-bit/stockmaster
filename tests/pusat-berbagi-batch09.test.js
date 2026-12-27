@@ -11,8 +11,8 @@ function boot({links,stats,stored={},prompts=[],confirmValue=true,pbMessage=''}=
   pbCall:async b=>{calls.push(b);return b.action==='stats'?(stats||{ok:true,firstAccess:null,recentEvents:[]}):{ok:true,id:'NEW',token:'t'.repeat(64)}},
   getK:async k=>memory[k],put:async(k,v)=>{memory[k]=v;return true},render:()=>{},toast:x=>toasts.push(x),
   prompt:()=>queue.shift()??null,confirm:()=>confirmValue,pbUrl:t=>'https://example.test/#'+t,
-  document:{createElement:()=>({}),head:{appendChild(){}}},window:win,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
- Object.assign(win,sandbox);new Script(source).runInNewContext(sandbox);
+  document:{createElement:()=>({}),head:{appendChild(){}}},window:null,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
+ sandbox.window=sandbox;new Script(source).runInNewContext(sandbox);
  return {sandbox,calls,toasts,memory,PB};
 }
 describe('Pusat Berbagi PRO — pengingat dan otomatisasi fitur 81–90',()=>{
