@@ -45,7 +45,7 @@
 | 25 | Kamera dan pemindaian visual | Memakai ZXing sebagai fallback pembacaan barcode | ADMIN+HP | `ZXing` | Library dimuat saat dibutuhkan. |
 | 26 | Kamera dan pemindaian visual | Memproses foto barcode yang dipilih pengguna | ADMIN | `scannerReadBarcodeFile` | HP belum memiliki input file barcode terpisah. |
 | 27 | Kamera dan pemindaian visual | Membaca teks label melalui OCR sebagai petunjuk | ADMIN | `scannerReadOCR` | TextDetector bila tersedia. |
-| 28 | Kamera dan pemindaian visual | Melampirkan foto bukti pada entri Scanner | ADMIN | `scannerAttachPhoto` | Foto disimpan ke penyimpanan lokal. |
+| 28 | Kamera dan pemindaian visual | Melampirkan foto bukti pada entri Scanner | ADMIN+HP | `scannerAttachPhoto; action photo; scannerAdminLoadPhotos` | Admin menyimpan foto lokal; HP mengunggah ke bucket privat dan Admin dapat meminta signed URL 15 menit lintas perangkat. |
 | 29 | Kamera dan pemindaian visual | Memeriksa kualitas foto sebelum disimpan | ADMIN | `assessPhotoQuality` | Pengguna dapat mengonfirmasi penyimpanan foto. |
 | 30 | Kamera dan pemindaian visual | Menguji kamera nyata di berbagai perangkat HP | MANUAL | `Perangkat fisik` | Belum dapat dibuktikan oleh tes otomatis. |
 | 31 | Pencarian dan identifikasi barang | Mencari berdasarkan nama barang | ADMIN+HP | `scannerCandidates; renderItems` | Pencarian tersedia. |
@@ -87,7 +87,7 @@
 | 67 | Kondisi dan barang tambahan | Menandai barang berada di luar gudang | ADMIN+HP | `outsideWarehouse` | Pilihan tersedia. |
 | 68 | Kondisi dan barang tambahan | Mencatat barang temuan tambahan tanpa mengubah katalog | ADMIN+HP+SERVER | `additional; scanner_upsert_entry` | Baris tambahan hanya dibuat pada SO aktif; katalog, Snapshot, dan saldo stok utama tidak diubah. |
 | 69 | Kondisi dan barang tambahan | Membuat catatan Penanganan Barang dari temuan rusak | ADMIN | `scannerDamageNote` | Membuat catatan rusak dari SO. |
-| 70 | Kondisi dan barang tambahan | Menyimpan foto bukti kondisi barang | ADMIN | `scannerAttachPhoto` | Jenis foto Bukti kondisi tersedia. |
+| 70 | Kondisi dan barang tambahan | Menyimpan foto bukti kondisi barang | ADMIN+HP | `scannerAttachPhoto; action photo; scannerAdminLoadPhotos` | Foto HP ditautkan ke entri/lokasi SO; Admin dapat melihat foto melalui endpoint khusus Admin dan URL sementara. |
 | 71 | Pemantauan petugas | Mewajibkan nama petugas sebelum simpan dari HP | HP | `#petugas validation` | Diuji otomatis. |
 | 72 | Pemantauan petugas | Menyimpan nama petugas HP secara lokal agar tidak diketik berulang | HP | `stockmaster_scanner_petugas` | localStorage tersedia. |
 | 73 | Pemantauan petugas | Mencatat identitas petugas pada payload hitungan HP | HP | `device: HP Petugas` | Diuji otomatis. |
