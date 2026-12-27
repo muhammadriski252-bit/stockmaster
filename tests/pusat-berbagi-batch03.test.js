@@ -4,16 +4,16 @@ import { Script } from 'node:vm';
 
 const source=readFileSync('pusat-berbagi-batch03.js','utf8');
 function boot({links,prompts=[],confirmValue=true,logRows=[{event:'view',result:'success'}]}={}){
- const calls=[],panels=[],queue=[...prompts],win={};
+ const calls=[],panels=[],queue=[...prompts];
  const doc={createElement:()=>({}),head:{appendChild(){}},querySelector:()=>({prepend:x=>panels.push(x)})};
  const PB={links:links||[{id:'A',title:'Link A',menus:['katalog'],is_active:true,expires_at:null,pb_meta:{}}]};
  const sandbox={PB,PBM:{},AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',
   pbCall:async b=>{calls.push(b);return b.action==='logs'?{logs:logRows}:{ok:true}},
   pbLoad:async()=>{},toast:()=>{},prompt:()=>queue.shift()??null,confirm:()=>confirmValue,
-  document:doc,window:win,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
- Object.assign(win,sandbox);
+  document:doc,window:null,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
+ sandbox.window=sandbox;
  new Script(source).runInNewContext(sandbox);
- return {sandbox,calls,panels,PB,win};
+ return {sandbox,calls,panels,PB};
 }
 describe('Pusat Berbagi PRO — batch fitur 21–30',()=>{
  it('21 — menyimpan nama penerima',async()=>{

@@ -5,13 +5,13 @@ import { Script } from 'node:vm';
 const source=readFileSync('pusat-berbagi-batch04.js','utf8');
 const sample={ok:true,totalViews:18,uniqueVisitors:7,firstAccess:'2026-12-20T01:00:00Z',lastAccess:'2026-12-27T11:00:00Z',downloads:4,failedPin:2,byHour:{'09:00':4,'10:00':6},byDay:{'2026-12-20':4,'2026-12-27':6},bySection:{katalog:12,opname:6}};
 function boot(){
- const calls=[],state={a:'A',b:'B'},win={};
+ const calls=[],state={a:'A',b:'B'};
  const doc={createElement:()=>({}),head:{appendChild(){}},getElementById:id=>({value:id==='pb-compare-a'?state.a:state.b})};
  const PB={links:[{id:'A',title:'Katalog Supplier'},{id:'B',title:'Laporan SO'}]};
  const sandbox={PB,AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',
   pbCall:async b=>{calls.push(b);return {...sample,totalViews:b.id==='A'?18:9,downloads:b.id==='A'?4:1}},
-  render:()=>{},toast:()=>{},document:doc,window:win,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
- Object.assign(win,sandbox);new Script(source).runInNewContext(sandbox);
+  render:()=>{},toast:()=>{},document:doc,window:null,Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
+ sandbox.window=sandbox;new Script(source).runInNewContext(sandbox);
  return {sandbox,calls,state};
 }
 describe('Pusat Berbagi PRO — batch fitur 31–40',()=>{
