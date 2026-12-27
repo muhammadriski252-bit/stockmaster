@@ -446,6 +446,21 @@ export default {
         if (!Object.keys(perms).length) return fail("Pilih minimal satu menu", 400);
         return await render(db, b, perms, b.download === true, String(b.title ?? "").slice(0, 80) || "Pratinjau");
       }
+      const auditSnapshot = (x: any) => {
+        const p = readPerms(x?.permissions ?? {});
+        return {
+          title: x?.title ?? "", expires_at: x?.expires_at ?? null,
+          is_active: x?.is_active ?? true, revoked_at: x?.revoked_at ?? null,
+          permissions: p.p, download: p.dl, has_pin: !!x?.permissions?._pin,
+          meta: x?.permissions?._pb_meta ?? {},
+        };
+      };
+      const writeAudit = async (linkId: string, event: string, before: any, after: any) => {
+        must(await db.from("share_access_logs").insert({
+          link_id: linkId, event, section: "admin", result: "success", actor_id: uid,
+          before_data: before, after_data: after,
+        }));
+      };
       if (b.action === "create") {
         let permissions: any = {};
         if (b.permissions !== undefined) {
@@ -466,7 +481,8 @@ export default {
           token_hash: await sha(token), created_by: uid, permissions,
           title: String(b.title ?? "").trim().slice(0, 80) || "Pusat Berbagi",
           expires_at: days ? new Date(now.getTime() + days * 864e5).toISOString() : null,
-        }).select("id").single()) as any;
+        }).select("id,title,permissions,is_active,expires_at,revoked_at").single()) as any;
+        await writeAudit(data.id, "created", null, auditSnapshot(data));
         return json({ ok: true, id: data.id, token });
       }
       if (b.action === "list") {
@@ -482,7 +498,7 @@ export default {
       if (b.action === "update") {
         const id = String(b.id ?? "");
         if (!id) return fail("ID link tidak valid", 400);
-        const { data: old } = must(await db.from("share_links").select("title,permissions,expires_at")
+        const { data: old } = must(await db.from("share_links").select("title,permissions,expires_at,is_active,revoked_at")
           .eq("id", id).maybeSingle()) as any;
         if (!old) return fail("Link tidak ditemukan", 404);
         const patch: any = { updated_at: now.toISOString() };
@@ -507,7 +523,39 @@ export default {
         if (b.meta !== undefined) permissions._pb_meta = cleanMeta(b.meta, permissions._pb_meta);
         if (b.permissions !== undefined || b.meta !== undefined) patch.permissions = permissions;
         must(await db.from("share_links").update(patch).eq("id", id));
+        const { data: updated } = must(await db.from("share_links")
+          .select("title,permissions,expires_at,is_active,revoked_at").eq("id", id).single()) as any;
+        await writeAudit(id, "updated", auditSnapshot(old), auditSnapshot(updated));
         return json({ ok: true });
+      }
+      if (b.action === "check") {
+        const id = String(b.id ?? "");
+        if (!id) return fail("ID link tidak valid", 400);
+        const { data: link } = must(await db.from("share_links")
+          .select("id,title,permissions,is_active,expires_at,revoked_at,created_at,last_access_at")
+          .eq("id", id).maybeSingle()) as any;
+        if (!link) return json({ ok: true, exists: false, tokenMatches: false, canView: false, warnings: ["Link tidak ditemukan di server."] });
+        const tokenMatches = typeof b.token === "string" && /^[0-9a-f]{64}$/.test(b.token) &&
+          await sha(b.token) === (await db.from("share_links").select("token_hash").eq("id", id).single()).data?.token_hash;
+        const r = readPerms(link.permissions);
+        const allowed = new Set(Object.values(PERMS).flat());
+        const unknown = Object.entries(link.permissions ?? {}).filter(([k]) => !k.startsWith("_") && !PERMS[k]);
+        const expired = !!link.expires_at && new Date(link.expires_at) <= new Date();
+        const meta = link.permissions?._pb_meta ?? {};
+        const scheduled = !!meta.endsAt && new Date(meta.endsAt) <= new Date();
+        const notStarted = !!meta.startsAt && new Date(meta.startsAt) > new Date();
+        const warnings: string[] = [];
+        if (!tokenMatches) warnings.push("Token lokal tidak cocok dengan hash token di server.");
+        if (!link.is_active || link.revoked_at) warnings.push("Link sudah dinonaktifkan atau dicabut.");
+        if (expired || scheduled) warnings.push("Masa berlaku link sudah berakhir.");
+        if (notStarted) warnings.push("Link belum mencapai jadwal aktivasi.");
+        if (unknown.length) warnings.push("Terdapat kunci izin yang tidak dikenal.");
+        if (!Object.keys(r.p).length) warnings.push("Tidak ada menu yang diizinkan.");
+        if (!link.expires_at) warnings.push("Link tidak memiliki masa kedaluwarsa.");
+        return json({ ok: true, exists: true, title: link.title, tokenMatches,
+          canView: tokenMatches && link.is_active && !link.revoked_at && !expired && !scheduled && !notStarted,
+          expired, active: link.is_active && !link.revoked_at, permissions: r.p, download: r.dl,
+          hasPin: !!link.permissions?._pin, lastAccessAt: link.last_access_at, warnings });
       }
       if (b.action === "stats") {
         const id = String(b.id ?? "");
@@ -546,15 +594,29 @@ export default {
           downloads: downloads.length, failedPin: failedPin.length, byHour, byDay, bySection,
           recentEvents, anomalies });
       }
-      if (b.action === "logs") {
-        const { data } = must(await db.from("share_access_logs").select("event,section,result,created_at")
-          .eq("link_id", String(b.id)).order("created_at", { ascending: false }).limit(200)) as any;
-        return json({ ok: true, logs: data });
+      if (b.action === "logs" || b.action === "audit") {
+        let query = db.from("share_access_logs").select("id,link_id,event,section,result,created_at,actor_id,before_data,after_data");
+        if (b.action === "logs") query = query.eq("link_id", String(b.id));
+        else query = query.in("event", ["created","updated","revoked"]);
+        const { data } = must(await query.order("created_at", { ascending: false }).limit(b.action === "audit" ? 500 : 200)) as any;
+        const actorIds = [...new Set(data.map((x: any) => x.actor_id).filter(Boolean))];
+        const profiles = actorIds.length ? (must(await db.from("profiles").select("id,nama").in("id", actorIds)) as any).data : [];
+        const actorNames = new Map(profiles.map((x: any) => [x.id, x.nama]));
+        return json({ ok: true, logs: data.map((x: any) => ({
+          ...x, actor_name: x.actor_id ? actorNames.get(x.actor_id) || ("Admin " + String(x.actor_id).slice(0, 8)) : "",
+        })) });
       }
       if (b.action === "revoke") {
+        const id = String(b.id ?? "");
+        const { data: old } = must(await db.from("share_links")
+          .select("title,permissions,expires_at,is_active,revoked_at").eq("id", id).maybeSingle()) as any;
+        if (!old) return fail("Link tidak ditemukan", 404);
         must(await db.from("share_links").update({
           is_active: false, revoked_at: now.toISOString(), updated_at: now.toISOString(),
-        }).eq("id", String(b.id)));
+        }).eq("id", id));
+        const { data: updated } = must(await db.from("share_links")
+          .select("title,permissions,expires_at,is_active,revoked_at").eq("id", id).single()) as any;
+        await writeAudit(id, "revoked", auditSnapshot(old), auditSnapshot(updated));
         return json({ ok: true });
       }
       return fail("Aksi tidak dikenal", 400);
