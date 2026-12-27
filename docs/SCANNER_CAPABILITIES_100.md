@@ -57,7 +57,7 @@
 | 37 | Pencarian dan identifikasi barang | Menampilkan nama supplier pada hasil HP | HP | `supplierName` | Diuji pada tes perilaku HP. |
 | 38 | Pencarian dan identifikasi barang | Menampilkan kategori pada hasil HP | HP | `categoryName` | Diuji pada tes perilaku HP. |
 | 39 | Pencarian dan identifikasi barang | Menampilkan kandidat barang yang cocok sebelum dipilih | ADMIN | `scannerCandidates` | Daftar kandidat maksimal 12. |
-| 40 | Pencarian dan identifikasi barang | Mencatat barang temuan yang belum terdaftar di katalog | ADMIN | `scannerMarkAdditional; scannerEnsureSoLine` | HP belum mendukung barang temuan bebas. |
+| 40 | Pencarian dan identifikasi barang | Mencatat barang temuan yang belum terdaftar di katalog | ADMIN+HP+SERVER | `scannerMarkAdditional; additional; scanner_upsert_entry` | HP dapat mencatat barang temuan langsung ke sesi SO tanpa membuat katalog. |
 | 41 | Lokasi, rak, dan sekat | Memilih lokasi aktif dari daftar lokasi | ADMIN+HP | `scannerActiveLocations; #location` | Lokasi aktif disaring. |
 | 42 | Lokasi, rak, dan sekat | Memilih lokasi dengan scan barcode/QR | ADMIN | `scannerHandleCode('location')` | Fungsi tersedia. |
 | 43 | Lokasi, rak, dan sekat | Mencatat barang yang sama pada beberapa lokasi berbeda | ADMIN+HP | `itemKey + locationId` | Data dipisah berdasarkan lokasi. |
@@ -85,7 +85,7 @@
 | 65 | Kondisi dan barang tambahan | Mencatat kondisi Perlu pemeriksaan | ADMIN+HP | `condition` | Pilihan tersedia. |
 | 66 | Kondisi dan barang tambahan | Menyimpan catatan alasan/penjelasan kondisi | ADMIN+HP | `note` | Catatan tersimpan. |
 | 67 | Kondisi dan barang tambahan | Menandai barang berada di luar gudang | ADMIN+HP | `outsideWarehouse` | Pilihan tersedia. |
-| 68 | Kondisi dan barang tambahan | Mencatat barang temuan tambahan tanpa mengubah katalog | ADMIN | `scannerMarkAdditional; scannerEnsureSoLine` | Baris SO diberi tanda unregistered. |
+| 68 | Kondisi dan barang tambahan | Mencatat barang temuan tambahan tanpa mengubah katalog | ADMIN+HP+SERVER | `additional; scanner_upsert_entry` | Baris tambahan hanya dibuat pada SO aktif; katalog, Snapshot, dan saldo stok utama tidak diubah. |
 | 69 | Kondisi dan barang tambahan | Membuat catatan Penanganan Barang dari temuan rusak | ADMIN | `scannerDamageNote` | Membuat catatan rusak dari SO. |
 | 70 | Kondisi dan barang tambahan | Menyimpan foto bukti kondisi barang | ADMIN | `scannerAttachPhoto` | Jenis foto Bukti kondisi tersedia. |
 | 71 | Pemantauan petugas | Mewajibkan nama petugas sebelum simpan dari HP | HP | `#petugas validation` | Diuji otomatis. |
