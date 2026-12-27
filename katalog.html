@@ -44,11 +44,11 @@ const API="https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/public-share",P
 const MENU={katalog:["Katalog Foto","Lihat foto dan data barang","#3b9cff","M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 100-8 4 4 0 000 8"],opname:["Stock Opname","Hasil hitung stok","#19c7a0","M6 4h12v17H6zM9 2h6v4H9zM9 13l2 2 4-4"],penanganan:["Penanganan Barang","Barang bermasalah dan statusnya","#f0a928","M12 3l10 18H2zM12 10v5M12 18v.1"],lokasi:["Lokasi dan Rak","Cari letak barang","#a15cff","M12 22s7-7 7-13a7 7 0 10-14 0c0 6 7 13 7 13zM12 11a2 2 0 100-4 2 2 0 000 4"]};
 const ST=["Sesuai","Kurang","Lebih","Belum dihitung","Perlu Recount","Tidak ditemukan","Saldo Belum Tersedia"];
 const FIL=["sid","sup","cat","jn","st","brand","locFilter","from","to","item","disc","rack","tier","sectionNo"];
-let section="",menus=[],page=0,seq=0,rid=0,timer,pin="",loc="",rows=[],shown=[],wait={},shareSummary={},shareReference="",viewMode="card",compactMode=false;try{viewMode=sessionStorage.getItem("pb-share-view")||"card"}catch(_){}
+let section="",menus=[],page=0,seq=0,rid=0,timer,pin="",loc="",rows=[],shown=[],wait={},shareSummary={},shareReference="",viewMode="card",compactMode=false,autoRefreshing=false;try{viewMode=sessionStorage.getItem("pb-share-view")||"card"}catch(_){}
 const VISITOR_KEY=(()=>{if(PREVIEW)return "";try{const k="pbv:"+location.hash.slice(1,17);let v=sessionStorage.getItem(k);if(!v){v=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");sessionStorage.setItem(k,v)}return v}catch(_){return ""}})();
 if(PREVIEW)addEventListener("message",e=>{if(e.source===parent&&e.origin===location.origin&&wait[e.data.n]){wait[e.data.n](e.data.res);delete wait[e.data.n]}});
 const fail=m=>Object.assign(Error(m),{aman:true});
-async function call(extra){const body={section:section||undefined,q:$("q").value,loc,pin,visitorKey:VISITOR_KEY,...Object.fromEntries(FIL.map(k=>[k,$(k).value])),...extra};
+async function call(extra){const body={section:section||undefined,q:$("q").value,loc,pin,visitorKey:VISITOR_KEY,refresh:autoRefreshing,...Object.fromEntries(FIL.map(k=>[k,$(k).value])),...extra};
 let d;if(PREVIEW){const n=++rid;d=await new Promise(ok=>{wait[n]=ok;parent.postMessage({pb:n,body},location.origin)})}else{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",token:location.hash.slice(1),...body})});d=await r.json()}
 if(!d||!d.ok)throw Object.assign(fail((d&&d.message)||"Data belum bisa dimuat. Tekan Muat ulang."),{pin:d&&d.pin});return d}
 function fill(id,list,all){const el=$(id),v=el.value;el.hidden=!list||!list.length;el.innerHTML=(all?`<option value="">${all}</option>`:"")+(list||[]).map(x=>`<option value="${E(x.id)}">${E(x.nama)}</option>`).join("");if(v)el.value=v}
@@ -179,4 +179,5 @@ $("summaryExport").onclick=()=>exportSummary().catch(e=>alert(e.message||"Ekspor
 $("pdf").onclick=()=>printAll().catch(e=>alert(e.message||"Cetak/PDF gagal."));
 function setView(mode){viewMode=mode;try{sessionStorage.setItem("pb-share-view",mode)}catch(_){}$("viewCard").classList.toggle("on",mode==="card");$("viewTable").classList.toggle("on",mode==="table");load()}
 $("viewCard").classList.toggle("on",viewMode==="card");$("viewTable").classList.toggle("on",viewMode==="table");onhashchange=()=>location.reload();load();
+setInterval(()=>{const a=document.activeElement;if(PREVIEW||document.hidden||!section||page!==0||$("dlg").open||(a&&["INPUT","SELECT"].includes(a.tagName)))return;autoRefreshing=true;load().finally(()=>autoRefreshing=false)},120000);
 </script></body></html>
