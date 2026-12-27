@@ -555,7 +555,8 @@ export default {
         return json({ ok: true, exists: true, title: link.title, tokenMatches,
           canView: tokenMatches && link.is_active && !link.revoked_at && !expired && !scheduled && !notStarted,
           expired, active: link.is_active && !link.revoked_at, permissions: r.p, download: r.dl,
-          hasPin: !!link.permissions?._pin, lastAccessAt: link.last_access_at, warnings });
+          hasPin: !!link.permissions?._pin, lastAccessAt: link.last_access_at,
+          permissionValid: !unknown.length && Object.keys(r.p).length > 0, warnings });
       }
       if (b.action === "stats") {
         const id = String(b.id ?? "");
