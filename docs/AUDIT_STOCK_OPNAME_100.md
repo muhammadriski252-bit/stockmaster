@@ -1,4 +1,4 @@
-# Audit 100 Kriteria Stock Opname — STOCKMASTER PRO
+| 100 | Memastikan panel analisis tidak menulis ke stok utama atau Snapshot | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js; so-opname-100.js; tests/so-insights-readonly.behavior.test.js; tests/so-opname-analysis.behavior.test.js. Uji perilaku memastikan panel hanya membaca data, menampilkan ringkasan, dan tidak memanggil fungsi simpan/audit atau mengubah objek sesi. |
 
 > **Basis audit:** kode cabang utama setelah commit `4ecaceda7d93b535216fd06919925163df724c30` (27 Desember 2026). Daftar ini adalah **rekonstruksi operasional 10 kelompok × 10 kriteria**, bukan klaim bahwa redaksi daftar lama dari percakapan berhasil dipulihkan secara persis.
 
@@ -15,10 +15,10 @@
 
 | Status | Jumlah |
 |---|---:|
-| TERSEDIA · UJI OTOMATIS | 34 |
+| TERSEDIA · UJI OTOMATIS | 37 |
 | TERSEDIA · UJI STATIS | 63 |
 | TERSEDIA · BELUM DIUJI TERPISAH | 0 |
-| SEBAGIAN | 3 |
+| SEBAGIAN | 0 |
 | BELUM TERSEDIA | 0 |
 | **Total** | **100** |
 
