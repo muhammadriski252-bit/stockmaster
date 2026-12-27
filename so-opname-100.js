@@ -71,7 +71,7 @@ function so100Export(i){
    barcode=[...(itemBarcodes(it)||[]),it.sku,it.kode,it.barcode].filter(Boolean).join(" "),
    roundCount=(l.rounds||[]).filter(r=>!r.void).length,
    photoCount=photos(soKey(so,j)).length,
-   status=stat(l)[0];
+   status=typeof stat==="function"?stat(l)[0]:(l.status||"");
   return{l,p,d,supplier,category,brand,loc,barcode,it,roundCount,photoCount,status};
  }).filter(x=>(!state.supplier||x.supplier===state.supplier)&&(!state.category||x.category===state.category)&&(!state.brand||x.brand===state.brand)&&(!state.location||x.loc===state.location)&&(!state.status||state.status==="open"&&x.p==null||state.status==="minus"&&Number(x.l.sys)<0||state.status==="diff"&&x.d!==""&&x.d!==0||state.status==="missing"&&!!(x.l.nf||x.l.notFound||x.l.status==="Tidak ditemukan"))&&(!state.q||[x.l.nama,x.l.kode,x.l.sku,x.barcode,x.supplier,x.category,x.brand,x.loc].some(v=>String(v||"").toLowerCase().includes(state.q.toLowerCase()))));
  const head=["Barang","SKU/Kode","Supplier","Kategori","Merek","Lokasi/Rak","Sistem","Fisik","Selisih","Status","Jumlah Putaran Recount","Jumlah Foto Bukti","Catatan"];
