@@ -15,14 +15,14 @@
 
 | Status | Jumlah |
 |---|---:|
-| TERSEDIA · UJI OTOMATIS | 24 |
-| TERSEDIA · UJI STATIS | 63 |
+| TERSEDIA · UJI OTOMATIS | 25 |
+| TERSEDIA · UJI STATIS | 62 |
 | TERSEDIA · BELUM DIUJI TERPISAH | 10 |
 | SEBAGIAN | 3 |
 | BELUM TERSEDIA | 0 |
 | **Total** | **100** |
 
-- CI pada commit sebelumnya menjalankan **15 file tes dan 216 tes**, semuanya lulus. Angka tersebut adalah skenario tes lintas modul, bukan 216 fitur Stock Opname.
+- CI pada commit sebelumnya menjalankan **15 file tes dan 216 tes**, semuanya lulus. Uji perilaku keamanan formula CSV ditambahkan pada batch berikutnya. Angka tersebut adalah skenario tes lintas modul, bukan 216 fitur Stock Opname.
 - Dua uji perilaku ekspor SO ditambahkan untuk memastikan pencarian barcode dan filter lokasi diterapkan sama pada layar dan CSV.
 - Kriteria yang berstatus uji statis atau belum diuji terpisah belum boleh disebut lulus uji perilaku.
 - Uji kamera/perangkat nyata, jaringan offline nyata, dan sinkronisasi beberapa HP secara bersamaan tetap membutuhkan pengujian lapangan.
@@ -160,7 +160,7 @@
 | 84 | Menyertakan jumlah putaran Recount pada CSV | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js; tests/baseline.test.js. Putaran void dikecualikan. |
 | 85 | Menyertakan jumlah foto bukti pada CSV | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js; tests/baseline.test.js. Jumlah foto dihitung dari kunci baris sesi. |
 | 86 | Menyertakan catatan barang pada CSV | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js; tests/baseline.test.js. Kolom catatan memakai note baris. |
-| 87 | Melindungi CSV dari formula injection | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js. Awalan karakter formula diberi apostrof; tes khusus nilai berbahaya belum ada. |
+| 87 | Melindungi CSV dari formula injection | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js; tests/so-opname-export.behavior.test.js. Uji perilaku memeriksa nama barang dan SKU berawalan formula dinetralisir dengan apostrof. |
 | 88 | Membandingkan dua sesi SO tanpa mengubah arsip | ADMIN | TERSEDIA · UJI STATIS | index.html: anBandingkan; tests/approved-features.contract.test.js. Panel perbandingan dinyatakan baca-saja. |
 | 89 | Memfilter perbandingan berdasarkan kategori/merek dan ekspor CSV | ADMIN | TERSEDIA · UJI STATIS | index.html: anBandingkan/anCompareExport; tests/baseline.test.js. Filter dan ekspor perbandingan ada. |
 | 90 | Membatasi laporan final pada sesi yang disahkan dan menampilkan rekonsiliasi Admin | ADMIN | TERSEDIA · UJI STATIS | index.html: lpData; tests/approved-features.contract.test.js. Filter finalOnly dan status rekonsiliasi diperiksa. |
