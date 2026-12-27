@@ -37,8 +37,7 @@
       const fresh=events.filter(e=>e.event==="download"&&new Date(e.created_at)>new Date(seen.last[link.id]));
       if(fresh.length)notices.push(fresh.length+" unduhan baru pada "+link.title);
     }
-    const latest=events.map(e=>e.created_at).sort().at(-1);
-    if(latest)seen.last[link.id]=latest;
+    seen.last[link.id]=new Date().toISOString();
    }
    await put("pb_security_seen",seen);
    state.rows=results;state.checkedAt=new Date().toISOString();
