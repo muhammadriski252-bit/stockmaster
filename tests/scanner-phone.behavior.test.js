@@ -155,6 +155,35 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('menyimpan barang temuan tambahan ke sesi SO tanpa membuat item katalog', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => { sent.push(JSON.parse(options.body)); return {ok:true,json:async()=>({ok:true})}; };
+    d.querySelector('#showAdditional').click();
+    d.querySelector('#additionalName').value = 'Kursi lipat temuan';
+    d.querySelector('#additionalCode').value = 'TEMUAN-001';
+    d.querySelector('#useAdditional').click();
+    d.querySelector('#location').value = 'L1';
+    d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#qty').value = '2';
+    await d.querySelector('#save').onclick();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({action:'save',itemId:null,additional:true,name:'Kursi lipat temuan',code:'TEMUAN-001',quantity:2,locationId:'L1'});
+    expect(sent[0].itemKey).toContain('temp:');
+    w.close();
+  });
+
+  it('membedakan antrean offline untuk dua barang temuan yang berbeda', async () => {
+    const dom = await phone(), w = dom.window;
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
+    expect(w.queuePending({action:'save',itemId:null,name:'Barang A',code:'A-1',locationId:'L1',quantity:1})).toBe(1);
+    expect(w.queuePending({action:'save',itemId:null,name:'Barang B',code:'B-1',locationId:'L1',quantity:1})).toBe(2);
+    const rows = JSON.parse(w.localStorage.getItem('stockmaster_scanner_pending_v1:SO-1'));
+    expect(rows).toHaveLength(2);
+    w.close();
+  });
+
+
   it('membatalkan hanya pemindaian barcode terakhir tanpa menyentuh hitungan manual', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.scanUnit('111');
