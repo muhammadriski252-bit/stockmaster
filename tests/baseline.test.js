@@ -86,7 +86,7 @@ describe('Stock Opname insight dashboard', () => {
       'Rekomendasi Recount',
       'Selisih berulang antar sesi selesai',
       'Riwayat aktivitas sesi',
-      'Status antrean sinkronisasi perangkat',
+      'Status antrean sinkronisasi',
       'function soInsightExport(i)',
       'Ekspor laporan CSV',
       'Peta progres lokasi'
