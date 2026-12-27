@@ -138,11 +138,21 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
   });
 
   it('60 — bukti foto SO memisahkan jenis identifikasi, dokumentasi, dan kondisi', () => {
-    const body = extract(inline, 'addPhoto');
-    expect(body).toContain('$("pt_so").value');
-    expect(body).toContain('pilihJenis');
-    expect(body).toContain('quality.visualStatus');
-    expect(body).toContain('photoKind(id)');
+    const S = { photos: [], notes: [], locs: [{ id: 'loc1', kode: 'R1', nama: 'Rak 1' }] };
+    const fields = { pt_so: { value: 'Recount' }, pt_rd: { value: 'R2' }, bk_loc: { value: 'loc1' } };
+    const saved = [];
+    const { result } = run(inline, 'addPhoto', { S, db: {}, lock: false, phBusy: false,
+      $: id => fields[id] || null, URL: { createObjectURL: () => 'blob:photo', revokeObjectURL: () => {} },
+      Image: class { async decode() {} }, assessPhotoQuality: () => ({ status: 'Layak', issues: [] }),
+      confirm: () => true, uid: () => 'photo1', put: async key => { saved.push(key); return true; },
+      shrink: async () => 'compressed', photos: () => {}, audit: () => {}, save: () => {}, render: () => {},
+      reopen: () => {}, photoKind: () => 'sos', jenisFoto: () => 'Recount', toast: () => {}, alert: () => {} },
+      ['so:so1:0', { files: [{}] }]);
+    await result;
+    expect(S.photos[0].type).toBe('Recount');
+    expect(S.photos[0].putaran).toBe('R2');
+    expect(S.photos[0].quality.visualStatus).toBe('Layak');
+    expect(saved).toEqual(['ph:photo1', 'th:photo1']);
   });
 
   it('76 — jumlah barang dicatat terpisah untuk setiap lokasi', () => {
@@ -280,7 +290,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     const b = { id: 'b', no: 'SO-B', done: true, lines: [{ itemId: 'i1', nama: 'Kulkas', sys: 2, rounds: [{ v: 3 }], final: 0 }] };
     const before = JSON.stringify([a,b]);
     const { result } = run(inline, 'anBandingkan', { doneList: () => [a,b], AN: { cmpA: 'a', cmpB: 'b', sup: '', cat: '', brand: '' },
-      S: { items: [], cats: [] }, lkey: l => l.itemId, supOf: () => 'Supplier A', stat: l => ['Status'],
+      S: { items: [], cats: [] }, ended: s => s.no, tglF: () => '01/12/2026', lkey: l => l.itemId, supOf: () => 'Supplier A', stat: l => ['Status'],
       phys: l => l.rounds[l.final].v, photos: () => [], soKey: () => '', alasanTakMasuk: () => '',
       esc, tglF: () => '01/12/2026', table, angka: String, rekonsiliasiStatus: () => 'Belum',
       itemBarcodes: () => [] });
@@ -297,7 +307,11 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
       lkey: l => l.itemId, supOf: () => 'Supplier A', stat: l => ['Status'], phys: l => l.rounds[l.final].v,
       photos: () => [], soKey: () => '', alasanTakMasuk: () => '', dlText: async text => { csv = text; return 'ok'; },
       esc, toast: () => {}, rekonsiliasiStatus: () => 'Belum', itemBarcodes: () => [] };
-    await run(inline, 'anCompareExport', bindings).result;
+    const start = inline.indexOf('function anCompareExport(){');
+    const end = inline.indexOf('function anBody()', start);
+    const sandbox = { ...bindings };
+    new Script(inline.slice(start, end) + '\nglobalThis.__result=anCompareExport();').runInNewContext(sandbox);
+    await sandbox.__result;
     expect(csv).toContain('Elektronik');
     expect(csv).toContain('Brand A');
     expect(csv).toContain('Kulkas');
@@ -308,7 +322,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     const open = { id: 'o', no: 'SO-OPEN', done: true, lines: [{ nama: 'Speaker', itemId: 'i2', sys: 1, rounds: [{ v: 1 }], final: 0 }] };
     const { result } = run(inline, 'lpData', { LP: { j: 'final', from: '', to: '', sup: '', brand: '' },
       S: { sos: [locked, open], items: [{ id: 'i1' }, { id: 'i2' }], notes: [] }, doneList: () => [locked, open],
-      soIsLocked: s => s.id === 'l', day: () => '2026-12-01', ended: () => '2026-12-01',
+      soIsLocked: s => s.id === 'l', soApprovalStage: () => 'Disahkan Final', day: () => '2026-12-01', ended: () => '2026-12-01',
       supOf: () => 'Supplier A', lpIn: () => true, phys: l => l.rounds[l.final].v, eff: l => l.rounds[l.final],
       stat: () => ['Selisih'], keputusanAdminTerakhir: () => ({ status: 'Disetujui', catatan: 'Selesai' }),
       rekonsiliasiStatus: () => 'Terverifikasi', lpBrand: () => 'Brand A' });
@@ -325,7 +339,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
   });
 
   it('92 — kunci penyimpanan berubah mengikuti UID dan peran', () => {
-    const key = html.match(/const storageKey=k=>k==="auth"\?k:storageScope\+":"+k;/)?.[0];
+    const key = html.match(/const storageKey\s*=\s*k\s*=>[^;]+;/)?.[0];
     expect(key).toBeTruthy();
     const a = new Script(key + '\nstorageKey("s")').runInNewContext({ storageScope: 'u:user-a:admin' });
     const b = new Script(key + '\nstorageKey("s")').runInNewContext({ storageScope: 'u:user-a:pendamping' });
@@ -363,6 +377,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
       crypto: webcrypto, TextEncoder, Blob, URL: { createObjectURL: blob => { savedBlob = blob; return 'blob:backup'; }, revokeObjectURL: () => {} },
       setTimeout: () => {}, navigator: {}, document: {
         head: { insertAdjacentHTML: () => {} }, body: { classList: { toggle: () => {} } },
+        getElementById: id => id === 'nav' ? { querySelector: () => null, insertAdjacentHTML: () => {} } : { textContent: '' },
         querySelectorAll: () => [{ value: 'scans' }, { value: 'queue' }],
         createElement: () => ({ click: () => {} }), getElementById: () => ({ textContent: '' })
       } };
