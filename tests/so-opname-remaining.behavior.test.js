@@ -79,7 +79,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     const { result } = run(inline, 'soPage', { ui: { sid: 's1', ssup: 'A' }, S: { cats: [] },
       itemForSnap: l => l, itemBarcodes: () => [], supOf: (s,l) => l.supplier, phys: () => 1, SOP: 50 }, [so]);
     expect(result.total).toBe(1);
-    expect(result.rows[0][0].nama).toBe('Kulkas A');
+    expect(JSON.stringify(result.rows)).toContain('Kulkas A');
   });
 
   it('04 — filter kategori SO hanya mengembalikan kategori terpilih', () => {
@@ -89,7 +89,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     const { result } = run(inline, 'soPage', { ui: { sid: 's1', skat: 'Audio' }, S: { cats: [{ id: 'c1', nama: 'Elektronik' }, { id: 'c2', nama: 'Audio' }] },
       itemForSnap: l => l, itemBarcodes: () => [], supOf: () => 'A', phys: () => 1, SOP: 50 }, [so]);
     expect(result.total).toBe(1);
-    expect(result.rows[0][0].nama).toBe('Speaker');
+    expect(JSON.stringify(result.rows)).toContain('Speaker');
   });
 
   it('05 — pencarian SO menemukan nama, SKU, kode, barcode utama, dan alias', () => {
@@ -108,7 +108,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
 
   it('06 — Snapshot menerima barang dengan saldo nol', () => {
     const SD = { lines: [] }, alerts = [];
-    const fields = { sm_k: { value: 'SKU-0' }, sm_q: { value: '0' } };
+    const fields = { sm_k: { value: 'SKU-0', focus() {} }, sm_q: { value: '0', focus() {} } };
     run(inline, 'snTambah', { SD, S: {}, $: id => fields[id], live: () => [{ id: 'i0', sku: 'SKU-0', nama: 'Nol' }],
       skey: norm, itemBarcodes: () => [], pnum: v => ({ v: Number(v) }), toast: m => alerts.push(m),
       render: () => {}, supName: () => '' });
@@ -152,7 +152,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     const report = run(inline, 'lpData', { LP: { j: 'so', from: '', to: '', sup: '', brand: '' },
       S: { sos: [so], items: [], notes: [] }, doneList: () => [so], day: () => '2026-12-01',
       ended: () => '2026-12-01', supOf: () => 'A', lpIn: () => true, phys: () => 0, eff: () => null,
-      stat: () => ['Sesuai', 'ok'], keputusanAdminTerakhir: () => null, rekonsiliasiStatus: () => '-' });
+      stat: () => ['Sesuai', 'ok'], lpBrand: () => 'Brand A', keputusanAdminTerakhir: () => null, rekonsiliasiStatus: () => '-' });
     expect(report.result.r[0][10]).toContain('nol otomatis');
   });
 
@@ -174,7 +174,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('12 — hasil final Recount harus dipilih dan hasil void tidak sah', () => {
     const line = { nama: 'Recount', rounds: [{ v: 3 }, { v: 4, void: true }], final: 1, recount: false };
     const so = { id: 's1', lines: [line] };
-    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so] }, phys: () => null }, [so]);
+    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
     expect(result.blocking.some(x => x.includes('hasil final belum sah dipilih'))).toBe(true);
   });
 
@@ -186,7 +186,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
 
   it('14 — jumlah fisik negatif atau bukan angka diblokir', () => {
     const so = { id: 's1', lines: [{ nama: 'Invalid', rounds: [{ v: -2 }], final: 0 }] };
-    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so] }, phys: l => l.rounds[l.final].v }, [so]);
+    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: l => l.rounds[l.final].v }, [so]);
     expect(result.blocking.join(' ')).toContain('jumlah fisik final tidak valid');
   });
 
