@@ -78,7 +78,7 @@ async function readBarcodePhoto(file){
    try{const reader=new ZXing.BrowserMultiFormatReader();code=(await reader.decodeFromImageUrl(url)).getText()}finally{URL.revokeObjectURL(url)}
   }
   if(!code)throw Error("Barcode tidak terbaca. Coba foto lebih dekat atau gunakan scan kamera.");
-  scanUnit(code);out.textContent="Barcode terbaca: "+code;
+  if(cameraScanMode==="location"){const matched=scanLocationCode(code);out.textContent=matched?"QR lokasi terbaca: "+code:"QR terbaca tetapi tidak cocok dengan lokasi pada sesi SO: "+code;}else{scanUnit(code);out.textContent="Barcode terbaca: "+code;}
  }catch(e){const missing=/NotFoundException|NotFound/i.test(String(e?.name||"")+" "+String(e?.message||""));out.textContent=missing?"Barcode tidak terbaca. Coba foto lebih dekat atau gunakan scan kamera.":(e.message||"Foto barcode gagal dibaca.")}
 }
 window.readBarcodePhoto=readBarcodePhoto;
