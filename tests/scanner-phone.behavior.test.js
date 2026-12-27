@@ -232,7 +232,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     Object.defineProperty(w,'File',{configurable:true,value:class extends w.Blob{constructor(parts,name,opts){super(parts,opts);this.name=name;this.lastModified=1}}});
     const file=new w.File(['image'],'barcode.jpg',{type:'image/jpeg'});
     Object.defineProperty(fileInput,'files',{configurable:true,value:[file]});
-    await fileInput.onchange({target:fileInput});
+    await w.readBarcodePhoto(file);
     expect(calls).toEqual(['111']);
     expect(d.querySelector('#barcodePhotoMsg').textContent).toContain('Barcode terbaca: 111');
     expect(fileInput.value).toBe('');
