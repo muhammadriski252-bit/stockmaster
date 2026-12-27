@@ -137,7 +137,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     expect(result).toContain('Pilih');
   });
 
-  it('60 — bukti foto SO memisahkan jenis identifikasi, dokumentasi, dan kondisi', () => {
+  it('60 — bukti foto SO memisahkan jenis identifikasi, dokumentasi, dan kondisi', async () => {
     const S = { photos: [], notes: [], locs: [{ id: 'loc1', kode: 'R1', nama: 'Rak 1' }] };
     const fields = { pt_so: { value: 'Recount' }, pt_rd: { value: 'R2' }, bk_loc: { value: 'loc1' } };
     const saved = [];
