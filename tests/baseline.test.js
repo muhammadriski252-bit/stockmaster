@@ -129,7 +129,7 @@ describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
     expect(compare).toContain('"Kategori"');
     expect(compare).toContain('"Merek"');
     expect(compare).toContain('function anCompareExport');
-    expect(compare).toContain('.join("\\\\r\\\\n")');
+    expect(compare).toContain('const csv=rows.map');
     expect(compare).not.toContain('replace(/\\\\\\"/g');
   });
 
