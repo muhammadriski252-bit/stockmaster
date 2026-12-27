@@ -612,8 +612,7 @@ async function doneSO(i){
     const detail=waiting.slice(0,8).map(x=>(x.connected_at?"HP pernah terhubung":"Kode belum digunakan")+" · "+(x.created_at?new Date(x.created_at).toLocaleString("id-ID"):"kode Scanner")).join("\n");
     return alert("Finalisasi ditahan: "+waiting.length+" kode/perangkat Scanner belum mengonfirmasi sinkronisasi.\n\n"+detail+"\n\nMinta petugas membuka Scanner saat online, sinkronkan antrean sampai kosong, lalu tekan Selesaikan & Konfirmasi Sinkronisasi. Kode yang tidak dipakai dapat dicabut dari Riwayat / Cabut Kode.");
    }
-  }catch(e){return alert("Status sinkronisasi HP tidak dapat diverifikasi. Finalisasi ditahan demi keamanan data.\n\n"+(e.message||"Periksa koneksi Admin lalu coba lagi."));}
- }
+ }catch(e){return alert("Status sinkronisasi HP tidak dapat diverifikasi. Finalisasi ditahan demi keamanan data.\n\n"+(e.message||"Periksa koneksi Admin lalu coba lagi."));}
  const summary="Pemeriksaan kelayakan: LOLOS\n"+c.barang+" barang · "+c.selisih+" selisih · "+c.tidakDitemukan+" tidak ditemukan · "+c.nolOtomatis+" nol otomatis · "+c.nomorSeri+" nomor seri/IMEI\n"+(c.aksesoriTidakLengkap?c.aksesoriTidakLengkap+" barang aksesori tidak lengkap\n":"")+(w.length?"\nPERINGATAN (tidak memblokir):\n"+w.slice(0,8).join("\n")+(w.length>8?"\nDan "+(w.length-8)+" peringatan lainnya.":""):"\nTidak ada peringatan tambahan.");
  ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
   audit("pemeriksaan kelayakan SO","sos",s.id,{}, {status:"Lolos",ringkasan:c,peringatan:w.length});
