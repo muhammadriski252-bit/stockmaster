@@ -61,7 +61,18 @@ function so100Panel(i,so){
 
 function so100Export(i){
  const so=S.sos?.[i];if(!so)return;
- const state=ui.so100||{},lines=aktif(so),rows=lines.map((l,j)=>{const it=itemForSnap(l)||{},p=phys(l),d=p==null||l.sys==null?"":rnd(p-l.sys),supplier=supOf(so,l)||"Tanpa supplier",category=S.cats.find(c=>c.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori",brand=it.merek||it.brand||it.namaMerek||it.merk||l.merek||l.brand||"Tanpa merek",loc=(l.locationCounts||[]).filter(x=>Number(x.quantity)>0).map(x=>[x.locationCode,x.locationName].filter(Boolean).join(" ")).join(" / ")||l.temuNama||l.lokasi||l.locationName||l.rak||shouldLoc(so,l)||"",roundCount=(l.rounds||[]).filter(r=>!r.void).length,photoCount=photos(soKey(so,j)).length;return{l,p,d,supplier,category,brand,loc,it,roundCount,photoCount}}).filter(x=>(!state.supplier||x.supplier===state.supplier)&&(!state.category||x.category===state.category)&&(!state.brand||x.brand===state.brand)&&(!state.location||x.loc===state.location)&&(!state.status||state.status==="open"&&x.p==null||state.status==="minus"&&Number(x.l.sys)<0||state.status==="diff"&&x.d!==""&&x.d!==0||state.status==="missing"&&!!(x.l.nf||x.l.notFound||x.l.status==="Tidak ditemukan"))&&(!state.q||[x.l.nama,x.l.kode,x.l.sku,x.supplier,x.category,x.brand,x.loc].some(v=>String(v||"").toLowerCase().includes(state.q.toLowerCase()))));
+ const state=ui.so100||{},lines=aktif(so),rows=lines.map((l,j)=>{
+  const it=itemForSnap(l)||{},p=phys(l),d=p==null||l.sys==null?"":rnd(p-l.sys),
+   supplier=supOf(so,l)||"Tanpa supplier",
+   category=S.cats.find(c=>c.id===it.kategoriId)?.nama||it.kategori||"Tanpa kategori",
+   brand=it.merek||it.brand||it.namaMerek||it.merk||l.merek||l.brand||"Tanpa merek",
+   places=[...new Set((l.locationCounts||[]).filter(x=>Number(x.quantity)>0).map(x=>[x.locationCode,x.locationName].filter(Boolean).join(" · ")).filter(Boolean))],
+   loc=places.length?places.join(" / "):l.temuNama||l.lokasi||l.locationName||l.rak||shouldLoc(so,l)||"Tanpa informasi lokasi",
+   barcode=[...(itemBarcodes(it)||[]),it.sku,it.kode,it.barcode].filter(Boolean).join(" "),
+   roundCount=(l.rounds||[]).filter(r=>!r.void).length,
+   photoCount=photos(soKey(so,j)).length;
+  return{l,p,d,supplier,category,brand,loc,barcode,it,roundCount,photoCount};
+ }).filter(x=>(!state.supplier||x.supplier===state.supplier)&&(!state.category||x.category===state.category)&&(!state.brand||x.brand===state.brand)&&(!state.location||x.loc===state.location)&&(!state.status||state.status==="open"&&x.p==null||state.status==="minus"&&Number(x.l.sys)<0||state.status==="diff"&&x.d!==""&&x.d!==0||state.status==="missing"&&!!(x.l.nf||x.l.notFound||x.l.status==="Tidak ditemukan"))&&(!state.q||[x.l.nama,x.l.kode,x.l.sku,x.barcode,x.supplier,x.category,x.brand,x.loc].some(v=>String(v||"").toLowerCase().includes(state.q.toLowerCase()))));
  const head=["Barang","SKU/Kode","Supplier","Kategori","Merek","Lokasi/Rak","Sistem","Fisik","Selisih","Status","Jumlah Putaran Recount","Jumlah Foto Bukti","Catatan"];
  const csv=[head,...rows.map(x=>[x.l.nama,x.l.sku||x.l.kode,x.supplier,x.category,x.brand,x.loc,x.l.sys??"",x.p??"",x.d,x.l.status||"",x.roundCount,x.photoCount,x.l.note||""])].map(row=>row.map(v=>{let s=String(v??"");if("=+-@\t\r".includes(s[0]))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(",")).join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="laporan-so-"+(so.no||so.id)+".csv";a.click();URL.revokeObjectURL(url);
