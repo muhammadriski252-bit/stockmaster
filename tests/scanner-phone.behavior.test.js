@@ -186,6 +186,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
 
   it('mengirim foto bukti ke sesi SO setelah hitungan berhasil disimpan', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});
     const sent = [];
     w.fetch = async (_url, options) => {
       const body = JSON.parse(options.body); sent.push(body);
