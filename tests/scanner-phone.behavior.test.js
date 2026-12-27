@@ -9,7 +9,7 @@ async function phone() {
   const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
   if (!script) throw new Error('Scanner HP script tidak ditemukan');
   dom.window.eval(script.textContent);
-  dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'}],items:[
+  dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'},{id:'L2',nama:'Rak 2',kode:'R2',barcode:'LOC-R2'}],items:[
     {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1',supplierName:'Supplier Satu',categoryName:'Kategori A'},
     {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
   ]}) });
@@ -222,7 +222,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
 
   it('scan QR lokasi dari HP memilih rak tanpa menambah jumlah barang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
-    w.ctx.locations.push({id:'L2',nama:'Rak 2',kode:'R2',barcode:'LOC-R2'});
+    
     w.setLocationScanMode(true);
     expect(w.scanLocationCode('LOC-R2')).toBe(true);
     expect(d.querySelector('#location').value).toBe('L2');
