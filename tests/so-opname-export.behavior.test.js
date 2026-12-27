@@ -3,24 +3,6 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const source = readFileSync('so-opname-100.js', 'utf8');
-const start = source.indexOf('function so100Export(i){');
-if (start < 0) throw new Error('so100Export tidak ditemukan');
-const bodyStart = source.indexOf('{', start);
-let depth = 0, quote = '', escaped = false, end = -1;
-for (let i = bodyStart; i < source.length; i++) {
-  const c = source[i];
-  if (quote) {
-    if (escaped) escaped = false;
-    else if (c === '\\') escaped = true;
-    else if (c === quote) quote = '';
-    continue;
-  }
-  if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
-  if (c === '{') depth++;
-  if (c === '}' && --depth === 0) { end = i + 1; break; }
-}
-if (end < 0) throw new Error('Akhir so100Export tidak ditemukan');
-const exportFunction = source.slice(start, end);
 
 function runExport(filters) {
   const lines = [
@@ -51,7 +33,7 @@ function runExport(filters) {
     URL: { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} },
     document: { createElement: () => ({ click() { clicked = this; } }) }
   };
-  new Script(exportFunction + '\nso100Export(0);').runInNewContext(sandbox);
+  new Script(source + '\nso100Export(0);').runInNewContext(sandbox);
   return { csv: savedBlob.parts.join(''), clicked };
 }
 
