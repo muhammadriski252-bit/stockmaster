@@ -1,7 +1,8 @@
 /* Pusat Berbagi PRO — batch 09 (fitur 81–90). */
 (function(){
  if(window.__PB_AUTOMATION_BATCH09__)return;window.__PB_AUTOMATION_BATCH09__=true;
- const state={stats:[],templates:[],checkedAt:null,busy:false,syncState:"menunggu",syncAt:null,syncError:"",autoArchive:false};\n let ready=Promise.resolve();
+ const state={stats:[],templates:[],checkedAt:null,busy:false,syncState:"menunggu",syncAt:null,syncError:"",autoArchive:false};
+ let ready=Promise.resolve();
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const links=()=>Array.isArray(PB.links)?PB.links:[];
  const meta=l=>l.pb_meta||{};
