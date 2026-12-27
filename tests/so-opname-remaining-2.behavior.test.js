@@ -60,7 +60,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     const { result } = run(inline, 'readCode', { URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} },
       Image: class { constructor(){this.width=100;this.height=100;} async decode(){} },
       document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }) },
-      window: { BarcodeDetector: class { async detect(){ return [{ rawValue: 'CODE-51' }]; } } } }, [{}]);
+      window: { BarcodeDetector: class { async detect(){ return [{ rawValue: 'CODE-51' }]; } } }, BarcodeDetector: class { async detect(){ return [{ rawValue: 'CODE-51' }]; } }, loadZX: async () => {} }, [{}]);
     await expect(result).resolves.toBe('CODE-51');
   });
 
@@ -339,7 +339,8 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
   });
 
   it('92 — kunci penyimpanan berubah mengikuti UID dan peran', () => {
-    const key = html.match(/const storageKey\s*=\s*k\s*=>[^;]+;/)?.[0];
+    const at = html.indexOf('const storageKey');
+    const key = at >= 0 ? html.slice(at, html.indexOf(';', at) + 1) : '';
     expect(key).toBeTruthy();
     const a = new Script(key + '\nstorageKey("s")').runInNewContext({ storageScope: 'u:user-a:admin' });
     const b = new Script(key + '\nstorageKey("s")').runInNewContext({ storageScope: 'u:user-a:pendamping' });
@@ -379,7 +380,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
         head: { insertAdjacentHTML: () => {} }, body: { classList: { toggle: () => {} } },
         getElementById: id => id === 'nav' ? { querySelector: () => null, insertAdjacentHTML: () => {} } : { textContent: '' },
         querySelectorAll: () => [{ value: 'scans' }, { value: 'queue' }],
-        createElement: () => ({ click: () => {} }), getElementById: () => ({ textContent: '' })
+        createElement: () => ({ click: () => {} })
       } };
     sandbox.window = sandbox;
     new Script(advanced).runInNewContext(sandbox);
