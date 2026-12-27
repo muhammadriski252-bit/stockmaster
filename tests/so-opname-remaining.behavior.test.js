@@ -117,7 +117,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   });
 
   it('07 — Snapshot mempertahankan saldo negatif', () => {
-    const SD = { lines: [] }, fields = { sm_k: { value: 'SKU-M' }, sm_q: { value: '-3' } };
+    const SD = { lines: [] }, fields = { sm_k: { value: 'SKU-M', focus() {} }, sm_q: { value: '-3', focus() {} } };
     run(inline, 'snTambah', { SD, S: {}, $: id => fields[id], live: () => [{ id: 'im', sku: 'SKU-M', nama: 'Minus' }],
       skey: norm, itemBarcodes: () => [], pnum: v => ({ v: Number(v) }), toast: () => {},
       render: () => {}, supName: () => '' });
@@ -180,7 +180,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
 
   it('13 — pemeriksaan kelayakan memblokir sesi dengan barang yang belum final', () => {
     const so = { id: 's1', lines: [{ nama: 'Belum final', rounds: [], final: null, recount: false }] };
-    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so] }, phys: () => null }, [so]);
+    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
     expect(result.blocking.join(' ')).toContain('hasil final belum sah dipilih');
   });
 
