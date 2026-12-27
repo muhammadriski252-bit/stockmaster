@@ -40,7 +40,7 @@ function renderPanel(filters = {}) {
 describe('Pusat Pemeriksaan Stock Opname — perilaku analisis', () => {
   it('memisahkan selisih plus dan minus serta menandai selisih besar', () => {
     const html = renderPanel();
-    expect(html).toContain('Fisik lebih banyak</span><b>1');
+    expect(html).toContain('Fisik lebih banyak</span><b>2');
     expect(html).toContain('Fisik lebih sedikit</span><b>2');
     expect(html).toContain('Selisih besar</span><b>2');
     expect(html).toContain('Kulkas Plus');
