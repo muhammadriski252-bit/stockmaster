@@ -98,3 +98,19 @@ describe('Stock Opname insight dashboard', () => {
     expect(() => new Script(module, { filename: 'so-insights.js' })).not.toThrow();
   });
 });
+
+
+describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
+  it('menyediakan filter supplier, kategori, merek, lokasi, status dan pencarian', () => {
+    const module = read('so-opname-100.js');
+    for (const token of ['function so100Panel(i,so)', 'Filter supplier', 'Filter kategori',
+      'Filter merek', 'Filter lokasi/rak', 'Belum diperiksa', 'Barang minus',
+      'Riwayat putaran Recount', 'Progres per kategori', 'Progres per merek',
+      'Progres per lokasi/rak', 'PEMANTAUAN BACA-SAJA']) {
+      expect(module).toContain(token);
+    }
+    expect(() => new Script(module, { filename: 'so-opname-100.js' })).not.toThrow();
+    expect(read('index.html')).toContain('${so100Panel(i,s)}');
+    expect(read('index.html')).toContain('./so-opname-100.js');
+  });
+});
