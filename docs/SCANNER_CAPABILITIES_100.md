@@ -30,8 +30,8 @@
 | 10 | Sesi dan akses | Akses Admin untuk pengelolaan kode memerlukan role admin | SERVER | `profiles.role` | Diperiksa pada create/list/revoke. |
 | 11 | Barcode dan QR | Membaca barcode barang dari alat scanner fisik | ADMIN+HP | `scannerHandleCode; scanUnit` | Input barcode/Enter tersedia. |
 | 12 | Barcode dan QR | Membaca barcode barang dari kamera | ADMIN+HP | `scannerStartCamera; startCamera` | BarcodeDetector dan ZXing fallback. |
-| 13 | Barcode dan QR | Membaca barcode dari foto/file | ADMIN | `scannerReadBarcodeFile` | Fungsi tersedia di Admin. |
-| 14 | Barcode dan QR | Membaca barcode lokasi/rak | ADMIN | `scannerHandleCode('location')` | Pencocokan kode lokasi tersedia. |
+| 13 | Barcode dan QR | Membaca barcode dari foto/file | ADMIN+HP | `scannerReadBarcodeFile; readBarcodePhoto` | Admin dan HP membaca barcode dari foto; pada HP hasil diarahkan ke mode barang atau lokasi yang sedang aktif. |
+| 14 | Barcode dan QR | Membaca barcode lokasi/rak | ADMIN+HP | `scannerHandleCode('location'); scanLocationCode` | Admin dan HP dapat memilih lokasi dari kamera, alat scanner, atau foto QR tanpa menambah jumlah barang. |
 | 15 | Barcode dan QR | Mendukung beberapa barcode/alias untuk barang | ADMIN+HP | `itemBarcodes; barcodes` | Pencarian barcode menggunakan daftar alias. |
 | 16 | Barcode dan QR | Mencari barang dari SKU atau kode internal | ADMIN+HP | `scannerCandidates; scanUnit` | SKU/kode dipakai dalam pencocokan. |
 | 17 | Barcode dan QR | Mencegah kamera menghitung barcode yang sama terus-menerus | HP | `cameraLocked; handleCameraMiss` | Diuji pada tes perilaku HP. |
