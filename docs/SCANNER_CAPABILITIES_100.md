@@ -59,7 +59,7 @@
 | 39 | Pencarian dan identifikasi barang | Menampilkan kandidat barang yang cocok sebelum dipilih | ADMIN | `scannerCandidates` | Daftar kandidat maksimal 12. |
 | 40 | Pencarian dan identifikasi barang | Mencatat barang temuan yang belum terdaftar di katalog | ADMIN+HP+SERVER | `scannerMarkAdditional; additional; scanner_upsert_entry` | HP dapat mencatat barang temuan langsung ke sesi SO tanpa membuat katalog. |
 | 41 | Lokasi, rak, dan sekat | Memilih lokasi aktif dari daftar lokasi | ADMIN+HP | `scannerActiveLocations; #location` | Lokasi aktif disaring. |
-| 42 | Lokasi, rak, dan sekat | Memilih lokasi dengan scan barcode/QR | ADMIN | `scannerHandleCode('location')` | Fungsi tersedia. |
+| 42 | Lokasi, rak, dan sekat | Memilih lokasi dengan scan barcode/QR | ADMIN+HP | `scannerHandleCode('location'); scanLocationCode` | Admin dan HP dapat memilih lokasi melalui kode yang sama dengan label QR rak; mode lokasi HP tidak menambah hitungan barang. |
 | 43 | Lokasi, rak, dan sekat | Mencatat barang yang sama pada beberapa lokasi berbeda | ADMIN+HP | `itemKey + locationId` | Data dipisah berdasarkan lokasi. |
 | 44 | Lokasi, rak, dan sekat | Menyimpan jumlah per barang per lokasi | ADMIN+HP | `scannerRecord; scanner_upsert_entry` | RPC menggabungkan per lokasi. |
 | 45 | Lokasi, rak, dan sekat | Menghitung total barang dari seluruh lokasi dalam satu SO | ADMIN | `scannerSyncSoLine` | Jumlah lokasi dijumlahkan. |
