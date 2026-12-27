@@ -6,16 +6,16 @@ const source = readFileSync('so-opname-100.js', 'utf8');
 
 function renderPanel(filters = {}) {
   const lines = [
-    { nama: 'Kulkas Plus', sys: 10, physical: 16, final: 1,
+    { nama: 'Kulkas Plus', sys: 10, final: 1,
       rounds: [{ n: 1, v: 12, at: '2026-12-20' }, { n: 2, v: 16, at: '2026-12-21' }],
       item: { kategori: 'Elektronik', sku: 'PLUS-1' } },
-    { nama: 'Mesin Cuci Minus', sys: 10, physical: 4,
+    { nama: 'Mesin Cuci Minus', sys: 10, final: 1,
       rounds: [{ n: 1, v: 5 }, { n: 2, v: 4 }],
       item: { kategori: 'Elektronik', sku: 'MINUS-1' } },
-    { nama: 'TV Tidak Ditemukan', sys: 3, physical: 0, nf: true,
+    { nama: 'TV Tidak Ditemukan', sys: 3, final: 1, nf: true,
       rounds: [{ n: 1, nf: true, v: 0 }, { n: 2, nf: true, v: 0 }],
       item: { kategori: 'Elektronik', sku: 'NF-1' } },
-    { nama: 'Speaker Belum Dihitung', sys: 2, physical: null,
+    { nama: 'Speaker Belum Dihitung', sys: 2, final: null,
       rounds: [], item: { kategori: 'Audio', sku: 'OPEN-1' } }
   ];
   const sandbox = {
@@ -24,11 +24,11 @@ function renderPanel(filters = {}) {
     aktif: () => lines,
     itemForSnap: line => line.item,
     itemBarcodes: item => item.barcodes || [],
-    phys: line => line.physical,
+    phys: line => line.final == null ? null : line.rounds[line.final]?.v ?? null,
     rnd: value => Math.round(value),
     supOf: () => 'Supplier Uji',
     shouldLoc: () => '',
-    stat: line => [line.nf ? 'Tidak ditemukan' : line.physical == null ? 'Belum diperiksa' : 'Selesai'],
+    stat: line => [line.nf ? 'Tidak ditemukan' : line.final == null ? 'Belum diperiksa' : 'Selesai'],
     esc: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     table: (headers, rows) => '<table><thead>' + headers.join('|') + '</thead><tbody>' + rows + '</tbody></table>'
   };
