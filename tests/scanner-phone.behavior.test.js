@@ -246,6 +246,8 @@ describe('Scanner HP — perilaku input dan kamera', () => {
       async detect(){return []}
     }});
     w.createImageBitmap=async()=>({close(){}});
+    w.URL.createObjectURL=()=> 'blob:test-image'; w.URL.revokeObjectURL=()=>{};
+    w.ZXing={BrowserMultiFormatReader:class{async decodeFromImageUrl(){throw new Error('NotFoundException')}}};
     Object.defineProperty(w,'File',{configurable:true,value:class extends w.Blob{constructor(parts,name,opts){super(parts,opts);this.name=name;this.lastModified=1}}});
     const file=new w.File(['image'],'empty.jpg',{type:'image/jpeg'});
     Object.defineProperty(fileInput,'files',{configurable:true,value:[file]});
