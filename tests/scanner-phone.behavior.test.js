@@ -220,6 +220,29 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('scan QR lokasi dari HP memilih rak tanpa menambah jumlah barang', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.ctx.locations.push({id:'L2',nama:'Rak 2',kode:'R2',barcode:'LOC-R2'});
+    w.setLocationScanMode(true);
+    expect(w.scanLocationCode('LOC-R2')).toBe(true);
+    expect(d.querySelector('#location').value).toBe('L2');
+    expect(d.querySelector('#qty').value).toBe('0');
+    expect(d.querySelector('#locationScanMode').getAttribute('aria-pressed')).toBe('false');
+    expect(d.querySelector('#cameraMsg').textContent).toContain('Hitungan barang tidak berubah');
+    w.close();
+  });
+
+  it('kode lokasi yang tidak dikenal tidak mengubah lokasi atau jumlah', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    d.querySelector('#location').value='L1';
+    w.setLocationScanMode(true);
+    expect(w.scanLocationCode('LOC-TIDAK-ADA')).toBe(false);
+    expect(d.querySelector('#location').value).toBe('L1');
+    expect(d.querySelector('#qty').value).toBe('0');
+    expect(d.querySelector('#cameraMsg').textContent).toContain('tidak ditemukan');
+    w.close();
+  });
+
   it('OCR label mengisi kata kunci pencarian tanpa menambah hitungan', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     const calls=[];
