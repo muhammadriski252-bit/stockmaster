@@ -604,8 +604,8 @@ async function doneSO(i){
  if(rc.length||missing.length){const names=[...rc.map(l=>l.nama+" (Perlu Recount)"),...missing.map(l=>l.nama+" (hasil final belum dipilih)")];return alert("Sesi belum bisa diselesaikan.\n\n"+names.slice(0,12).join("\n")+(names.length>12?"\nDan "+(names.length-12)+" barang lainnya.":"")+"\n\nSelesaikan Recount dan pilih satu hasil final untuk setiap barang. Jika memang tidak dihitung, gunakan Nol Otomatis untuk barang yang belum dihitung.")}
  const eligibility=soEligibility(s);if(eligibility.blocking.length)return alert("Pemeriksaan kelayakan gagal:\n\n"+eligibility.blocking.slice(0,12).join("\n")+(eligibility.blocking.length>12?"\nDan "+(eligibility.blocking.length-12)+" masalah lainnya.":""));
  const c=eligibility.counts,w=eligibility.warnings;
- if(typeof scannerAdminAccessCall==="function"){
-  try{
+ if(typeof scannerAdminAccessCall!=="function")return alert("Pemeriksaan sinkronisasi Scanner tidak tersedia. Muat ulang aplikasi sebelum finalisasi.");
+ try{
    const sync=await scannerAdminAccessCall({action:"sync_status",soId:s.id});
    const waiting=(sync.sessions||[]).filter(x=>!x.sync_confirmed);
    if(waiting.length){
