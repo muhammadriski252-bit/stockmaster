@@ -93,7 +93,7 @@ describe('Stock Opname insight dashboard', () => {
       'Ekspor laporan CSV',
       'Peta progres lokasi'
     ]) expect(module).toContain(feature);
-    expect(html).toContain('${soInsightPanel(i,s)}${addBox(i)}${soBar(s)}${soLocationProgress(i,s)}');
+    expect(html).toContain('${soInsightPanel(i,s)}${so100Panel(i,s)}${addBox(i)}${soBar(s)}${soLocationProgress(i,s)}');
     expect(html).toContain('./so-insights.js');
     expect(() => new Script(module, { filename: 'so-insights.js' })).not.toThrow();
   });
