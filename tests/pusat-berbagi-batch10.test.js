@@ -17,9 +17,9 @@ describe('Pusat Berbagi PRO — audit dan monitoring fitur 91–100',()=>{
   const {sandbox,calls}=boot({audit:[{id:'1',event:'created',actor_name:'Admin',created_at:'2026-12-28'}]});
   await sandbox.pbAudit10();expect(calls.some(x=>x.action==='audit')).toBe(true);expect(sandbox.pbMonitoring10()).toContain('Dibuat');
  });
- it('92 — snapshot sebelum dan sesudah perubahan ditampilkan',()=>{
+ it('92 — snapshot sebelum dan sesudah perubahan ditampilkan',async()=>{
   const {sandbox}=boot({audit:[{event:'updated',before_data:{permissions:{katalog:false}},after_data:{permissions:{katalog:true}}}]});
-  sandbox.pbAudit10();expect(sandbox.pbMonitoring10()).toContain('Sebelum');expect(sandbox.pbMonitoring10()).toContain('Sesudah');
+  await sandbox.pbAudit10();expect(sandbox.pbMonitoring10()).toContain('Sebelum');expect(sandbox.pbMonitoring10()).toContain('Sesudah');
  });
  it('93 — audit menyimpan dan menampilkan perubahan judul',()=>{
   expect(edge).toContain('title: x?.title');expect(source).toContain('before_data');expect(source).toContain('after_data');
