@@ -342,13 +342,13 @@ async function lokasi(db: any, b: any, can: any) {
 
 const SECTIONS: Record<string, any> = { katalog, opname, penanganan, lokasi };
 
-async function render(db: any, b: any, perms: any, dl: boolean, title: string, watermark = "") {
+async function render(db: any, b: any, perms: any, dl: boolean, title: string, watermark = "", reference = "") {
   const menus = Object.keys(PERMS).filter((s) => perms[s]);
   const section = b.section ? String(b.section) : menus[0];
   if (!menus.includes(section)) return fail("Menu ini tidak dibagikan", 403);
   const data = await SECTIONS[section](db, b, perms[section], dl);
   return json({ ok: true, title, menus, section, can: perms[section], download: dl, watermark,
-    summary: { menuCount: menus.length, menus, downloadAllowed: dl }, ...data });
+    reference, summary: { menuCount: menus.length, menus, downloadAllowed: dl }, ...data });
 }
 
 async function track(db: any, b: any) {
@@ -413,7 +413,7 @@ async function view(db: any, b: any) {
 
   const { p, dl } = readPerms(link.permissions);
   b._shareCreatedAt = link.created_at;
-  const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80));
+  const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80), "PB-" + String(link.id).replace(/-/g, "").slice(0, 8).toUpperCase());
   if (res.ok && !pageNo(b) && !term(b) && !b.sup && !b.cat && !b.st && !b.jn && !b.loc && !b.sid) {
     const visitor = typeof b.visitorKey === "string" && b.visitorKey.length >= 8
       ? await sha(b.visitorKey.slice(0, 128)) : null;
