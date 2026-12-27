@@ -44,7 +44,7 @@
 | 24 | Kamera dan pemindaian visual | Memakai BarcodeDetector bila browser mendukung | ADMIN+HP | `BarcodeDetector` | Fallback disediakan. |
 | 25 | Kamera dan pemindaian visual | Memakai ZXing sebagai fallback pembacaan barcode | ADMIN+HP | `ZXing` | Library dimuat saat dibutuhkan. |
 | 26 | Kamera dan pemindaian visual | Memproses foto barcode yang dipilih pengguna | ADMIN+HP | `scannerReadBarcodeFile; readBarcodePhoto` | Admin dan HP dapat membaca barcode dari foto; hasil masuk ke alur identifikasi barang biasa. |
-| 27 | Kamera dan pemindaian visual | Membaca teks label melalui OCR sebagai petunjuk | ADMIN | `scannerReadOCR` | TextDetector bila tersedia. |
+| 27 | Kamera dan pemindaian visual | Membaca teks label melalui OCR sebagai petunjuk | ADMIN+HP | `scannerReadOCR; readLabelOCR` | OCR memakai TextDetector bila tersedia; hasil hanya mengisi kata kunci pencarian dan wajib dicocokkan manual, tidak menambah hitungan. |
 | 28 | Kamera dan pemindaian visual | Melampirkan foto bukti pada entri Scanner | ADMIN+HP | `scannerAttachPhoto; action photo; scannerAdminLoadPhotos` | Admin menyimpan foto lokal; HP mengunggah ke bucket privat dan Admin dapat meminta signed URL 15 menit lintas perangkat. |
 | 29 | Kamera dan pemindaian visual | Memeriksa kualitas foto sebelum disimpan | ADMIN | `assessPhotoQuality` | Pengguna dapat mengonfirmasi penyimpanan foto. |
 | 30 | Kamera dan pemindaian visual | Menguji kamera nyata di berbagai perangkat HP | MANUAL | `Perangkat fisik` | Belum dapat dibuktikan oleh tes otomatis. |
