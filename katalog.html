@@ -44,9 +44,10 @@ const MENU={katalog:["Katalog Foto","Lihat foto dan data barang","#3b9cff","M3 7
 const ST=["Sesuai","Kurang","Lebih","Belum dihitung","Perlu Recount","Tidak ditemukan","Saldo Belum Tersedia"];
 const FIL=["sid","sup","cat","jn","st"];
 let section="",menus=[],page=0,seq=0,rid=0,timer,pin="",loc="",rows=[],shown=[],wait={};
+const VISITOR_KEY=(()=>{if(PREVIEW)return "";try{const k="pbv:"+location.hash.slice(1,17);let v=sessionStorage.getItem(k);if(!v){v=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");sessionStorage.setItem(k,v)}return v}catch(_){return ""}})();
 if(PREVIEW)addEventListener("message",e=>{if(e.source===parent&&e.origin===location.origin&&wait[e.data.n]){wait[e.data.n](e.data.res);delete wait[e.data.n]}});
 const fail=m=>Object.assign(Error(m),{aman:true});
-async function call(extra){const body={section:section||undefined,q:$("q").value,loc,pin,...Object.fromEntries(FIL.map(k=>[k,$(k).value])),...extra};
+async function call(extra){const body={section:section||undefined,q:$("q").value,loc,pin,visitorKey:VISITOR_KEY,...Object.fromEntries(FIL.map(k=>[k,$(k).value])),...extra};
 let d;if(PREVIEW){const n=++rid;d=await new Promise(ok=>{wait[n]=ok;parent.postMessage({pb:n,body},location.origin)})}else{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",token:location.hash.slice(1),...body})});d=await r.json()}
 if(!d||!d.ok)throw Object.assign(fail((d&&d.message)||"Data belum bisa dimuat. Tekan Muat ulang."),{pin:d&&d.pin});return d}
 function fill(id,list,all){const el=$(id),v=el.value;el.hidden=!list||!list.length;el.innerHTML=(all?`<option value="">${all}</option>`:"")+(list||[]).map(x=>`<option value="${E(x.id)}">${E(x.nama)}</option>`).join("");if(v)el.value=v}
@@ -111,7 +112,8 @@ $("reload").onclick=()=>section?load():(menus=[],load());
 $("gate").onsubmit=e=>{e.preventDefault();pin=$("pin").value.trim();load()};
 $("q").oninput=()=>{clearTimeout(timer);timer=setTimeout(load,500)};for(const k of[...FIL,"urut"])$(k).onchange=()=>load();
 $("more").onclick=()=>load(true);
-$("csv").onclick=()=>{const keys=[...new Set(rows.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris"].includes(k));
+$("csv").onclick=async()=>{if(!PREVIEW){try{await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track",event:"download",section,token:location.hash.slice(1),visitorKey:VISITOR_KEY})})}catch(_){}}
+const keys=[...new Set(rows.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris"].includes(k));
 const cell=v=>{let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv"}));a.download=section+".csv";a.click();URL.revokeObjectURL(a.href)};
 onhashchange=()=>location.reload();load();
