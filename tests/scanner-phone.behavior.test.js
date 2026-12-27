@@ -196,7 +196,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     d.querySelector('#qty').value='2';
     await d.querySelector('#save').onclick();
     expect(d.querySelector('#photoBox').classList.contains('hidden')).toBe(false);
-    w.eval("photoDataUrl='data:image/jpeg;base64,ZmFrZQ=='");
+    w.photoDataUrl='data:image/jpeg;base64,ZmFrZQ==';
     await d.querySelector('#uploadPhoto').onclick();
     expect(sent[1]).toMatchObject({action:'photo',locationId:'L1',itemKey:'item:A',mime:'image/jpeg'});
     expect(sent[1].imageBase64).toContain('data:image/jpeg;base64,');
@@ -210,7 +210,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.fetch = async (_url, options) => { sent.push(JSON.parse(options.body)); return {ok:true,json:async()=>({ok:true,itemKey:'item:A'})}; };
     w.pick('A'); d.querySelector('#location').value='L1'; d.querySelector('#petugas').value='Petugas Uji';
     d.querySelector('#qty').value='1'; await d.querySelector('#save').onclick();
-    w.eval("photoDataUrl='data:image/jpeg;base64,ZmFrZQ=='");
+    w.photoDataUrl='data:image/jpeg;base64,ZmFrZQ==';
     Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
     await d.querySelector('#uploadPhoto').onclick();
     expect(sent).toHaveLength(1);
