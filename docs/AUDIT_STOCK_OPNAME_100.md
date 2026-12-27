@@ -183,7 +183,7 @@
 ## Temuan dan batasan penting
 
 1. Filter lokasi pada CSV sebelumnya memakai format teks berbeda dari panel, sehingga kombinasi filter lokasi dapat menghasilkan CSV yang tidak sama dengan daftar layar.
-2. Pencarian barcode di panel sebelumnya tidak ikut dipakai pada pencarian saat ekspor. Perbaikan disiapkan dalam PR #52, dengan dua tes perilaku khusus.
+2. Pencarian barcode di panel sebelumnya tidak ikut dipakai pada pencarian saat ekspor. Perbaikan diterapkan melalui PR #52; dua tes perilaku khusus untuk pencarian barcode dan filter lokasi lulus.
 3. Indikator selisih besar menggunakan heuristik ambang penapisan; itu bukan bukti otomatis bahwa barang tertukar.
 4. Ringkasan antrean sinkron hanya menunjukkan antrean lokal yang tersedia. Itu bukan konfirmasi bahwa seluruh HP petugas telah sinkron.
 5. Kriteria ini merupakan daftar audit rekonstruksi untuk mengukur implementasi saat ini. Jangan menyamakan status `TERSEDIA` dengan `TERUJI` bila kolom status menyebut uji statis atau belum diuji terpisah.
