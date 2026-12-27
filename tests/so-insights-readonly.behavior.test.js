@@ -3,25 +3,6 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 const source = readFileSync('so-insights.js', 'utf8');
-function extractFunction(name) {
-  const start = source.indexOf('function ' + name + '(');
-  if (start < 0) throw new Error('Function ' + name + ' tidak ditemukan');
-  const open = source.indexOf('{', start);
-  let depth = 0, quote = '', escaped = false;
-  for (let i = open; i < source.length; i++) {
-    const c = source[i];
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (c === '\\') escaped = true;
-      else if (c === quote) quote = '';
-      continue;
-    }
-    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
-    if (c === '{') depth++;
-    else if (c === '}' && --depth === 0) return source.slice(start, i + 1);
-  }
-  throw new Error('Batas fungsi tidak ditemukan');
-}
 function renderInsight() {
   const so = { id: 'SO-UJI', no: 'SO-001', lines: [
     { itemId: 'I-1', nama: 'Kursi Uji', sku: 'K-1', sys: 5, final: 0, rounds: [{ n: 1, v: 4 }] }
@@ -41,8 +22,7 @@ function renderInsight() {
     table: (h, rows) => '<table>' + h.join('|') + rows + '</table>',
     save: (...a) => calls.save.push(a), audit: (...a) => calls.audit.push(a)
   };
-  const fn = extractFunction('soInsightPanel');
-  const html = new Script(fn + '\nsoInsightPanel(0, so);').runInNewContext({ ...sandbox, so });
+  const html = new Script(source + '\nsoInsightPanel(0, so);').runInNewContext({ ...sandbox, so });
   return { html, calls, before, after: JSON.stringify(S) };
 }
 describe('Dashboard analisis dan antrean sinkron lokal', () => {
