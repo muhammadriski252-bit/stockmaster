@@ -192,7 +192,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
 
   it('15 — putaran final yang dibatalkan tidak dianggap hasil sah', () => {
     const so = { id: 's1', lines: [{ nama: 'Void', rounds: [{ v: 2, void: true }], final: 0 }] };
-    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so] }, phys: () => null }, [so]);
+    const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
     expect(result.blocking.join(' ')).toContain('hasil final belum sah dipilih');
   });
 
