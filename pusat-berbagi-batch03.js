@@ -44,7 +44,7 @@
   for(const l of links3()){const name=m3(l).recipient||"Belum diberi nama";if(!groups.has(name))groups.set(name,[]);groups.get(name).push(l)}
   return '<section class="card pb-recipient3"><b>Riwayat pembagian per penerima</b><p class="mu">Seluruh link dikelompokkan berdasarkan nama penerima.</p>'+
    [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"id")).map(([name,arr])=>'<details><summary>'+esc3(name)+' · '+arr.length+' link '+(arr.some(l=>m3(l).recipientFavorite)?"★":"")+'</summary><div class="pb-recipient3-list">'+arr.map(l=>'<div><b>'+esc3(l.title)+'</b><small>'+esc3(m3(l).purpose||"Tanpa tujuan")+' · '+esc3(m3(l).recipientType||"Kategori belum diatur")+' · '+esc3(l.expires_at?new Date(l.expires_at).toLocaleDateString("id-ID"):"Tanpa batas")+'</small></div>').join("")+
-   '<button class="g" onclick="pbRecipientFavorite3('+JSON.stringify(name).replace(/"/g,"&quot;")+')">'+(arr.some(l=>m3(l).recipientFavorite)?"Hapus favorit penerima":"Favoritkan penerima")+'</button></div></details>').join("")+'</section>';
+   '<button class="g" onclick="pbRecipientProfile3('+JSON.stringify(name).replace(/"/g,"&quot;")+')">Lihat profil penerima</button><button class="g" onclick="pbRecipientFavorite3('+JSON.stringify(name).replace(/"/g,"&quot;")+')">'+(arr.some(l=>m3(l).recipientFavorite)?"Hapus favorit penerima":"Favoritkan penerima")+'</button></div></details>').join("")+'</section>';
  };
  window.pbPurposeHistory3=function(){
   const groups=new Map();
