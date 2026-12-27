@@ -15,15 +15,15 @@
 
 | Status | Jumlah |
 |---|---:|
-| TERSEDIA · UJI OTOMATIS | 25 |
+| TERSEDIA · UJI OTOMATIS | 33 |
 | TERSEDIA · UJI STATIS | 63 |
-| TERSEDIA · BELUM DIUJI TERPISAH | 9 |
+| TERSEDIA · BELUM DIUJI TERPISAH | 1 |
 | SEBAGIAN | 3 |
 | BELUM TERSEDIA | 0 |
 | **Total** | **100** |
 
 - CI pada commit sebelumnya menjalankan **15 file tes dan 216 tes**, semuanya lulus. Uji perilaku keamanan formula CSV ditambahkan pada batch berikutnya. Angka tersebut adalah skenario tes lintas modul, bukan 216 fitur Stock Opname.
-- Dua uji perilaku ekspor SO ditambahkan untuk memastikan pencarian barcode dan filter lokasi diterapkan sama pada layar dan CSV.
+- Dua uji perilaku ekspor SO memastikan pencarian barcode dan filter lokasi diterapkan sama pada layar dan CSV. Lima uji perilaku pusat analisis mencakup delapan kriteria: pemisahan selisih, indikator selisih besar, barang tidak ditemukan/belum diperiksa, perubahan recount, alasan rekomendasi, dan riwayat recount.
 - Kriteria yang berstatus uji statis atau belum diuji terpisah belum boleh disebut lulus uji perilaku.
 - Uji kamera/perangkat nyata, jaringan offline nyata, dan sinkronisasi beberapa HP secara bersamaan tetap membutuhkan pengujian lapangan.
 - Audit ini membaca kode dan tes. Tidak mengubah data Supabase, stok utama, Snapshot, hasil SO, atau arsip.
@@ -65,12 +65,12 @@
 | No. | Kriteria | Permukaan | Status audit | Bukti dan catatan |
 |---:|---|---|---|---|
 | 21 | Menghitung selisih sebagai fisik dikurangi sistem | ADMIN | TERSEDIA · UJI STATIS | index.html: alur SO; tests/baseline.test.js. Rumus d=p-l.sys diperiksa oleh tes. |
-| 22 | Memisahkan selisih fisik lebih banyak dan lebih sedikit | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Dua kelompok plus/minus dirender; belum ada tes perilaku panel khusus. |
+| 22 | Memisahkan selisih fisik lebih banyak dan lebih sedikit | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji perilaku memeriksa kelompok plus dan minus. |
 | 23 | Menampilkan barang dengan saldo sistem minus | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Filter dan ringkasan minus terdeteksi pada kode. |
-| 24 | Memberi indikator untuk selisih besar | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Ambang awal max(5 unit, 25% saldo sistem); indikator bukan keputusan barang tertukar. |
-| 25 | Menampilkan barang tidak ditemukan pada analisis SO | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Status not-found masuk daftar analisis. |
-| 26 | Menampilkan barang yang belum diperiksa | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Status fisik null masuk ringkasan. |
-| 27 | Mendeteksi hasil yang berubah antar putaran Recount | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Membandingkan nilai putaran yang tidak dibatalkan. |
+| 24 | Memberi indikator untuk selisih besar | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa indikator pada contoh selisih besar; ambang bukan keputusan barang tertukar. |
+| 25 | Menampilkan barang tidak ditemukan pada analisis SO | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa kelompok dan daftar barang tidak ditemukan. |
+| 26 | Menampilkan barang yang belum diperiksa | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa ringkasan dan daftar barang tanpa hasil fisik. |
+| 27 | Mendeteksi hasil yang berubah antar putaran Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa perubahan nilai antar putaran yang valid. |
 | 28 | Mencari selisih berulang pada sesi SO selesai | ADMIN | TERSEDIA · UJI STATIS | so-insights.js: soInsightPanel; tests/approved-features.contract.test.js. Ada pencocokan identitas barang lintas arsip; bergantung pada skema identitas baris. |
 | 29 | Mengelompokkan progres menurut supplier dan kategori | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Ringkasan kelompok supplier/kategori tersedia. |
 | 30 | Memfilter analisis berdasarkan supplier, kategori, merek, lokasi, dan status | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Filter panel tersedia; kesesuaian seluruh kombinasi belum diuji runtime. |
@@ -83,11 +83,11 @@
 | 32 | Menyimpan riwayat beberapa putaran Recount | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Riwayat putaran digunakan dalam alur finalisasi. |
 | 33 | Mewajibkan pemilihan hasil final Recount | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Kontrak memeriksa l.final==null. |
 | 34 | Mengecualikan putaran Recount yang dibatalkan dari hitungan laporan | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Export; tests/baseline.test.js. CSV menghitung rounds yang tidak void. |
-| 35 | Menandai hasil yang berubah antar putaran | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Logika perubahan tersedia tetapi belum punya tes runtime khusus. |
+| 35 | Menandai hasil yang berubah antar putaran | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa indikator jumlah hasil recount yang berubah. |
 | 36 | Menjaga baris Recount agar tidak ditimpa nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Syarat !l.recount diperiksa. |
 | 37 | Menyediakan daftar rekomendasi Recount | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Daftar rekomendasi dibangun dari status dan selisih. |
-| 38 | Menampilkan alasan barang masuk rekomendasi Recount | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Alasan diturunkan dari belum diperiksa, saldo minus, atau selisih. |
-| 39 | Menampilkan riwayat putaran Recount pada pusat pemeriksaan | ADMIN | TERSEDIA · BELUM DIUJI TERPISAH | so-opname-100.js: so100Panel. Riwayat ditampilkan dari rounds yang tidak void. |
+| 38 | Menampilkan alasan barang masuk rekomendasi Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa alasan selisih dan belum diperiksa. |
+| 39 | Menampilkan riwayat putaran Recount pada pusat pemeriksaan | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa riwayat putaran, waktu, dan penanda hasil final. |
 | 40 | Mencegah finalisasi sebelum hasil final dipilih | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Validasi pemilihan hasil final terdeteksi. |
 
 ## 5. Validasi, arsip, dan persetujuan (10 kriteria)
