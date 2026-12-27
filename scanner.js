@@ -623,3 +623,26 @@ scannerPage=function(){
   const panel='<div class="card"><div class="row" style="justify-content:space-between"><div><b>Bukti Foto dari HP Petugas</b><div class="mu" style="font-size:12px">Foto tersimpan di bucket privat. Admin meminta tautan sementara saat dibutuhkan.</div></div><span class="tg">ADMIN</span></div><button class="g" onclick="scannerAdminLoadPhotos()">Muat foto bukti sesi ini</button><div id="scanner-admin-photo-results" aria-live="polite"><p class="mu">Tekan tombol untuk melihat foto dari semua lokasi pada sesi SO aktif.</p></div></div>';
   return panel+html;
 };
+
+
+/* Dashboard aktivitas petugas Scanner — agregasi dari catatan yang benar-benar tersimpan pada sesi aktif. */
+const scannerPageWithOperatorDashboard=scannerPage;
+scannerPage=function(){
+ const html=scannerPageWithOperatorDashboard(),so=scannerActiveSO();
+ if(!so)return html;
+ const entries=scannerEntries(so).filter(x=>!x.e.deletedAt);
+ const groups=new Map();
+ for(const x of entries){
+  const who=String(x.e.by||x.e.device||x.r.by||"Petugas tidak tercatat");
+  if(!groups.has(who))groups.set(who,{who,count:0,qty:0,service:0,issues:0,last:""});
+  const g=groups.get(who),at=String(x.e.updatedAt||x.e.createdAt||x.r.updatedAt||x.r.createdAt||"");
+  g.count++;g.qty+=Math.max(0,Number(x.e.quantity)||0);g.service+=Math.max(0,Number(x.e.serviceQty)||0);
+  if((x.e.condition&&x.e.condition!=="Normal")||x.e.status==="Tidak ditemukan"||x.e.status==="Belum Teridentifikasi")g.issues++;
+  if(at>g.last)g.last=at;
+ }
+ const activity=[...groups.values()].sort((a,b)=>b.last.localeCompare(a.last));
+ const unknown=(so.scanReviewQueue||[]).filter(x=>!["Identitas ditemukan","Selesai"].includes(x.status||""));
+ const rows=activity.map(g=>'<tr><td><b>'+esc(g.who)+'</b></td><td>'+g.count+'</td><td>'+g.qty.toLocaleString("id-ID")+'</td><td>'+g.service.toLocaleString("id-ID")+'</td><td>'+g.issues+'</td><td>'+(g.last?new Date(g.last).toLocaleString("id-ID"):"-")+'</td></tr>').join("");
+ const panel='<section class="card" id="scanner-operator-dashboard"><div class="row" style="justify-content:space-between"><b>Aktivitas Petugas Scanner HP</b><span class="tg">DARI CATATAN TERSIMPAN</span></div><p class="mu" style="font-size:12px">Rekap berdasarkan identitas petugas pada catatan sesi ini. Ini bukan bukti bahwa semua perangkat sudah tersinkron.</p><div class="dash-stats"><div class="tile"><span>Petugas tercatat</span><b>'+activity.length+'</b></div><div class="tile"><span>Barang dicatat</span><b>'+entries.length+'</b></div><div class="tile"><span>Total fisik</span><b>'+entries.reduce((n,x)=>n+Math.max(0,Number(x.e.quantity)||0),0).toLocaleString("id-ID")+'</b></div><div class="tile"><span>Kode belum dikenali</span><b>'+unknown.length+'</b></div></div>'+(activity.length?table(["Petugas","Catatan barang","Jumlah fisik","Service/Retur","Perlu perhatian","Aktivitas terakhir"],rows):'<p class="mu">Belum ada catatan dengan identitas petugas pada sesi ini.</p>')+(unknown.length?'<details><summary>Kode perlu identifikasi ('+unknown.length+')</summary>'+table(["Kode","Status","Waktu"],unknown.slice(0,100).map(x=>'<tr><td>'+esc(x.code||"-")+'</td><td>'+esc(x.status||"Menunggu identifikasi")+'</td><td>'+esc(x.at?new Date(x.at).toLocaleString("id-ID"):"-")+'</td></tr>').join(""))+'</details>':"")+'</section>';
+ return html+panel;
+};
