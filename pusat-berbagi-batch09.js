@@ -23,6 +23,7 @@
   state.archiving=false;
  }
  pbLoad=async function(){
+  await ready;
   state.syncState="menyinkronkan";state.syncError="";render();
   try{
    await oldLoad();
@@ -34,6 +35,7 @@
   render();
  };
  window.pbAutoCheck9=async()=>{
+  await ready;
   if(state.busy)return;state.busy=true;render();
   try{
    await loadTemplates();const out=[];
@@ -47,12 +49,14 @@
   state.busy=false;render();
  };
  window.pbToggleAutoArchive9=async()=>{
+  await ready;
   if(!state.autoArchive&&!confirm("Aktifkan arsip otomatis untuk link yang sudah kedaluwarsa? Link, token, dan riwayat akses tidak dihapus; hanya ditandai sebagai arsip."))return;
   state.autoArchive=!state.autoArchive;await put("pb_auto_archive_expired",state.autoArchive);
   if(state.autoArchive)await archiveExpired();
   toast(state.autoArchive?"Arsip otomatis aktif.":"Arsip otomatis dimatikan.");render();
  };
  window.pbSaveTemplate9=async id=>{
+  await ready;
   const l=links().find(x=>x.id===id);if(!l)return;
   const name=prompt("Nama template:",l.title||"Template");if(name===null||!name.trim())return;
   await loadTemplates();
@@ -60,6 +64,7 @@
   await saveTemplates();toast("Template disimpan di perangkat ini. PIN tidak disimpan.");render();
  };
  window.pbCreateTemplate9=async id=>{
+  await ready;
   await loadTemplates();const t=state.templates.find(x=>x.id===id);if(!t)return;
   const title=prompt("Judul link baru:",t.title||t.name);if(title===null||!title.trim())return;
   const raw=prompt("Masa berlaku (hari, 0 = tanpa batas):",String(t.days||0));if(raw===null)return;
@@ -73,17 +78,20 @@
   }catch(e){toast(e.message||"Gagal membuat link dari template.")}
  };
  window.pbRepeatTemplate9=async id=>{
+  await ready;
   await loadTemplates();const t=state.templates.find(x=>x.id===id);if(!t)return;
   const raw=prompt("Ulangi pembuatan link setiap berapa hari? (1–365)","30");if(raw===null)return;
   const days=Number(raw);if(!Number.isInteger(days)||days<1||days>365){toast("Interval harus 1–365 hari.");return}
   t.repeatDays=days;t.nextDue=new Date(Date.now()+days*86400000).toISOString();await saveTemplates();toast("Pengingat link berkala disimpan.");render();
  };
  window.pbCreateDueTemplate9=async id=>{
+  await ready;
   await loadTemplates();const t=state.templates.find(x=>x.id===id);if(!t||!t.repeatDays)return;
   await window.pbCreateTemplate9(id);
   t.nextDue=new Date(Date.now()+t.repeatDays*86400000).toISOString();await saveTemplates();render();
  };
  window.pbDeleteTemplate9=async id=>{
+  await ready;
   await loadTemplates();state.templates=state.templates.filter(x=>x.id!==id);await saveTemplates();render();
  };
  window.pbAutomation9=function(){
