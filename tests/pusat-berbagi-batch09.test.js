@@ -5,7 +5,7 @@ const source=readFileSync('pusat-berbagi-batch09.js','utf8');
 const catalog=readFileSync('katalog.html','utf8');
 const edge=readFileSync('supabase/functions/public-share/index.ts','utf8');
 function boot({links,stats,stored={},prompts=[],confirmValue=true,pbMessage=''}={}){
- const calls=[],toasts=[],memory={...stored},queue=[...prompts],win={};
+ const calls=[],toasts=[],memory={...stored},queue=[...prompts];
  const PB={links:links||[],local:{},msg:pbMessage};
  const sandbox={PB,AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',pbLoad:async()=>{PB.msg=pbMessage},
   pbCall:async b=>{calls.push(b);return b.action==='stats'?(stats||{ok:true,firstAccess:null,recentEvents:[]}):{ok:true,id:'NEW',token:'t'.repeat(64)}},
