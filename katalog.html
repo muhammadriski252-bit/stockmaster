@@ -154,7 +154,7 @@ async function exportCsv(){
 async function exportExcel(){
  const data=await fetchAllRows(),meta=exportMeta(data.length);await trackExport();
  const keys=[...new Set(data.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris","changedSinceShare"].includes(k));
- const esc=v=>{const x=String(v??"");return E(typeof v==="string"&&/^[=+\\-@]/.test(x)?"'"+x:v)};
+ const esc=v=>{const x=String(v??"");return E(typeof v==="string"&&/^[=+@-]/.test(x)?"'"+x:v)};
  const table='<table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join("")+'</tr></thead><tbody>'+data.map(r=>'<tr>'+keys.map(k=>'<td>'+esc(r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
  const doc='<html><head><meta charset="utf-8"></head><body><h2>STOCKMASTER PRO</h2><p>'+E(meta.title)+' · '+E(meta.reference)+' · '+E(meta.date)+'</p>'+table+'</body></html>';
  saveBlob(new Blob(["\ufeff",doc],{type:"application/vnd.ms-excel;charset=utf-8"}),section+"-"+meta.reference+".xls");
