@@ -103,8 +103,8 @@ describe('Stock Opname insight dashboard', () => {
 describe('Stock Opname 100 — pusat pemeriksaan lanjutan', () => {
   it('menyediakan filter supplier, kategori, merek, lokasi, status dan pencarian', () => {
     const module = read('so-opname-100.js');
-    for (const token of ['function so100Panel(i,so)', 'Filter supplier', 'Filter kategori',
-      'Filter merek', 'Filter lokasi/rak', 'Belum diperiksa', 'Barang minus',
+    for (const token of ['function so100Panel(i,so)', 'aria-label="Filter ${label}"', 'supplier', 'category',
+      'brand', 'location', 'Belum diperiksa', 'Barang minus',
       'Riwayat putaran Recount', 'Progres per kategori', 'Progres per merek',
       'Progres per lokasi/rak', 'PEMANTAUAN BACA-SAJA']) {
       expect(module).toContain(token);
