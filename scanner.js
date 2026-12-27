@@ -592,3 +592,34 @@ scannerPage=function(){
   const panel='<div class="card"><div class="row" style="justify-content:space-between"><div><b>Scanner HP Petugas</b><div class="mu" style="font-size:12px">Buat kode sementara untuk petugas tanpa akun. Terhubung ke sesi SO aktif.</div></div><span class="tg ok">Admin</span></div><div class="row"><button onclick="scannerAdminCreateCode()">Aktifkan Scanner & Buat Kode</button><button class="g" onclick="scannerAdminListCodes()">Riwayat / Cabut Kode</button></div><p class="mu" style="font-size:11px">Kode berlaku 12 jam dan hanya untuk sesi SO yang dipilih. Petugas memilih supplier, kategori, barang, lokasi/sekat, lalu mengisi jumlah fisik dari HP.</p></div>';
   return panel+html;
 };
+
+
+/* Bukti foto Scanner HP — hanya Admin, URL ditandatangani server dan berumur pendek. */
+async function scannerAdminLoadPhotos(){
+  if(pendamping())return;
+  const so=scannerActiveSO();
+  const target=document.getElementById("scanner-admin-photo-results");
+  if(!so||!target)return;
+  target.textContent="Memuat foto bukti dari penyimpanan...";
+  try{
+    const data=await scannerAdminAccessCall({action:"photos",soId:so.id});
+    const photos=Array.isArray(data.photos)?data.photos:[];
+    if(!photos.length){target.innerHTML='<p class="mu">Belum ada foto bukti HP pada sesi ini.</p>';return;}
+    target.innerHTML=photos.map(p=>{
+      const url=esc(p.signedUrl||"");
+      return '<div style="display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--edge);padding:12px 0">'+
+        '<a href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="Foto bukti '+esc(p.itemName||"barang")+'" loading="lazy" style="width:112px;height:112px;object-fit:cover;border-radius:10px"></a>'+
+        '<div style="min-width:0"><b>'+esc(p.itemName||"Barang")+'</b><div class="mu" style="font-size:12px">'+esc(p.sku||"Tanpa SKU")+' · '+esc(p.locationCode||p.locationName||"Lokasi")+'</div>'+
+        '<div class="mu" style="font-size:12px">'+esc(p.kind||"Bukti kondisi")+' · '+esc(p.at?new Date(p.at).toLocaleString("id-ID"):"")+'</div>'+
+        '<div class="mu" style="font-size:12px">Jumlah fisik: '+Number(p.quantity||0).toLocaleString("id-ID")+' · Petugas: '+esc(p.by||"Scanner HP")+'</div>'+
+        '<a href="'+url+'" target="_blank" rel="noopener noreferrer">Buka foto ukuran penuh</a></div></div>';
+    }).join("");
+  }catch(e){target.textContent=e.message||"Foto bukti gagal dimuat. Coba lagi.";}
+}
+const scannerAdminPhotoPageBase=scannerPage;
+scannerPage=function(){
+  const html=scannerAdminPhotoPageBase();
+  if(pendamping()||!scannerActiveSO())return html;
+  const panel='<div class="card"><div class="row" style="justify-content:space-between"><div><b>Bukti Foto dari HP Petugas</b><div class="mu" style="font-size:12px">Foto tersimpan di bucket privat. Admin meminta tautan sementara saat dibutuhkan.</div></div><span class="tg">ADMIN</span></div><button class="g" onclick="scannerAdminLoadPhotos()">Muat foto bukti sesi ini</button><div id="scanner-admin-photo-results" aria-live="polite"><p class="mu">Tekan tombol untuk melihat foto dari semua lokasi pada sesi SO aktif.</p></div></div>';
+  return panel+html;
+};
