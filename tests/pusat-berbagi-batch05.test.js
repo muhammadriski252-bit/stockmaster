@@ -6,15 +6,15 @@ const source=readFileSync('pusat-berbagi-batch05.js','utf8');
 const catalog=readFileSync('katalog.html','utf8');
 const baseStats={ok:true,totalViews:3,uniqueVisitors:2,firstAccess:'2026-12-27T10:00:00Z',lastAccess:'2026-12-27T11:00:00Z',downloads:1,failedPin:0,byHour:{},byDay:{},bySection:{},anomalies:['Lonjakan akses terdeteksi.'],recentEvents:[{event:'download',section:'katalog',result:'success',created_at:'2026-12-27T11:00:00Z'}]};
 function boot({links,stored={},stats=baseStats}={}){
- const calls=[],toasts=[],win={},memory={...stored};
+ const calls=[],toasts=[],memory={...stored};
  const doc={createElement:()=>({}),head:{appendChild(){}}};
  const PB={links:links||[{id:'A',title:'Link A',pin:false,expires_at:null,download:true,menus:['katalog','opname','penanganan','lokasi'],pb_meta:{}}]};
  const sandbox={PB,AU:{role:'admin'},pendamping:()=>false,pbPage:()=>'old',
   pbCall:async b=>{calls.push(b);return b.action==='stats'?stats:{ok:true}},
   pbLoad:async()=>{},toast:x=>toasts.push(x),getK:async k=>memory[k],put:async(k,v)=>{memory[k]=v;return true},
   render:()=>{},prompt:()=>'Watermark Uji',confirm:()=>true,document:doc,window:win,
-  Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math};
- Object.assign(win,sandbox);new Script(source).runInNewContext(sandbox);
+  Date,Map,Set,Array,Object,String,Number,JSON,Promise,Math,window:null};
+ sandbox.window=sandbox;new Script(source).runInNewContext(sandbox);
  return {sandbox,calls,toasts,memory,PB};
 }
 describe('Pusat Berbagi PRO — batch fitur 41–50',()=>{
