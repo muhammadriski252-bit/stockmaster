@@ -1,3 +1,4 @@
+// Regression coverage for Scanner HP OCR and barcode-photo flows.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
