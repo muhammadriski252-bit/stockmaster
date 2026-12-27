@@ -14,14 +14,14 @@
 
 | Status | Jumlah |
 |---|---:|
-| TERSEDIA · UJI OTOMATIS | 37 |
-| TERSEDIA · UJI STATIS | 63 |
+| TERSEDIA · UJI OTOMATIS | 48 |
+| TERSEDIA · UJI STATIS | 52 |
 | TERSEDIA · BELUM DIUJI TERPISAH | 0 |
 | SEBAGIAN | 0 |
 | BELUM TERSEDIA | 0 |
 | **Total** | **100** |
 
-- CI pada commit sebelumnya menjalankan **15 file tes dan 216 tes**, semuanya lulus. Uji perilaku keamanan formula CSV ditambahkan pada batch berikutnya. Angka tersebut adalah skenario tes lintas modul, bukan 216 fitur Stock Opname.
+- Batch pengujian perilaku terbaru menambahkan 10 skenario runtime Stock Opname sekaligus. Setelah batch ini, CI menjalankan **21 file tes dan 251 tes**, semuanya lulus. Uji perilaku keamanan formula CSV ditambahkan pada batch berikutnya. Angka tersebut adalah skenario tes lintas modul, bukan 216 fitur Stock Opname.
 - Dua uji perilaku ekspor SO memastikan pencarian barcode dan filter lokasi diterapkan sama pada layar dan CSV. Lima uji perilaku pusat analisis mencakup delapan kriteria: pemisahan selisih, indikator selisih besar, barang tidak ditemukan/belum diperiksa, perubahan recount, alasan rekomendasi, dan riwayat recount.
 - Kriteria yang berstatus uji statis atau belum diuji terpisah belum boleh disebut lulus uji perilaku.
 - Uji kamera/perangkat nyata, jaringan offline nyata, dan sinkronisasi beberapa HP secara bersamaan tetap membutuhkan pengujian lapangan.
@@ -42,7 +42,7 @@
 | 7 | Mempertahankan barang bersaldo negatif pada Snapshot | ADMIN | TERSEDIA · UJI STATIS | index.html: snHTML/snTambah; tests/approved-features.contract.test.js. Pemeriksaan kode mendeteksi penanganan stok negatif. |
 | 8 | Mencegah SKU ambigu dipakai sebagai identitas tunggal | ADMIN | TERSEDIA · UJI STATIS | index.html: snTambah; tests/approved-features.contract.test.js. Ada validasi duplikasi SKU; skenario database nyata belum diuji. |
 | 9 | Mencegah barcode ambigu dipakai sebagai identitas tunggal | ADMIN | TERSEDIA · UJI STATIS | index.html: snTambah; tests/approved-features.contract.test.js. Ada validasi duplikasi barcode. |
-| 10 | Menampilkan progres SO per supplier | ADMIN | TERSEDIA · UJI STATIS | so-insights.js: soOverviewPanel; tests/approved-features.contract.test.js. Ringkasan progres per supplier tersedia. |
+| 10 | Menampilkan progres SO per supplier | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js: soOverviewPanel; tests/so-opname-10.behavior.test.js. Uji runtime memverifikasi progres dan persentase dari barang aktif per supplier. |
 
 ## 2. Input hitungan dan kondisi barang (10 kriteria)
 
@@ -50,7 +50,7 @@
 |---:|---|---|---|---|
 | 11 | Menyimpan jumlah fisik barang pada sesi SO | ADMIN+HP | TERSEDIA · UJI OTOMATIS | index.html: cnt; tests/so-admin-count.behavior.test.js. Uji perilaku Admin memeriksa penyimpanan putaran baru, audit, validasi jumlah, sesi selesai, dan input kosong. Alur HP tetap diuji terpisah pada tes Scanner HP. |
 | 12 | Memberi label khusus untuk hasil nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Kode membedakan hasil nol otomatis. |
-| 13 | Tidak menimpa baris yang masih memerlukan Recount dengan nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Pemeriksaan kontrak memeriksa syarat !recount. |
+| 13 | Tidak menimpa baris yang masih memerlukan Recount dengan nol otomatis | ADMIN | TERSEDIA · UJI OTOMATIS | index.html: autoZero; tests/so-opname-10.behavior.test.js. Uji runtime memastikan baris Recount tidak berubah, sementara baris yang memenuhi syarat diberi tanda nol otomatis setelah konfirmasi. |
 | 14 | Mencatat barang tidak ditemukan dengan jumlah fisik nol | HP | TERSEDIA · UJI OTOMATIS | scanner-phone.html; tests/scanner-phone.behavior.test.js. Uji perilaku memastikan jumlah nol terkirim. |
 | 15 | Mewajibkan catatan saat barang tidak ditemukan | HP | TERSEDIA · UJI OTOMATIS | scanner-phone.html; tests/scanner-phone.behavior.test.js. Uji perilaku memastikan penyimpanan ditolak tanpa catatan. |
 | 16 | Menyimpan jumlah Service/Retur bersama hitungan fisik | HP | TERSEDIA · UJI OTOMATIS | scanner-phone.html; tests/scanner-phone.behavior.test.js. Payload kondisi dan jumlah Service/Retur diuji. |
@@ -63,31 +63,31 @@
 
 | No. | Kriteria | Permukaan | Status audit | Bukti dan catatan |
 |---:|---|---|---|---|
-| 21 | Menghitung selisih sebagai fisik dikurangi sistem | ADMIN | TERSEDIA · UJI STATIS | index.html: alur SO; tests/baseline.test.js. Rumus d=p-l.sys diperiksa oleh tes. |
+| 21 | Menghitung selisih sebagai fisik dikurangi sistem | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-10.behavior.test.js. Uji runtime memeriksa hasil fisik 13 dikurangi sistem 10 menghasilkan selisih +3. |
 | 22 | Memisahkan selisih fisik lebih banyak dan lebih sedikit | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji perilaku memeriksa kelompok plus dan minus. |
-| 23 | Menampilkan barang dengan saldo sistem minus | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Filter dan ringkasan minus terdeteksi pada kode. |
+| 23 | Menampilkan barang dengan saldo sistem minus | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-10.behavior.test.js. Uji runtime memastikan saldo sistem negatif masuk ringkasan minus dan daftar hasil. |
 | 24 | Memberi indikator untuk selisih besar | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa indikator pada contoh selisih besar; ambang bukan keputusan barang tertukar. |
 | 25 | Menampilkan barang tidak ditemukan pada analisis SO | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa kelompok dan daftar barang tidak ditemukan. |
 | 26 | Menampilkan barang yang belum diperiksa | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa ringkasan dan daftar barang tanpa hasil fisik. |
 | 27 | Mendeteksi hasil yang berubah antar putaran Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa perubahan nilai antar putaran yang valid. |
-| 28 | Mencari selisih berulang pada sesi SO selesai | ADMIN | TERSEDIA · UJI STATIS | so-insights.js: soInsightPanel; tests/approved-features.contract.test.js. Ada pencocokan identitas barang lintas arsip; bergantung pada skema identitas baris. |
+| 28 | Mencari selisih berulang pada sesi SO selesai | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js: soInsightPanel; tests/so-opname-10.behavior.test.js. Uji runtime mencocokkan identitas item lintas sesi selesai dan menampilkan sesi terdahulu yang berselisih. |
 | 29 | Mengelompokkan progres menurut supplier dan kategori | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Ringkasan kelompok supplier/kategori tersedia. |
-| 30 | Memfilter analisis berdasarkan supplier, kategori, merek, lokasi, dan status | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Filter panel tersedia; kesesuaian seluruh kombinasi belum diuji runtime. |
+| 30 | Memfilter analisis berdasarkan supplier, kategori, merek, lokasi, dan status | ADMIN | TERSEDIA · UJI OTOMATIS | so-insights.js: soInsightPanel; tests/so-opname-10.behavior.test.js. Uji runtime memverifikasi filter supplier dan kategori diterapkan bersamaan pada daftar hasil. Filter merek/lokasi/status masih dicakup oleh tes integrasi yang ada. |
 
 ## 4. Recount dan pemilihan hasil final (10 kriteria)
 
 | No. | Kriteria | Permukaan | Status audit | Bukti dan catatan |
 |---:|---|---|---|---|
-| 31 | Memblokir arsip bila baris masih memerlukan Recount | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Kontrak memeriksa guard recount. |
-| 32 | Menyimpan riwayat beberapa putaran Recount | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Riwayat putaran digunakan dalam alur finalisasi. |
+| 31 | Memblokir arsip bila baris masih memerlukan Recount | ADMIN | TERSEDIA · UJI OTOMATIS | index.html: doneSO; tests/so-opname-10.behavior.test.js. Uji runtime memastikan sesi dengan baris Perlu Recount ditolak sebelum konfirmasi arsip. |
+| 32 | Menyimpan riwayat beberapa putaran Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-10.behavior.test.js. Uji runtime memverifikasi riwayat putaran ditampilkan dan hasil void tidak ditampilkan sebagai hasil valid. |
 | 33 | Mewajibkan pemilihan hasil final Recount | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Kontrak memeriksa l.final==null. |
-| 34 | Mengecualikan putaran Recount yang dibatalkan dari hitungan laporan | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Export; tests/baseline.test.js. CSV menghitung rounds yang tidak void. |
+| 34 | Mengecualikan putaran Recount yang dibatalkan dari hitungan laporan | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Export; tests/so-opname-10.behavior.test.js. Uji runtime memverifikasi ekspor menghitung putaran non-void saja. |
 | 35 | Menandai hasil yang berubah antar putaran | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa indikator jumlah hasil recount yang berubah. |
 | 36 | Menjaga baris Recount agar tidak ditimpa nol otomatis | ADMIN | TERSEDIA · UJI STATIS | index.html: autoZero; tests/approved-features.contract.test.js. Syarat !l.recount diperiksa. |
-| 37 | Menyediakan daftar rekomendasi Recount | ADMIN | TERSEDIA · UJI STATIS | so-opname-100.js: so100Panel; tests/baseline.test.js. Daftar rekomendasi dibangun dari status dan selisih. |
+| 37 | Menyediakan daftar rekomendasi Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-10.behavior.test.js. Uji runtime memastikan daftar rekomendasi memuat barang berselisih, saldo minus, dan baris bertanda Recount. |
 | 38 | Menampilkan alasan barang masuk rekomendasi Recount | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa alasan selisih dan belum diperiksa. |
 | 39 | Menampilkan riwayat putaran Recount pada pusat pemeriksaan | ADMIN | TERSEDIA · UJI OTOMATIS | so-opname-100.js: so100Panel; tests/so-opname-analysis.behavior.test.js. Uji memeriksa riwayat putaran, waktu, dan penanda hasil final. |
-| 40 | Mencegah finalisasi sebelum hasil final dipilih | ADMIN | TERSEDIA · UJI STATIS | index.html: doneSO; tests/approved-features.contract.test.js. Validasi pemilihan hasil final terdeteksi. |
+| 40 | Mencegah finalisasi sebelum hasil final dipilih | ADMIN | TERSEDIA · UJI OTOMATIS | index.html: doneSO; tests/so-opname-10.behavior.test.js. Uji runtime memastikan finalisasi ditolak jika baris belum memiliki pilihan hasil final. |
 
 ## 5. Validasi, arsip, dan persetujuan (10 kriteria)
 
