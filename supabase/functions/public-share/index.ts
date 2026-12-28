@@ -92,8 +92,13 @@ const pageNo = (b: any) => Math.min(Math.max(Math.trunc(Number(b.page)) || 0, 0)
 const match = (s: string, ...v: unknown[]) => !s || v.some((x) => String(x ?? "").toLowerCase().includes(s.toLowerCase()));
 const slice = (l: any[], page: number) => l.slice(page * 50, page * 50 + 50);
 
-const names = async (db: any, kind: string) => (await all(() => db.from("records")
-  .select("id,nama:data->>nama,del:data->>del").eq("kind", kind)));
+const names = async (db: any, kind: string, fallback: any[] = []) => {
+  const live = await all(() => db.from("records")
+    .select("id,nama:data->>nama,del:data->>del").eq("kind", kind));
+  // Older installations may not have synced supplier/category master records yet.
+  // Keep the link's ID-to-name map as a fallback, but always prefer live server rows.
+  return live.length ? live : fallback;
+};
 const isDeleted = (v: any) => v === true || String(v ?? "").trim().toLowerCase() === "true" || String(v ?? "").trim() === "1";
 const opts = (l: any[]) => l.filter((x) => !isDeleted(x.del) && String(x.nama ?? "").trim())
   .map((x) => ({ id: x.id, nama: String(x.nama).trim() }))
@@ -116,10 +121,8 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   // ketika data lama menyimpan nama supplier, sementara data baru menyimpan supplierId.
   const allRows = await all(() => q.order("data->>nama").order("id"));
   const meta = b._catalogMaster ?? {};
-  const sups = can.supplier ? (Array.isArray(meta.catalogSuppliers) && meta.catalogSuppliers.length
-    ? meta.catalogSuppliers : await names(db, "suppliers")) : [];
-  const catsAll = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
-    ? meta.catalogCats : await names(db, "cats")) : [];
+  const sups = can.supplier ? await names(db, "suppliers", meta.catalogSuppliers) : [];
+  const catsAll = can.kategori ? await names(db, "cats", meta.catalogCats) : [];
   const SM = new Map(sups.map((x: any) => [String(x.id), String(x.nama)]));
   const supplierByName = new Map(sups.map((x: any) => [String(x.nama).trim().toLocaleLowerCase("id"), String(x.id)]));
   const selectedSupplier = b.sup ? (SM.has(String(b.sup)) ? String(b.sup) : supplierByName.get(String(b.sup).trim().toLocaleLowerCase("id")) || "") : "";
@@ -228,8 +231,8 @@ async function opname(db: any, b: any, can: any) {
   const ids = [...new Set(rawLines.map((l: any) => l.itemId).filter(Boolean))];
   const itemRows = ids.length ? await all(() => db.from("records").select("id,data").eq("kind", "items").in("id", ids)) : [];
   const itemMap = new Map(itemRows.map((x: any) => [x.id, x.data]));
-  const sups = can.supplier ? await names(db, "suppliers") : [];
-  const cats = can.kategori ? await names(db, "cats") : [];
+  const sups = can.supplier ? await names(db, "suppliers", b._catalogMaster?.catalogSuppliers) : [];
+  const cats = can.kategori ? await names(db, "cats", b._catalogMaster?.catalogCats) : [];
   const SM = new Map(sups.map((x) => [x.id, x.nama])), CM = new Map(cats.map((x) => [x.id, x.nama]));
   const supplierIds = new Map(sups.map((x) => [x.nama, x.id]));
   const brandNames = [...new Set(rawLines.map((l: any) => { const d: any = itemMap.get(l.itemId) || {}; return d.merek || d.merk || d.brand || l.merek; }).filter(Boolean))].sort();
@@ -316,7 +319,7 @@ async function penanganan(db: any, b: any, can: any) {
   const ids = [...new Set(rows.map((n: any) => n.itemId).filter(Boolean))];
   const itemRows = ids.length ? await all(() => db.from("records").select("id,data").eq("kind", "items").in("id", ids)) : [];
   const itemMap = new Map(itemRows.map((x: any) => [x.id, x.data]));
-  const sups = can.supplier ? await names(db, "suppliers") : [], cats = can.kategori ? await names(db, "cats") : [];
+  const sups = can.supplier ? await names(db, "suppliers", b._catalogMaster?.catalogSuppliers) : [], cats = can.kategori ? await names(db, "cats", b._catalogMaster?.catalogCats) : [];
   const SM = new Map(sups.map((x) => [x.id, x.nama])), CM = new Map(cats.map((x) => [x.id, x.nama]));
   const supplierIds = new Map(sups.map((x) => [x.nama, x.id]));
   const enriched = (n: any) => {
@@ -380,7 +383,7 @@ async function lokasi(db: any, b: any, can: any) {
     if (can.kategori && b.cat) q = q.eq("data->>kategoriId", String(b.cat));
     if (can.merek && b.brand) q = q.eq("data->>merek", String(b.brand));
     const { data, count } = must(await q.order("data->>nama").order("id").range(page * 50, page * 50 + 49)) as any;
-    const sups = can.supplier ? await names(db, "suppliers") : [], cats = can.kategori ? await names(db, "cats") : [];
+    const sups = can.supplier ? await names(db, "suppliers", b._catalogMaster?.catalogSuppliers) : [], cats = can.kategori ? await names(db, "cats", b._catalogMaster?.catalogCats) : [];
     const SM = new Map(sups.map((x) => [x.id, x.nama])), CM = new Map(cats.map((x) => [x.id, x.nama]));
     const brandRows = can.merek ? await all(() => db.from("records").select("id,merek:data->>merek,merk:data->>merk,brand:data->>brand")
       .eq("kind", "items").is("data->>del", null).eq("data->>lokasiId", cur.id)) : [];
@@ -476,12 +479,10 @@ async function view(db: any, b: any) {
 
   const { p, dl } = readPerms(link.permissions);
   b._shareCreatedAt = link.created_at;
-  // Live share: always read current master supplier/category from the same STOCKMASTER records table.
-  // Do not use the master snapshot stored when the share link was created.
-  const liveMeta: any = { ...(link.permissions?._pb_meta ?? {}) };
-  if (p.katalog?.supplier) liveMeta.catalogSuppliers = opts(await names(db, "suppliers"));
-  if (p.katalog?.kategori) liveMeta.catalogCats = opts(await names(db, "cats"));
-  b._catalogMaster = liveMeta;
+  // Use the latest server master records when present. Older app data may only
+  // have supplier/category IDs in item rows, so preserve the link's ID-name map
+  // as a fallback instead of replacing it with an empty array.
+  b._catalogMaster = link.permissions?._pb_meta ?? {};
   const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80), "PB-" + String(link.id).replace(/-/g, "").slice(0, 8).toUpperCase());
   if (res.ok && !b.refresh && !pageNo(b) && !term(b) && !b.sup && !b.cat && !b.st && !b.jn && !b.loc && !b.sid) {
     const visitor = typeof b.visitorKey === "string" && b.visitorKey.length >= 8
