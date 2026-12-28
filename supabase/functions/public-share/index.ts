@@ -67,6 +67,15 @@ function cleanMeta(raw: any, base: any = {}) {
     m.reminderAt = v;
   }
   if (Object.prototype.hasOwnProperty.call(raw, "recipientFavorite")) m.recipientFavorite = raw.recipientFavorite === true;
+  for (const key of ["catalogSuppliers", "catalogCats"] as const) {
+    if (Object.prototype.hasOwnProperty.call(raw, key)) {
+      const rows = Array.isArray(raw[key]) ? raw[key].slice(0, 500) : [];
+      m[key] = rows.map((x: any) => ({
+        id: String(x?.id ?? "").slice(0, 100),
+        nama: String(x?.nama ?? "").trim().slice(0, 120),
+      })).filter((x: any) => x.id && x.nama);
+    }
+  }
   if (Object.prototype.hasOwnProperty.call(raw, "watermark")) m.watermark = String(raw.watermark ?? "").trim().slice(0, 80);
   return m;
 }
@@ -110,8 +119,11 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
     q = q.or(["merek", "merk", "brand"].map((k) => `data->>${k}.eq.${v}`).join(","));
   }
   const { data: rows, count } = must(await q.order("data->>nama").order("id").range(page * 50, page * 50 + 49)) as any;
-  const sups = can.supplier ? await names(db, "suppliers") : [];
-  const cats = can.kategori ? await names(db, "cats") : [];
+  const meta = b._catalogMaster ?? {};
+  const sups = can.supplier ? (Array.isArray(meta.catalogSuppliers) && meta.catalogSuppliers.length
+    ? meta.catalogSuppliers : await names(db, "suppliers")) : [];
+  const cats = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
+    ? meta.catalogCats : await names(db, "cats")) : [];
   const brandRows = can.merek ? await all(() => db.from("records").select("id,merek:data->>merek,merk:data->>merk,brand:data->>brand")
     .eq("kind", "items").is("data->>del", null)) : [];
   const brandNames = brandRows.map((x: any) => String(x.merek ?? x.merk ?? x.brand ?? "").trim().replace(/\\s+/g, " ")).filter(Boolean);
@@ -419,6 +431,7 @@ async function view(db: any, b: any) {
 
   const { p, dl } = readPerms(link.permissions);
   b._shareCreatedAt = link.created_at;
+  b._catalogMaster = link.permissions?._pb_meta ?? {};
   const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80), "PB-" + String(link.id).replace(/-/g, "").slice(0, 8).toUpperCase());
   if (res.ok && !b.refresh && !pageNo(b) && !term(b) && !b.sup && !b.cat && !b.st && !b.jn && !b.loc && !b.sid) {
     const visitor = typeof b.visitorKey === "string" && b.visitorKey.length >= 8
