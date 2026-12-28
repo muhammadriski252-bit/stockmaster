@@ -304,6 +304,19 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('tombol Scan Lokasi tampil di area utama dan mengaktifkan mode QR tanpa membuka fitur tambahan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const button = d.querySelector('#locationScanQuick');
+    expect(button).not.toBeNull();
+    expect(button.closest('details')).toBeNull();
+    expect(button.textContent).toContain('Scan Lokasi');
+    button.click();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.textContent).toContain('Arahkan kamera');
+    expect(d.querySelector('#activeLocation').textContent).toContain('Rak 1');
+    w.close();
+  });
+
   it('scan QR lokasi dari HP memilih rak tanpa menambah jumlah barang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     
@@ -311,7 +324,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     expect(w.scanLocationCode('LOC-R2')).toBe(true);
     expect(d.querySelector('#location').value).toBe('L2');
     expect(d.querySelector('#qty').value).toBe('0');
-    expect(d.querySelector('#locationScanMode').getAttribute('aria-pressed')).toBe('false');
+    expect(d.querySelector('#locationScanQuick').getAttribute('aria-pressed')).toBe('false');
     expect(d.querySelector('#cameraMsg').textContent).toContain('Hitungan barang tidak berubah');
     w.close();
   });
@@ -480,7 +493,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.setLocationScanMode(true);
     expect(w.handleCameraResult('LOC-R2')).toBe(true);
     expect(d.querySelector('#location').value).toBe('L2');
-    expect(d.querySelector('#locationScanMode').getAttribute('aria-pressed')).toBe('false');
+    expect(d.querySelector('#locationScanQuick').getAttribute('aria-pressed')).toBe('false');
     expect(w.handleCameraResult('111')).toBe(true);
     await w.flushScanSaves();
     expect(d.querySelector('#qty').value).toBe('1');
