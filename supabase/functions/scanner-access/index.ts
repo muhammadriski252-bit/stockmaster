@@ -28,14 +28,21 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     const soId=String(b.soId||"");if(!soId)return fail("Sesi SO wajib dipilih.");
     const {data:current,error:currentError}=await db.from("records").select("id,data").eq("kind","sos").eq("id",soId).maybeSingle();if(currentError)throw currentError;
     if(!current||!current.data?.done||current.data?.del)return fail("SO belum selesai atau tidak ditemukan.",409);
-    const supplierIds=[...new Set((Array.isArray(current.data.lines)?current.data.lines:[]).map((l:any)=>String(l.supplierId||"")).filter(Boolean))];
-    if(!supplierIds.length)return json({ok:true,deletedFiles:0,retainedSO:2,message:"Tidak ada supplier teridentifikasi; foto dipertahankan."});
-    const {data:allSO,error:allSOError}=await db.from("records").select("id,data").eq("kind","sos").limit(5000);if(allSOError)throw allSOError;
+    const [{data:allSO,error:allSOError},{data:itemRows,error:itemError},{data:supplierRows,error:supplierError}]=await Promise.all([
+     db.from("records").select("id,data").eq("kind","sos").limit(5000),
+     db.from("records").select("id,data").eq("kind","items").limit(10000),
+     db.from("records").select("id,data").eq("kind","suppliers").limit(5000)
+    ]);if(allSOError||itemError||supplierError)throw allSOError||itemError||supplierError;
+    const itemById=new Map((itemRows||[]).map((x:any)=>[x.id,x.data||{}]));
+    const supplierByName=new Map((supplierRows||[]).filter((x:any)=>!x.data?.del).map((x:any)=>[String(x.data?.nama||"").trim().toLowerCase(),x.id]));
+    const lineSupplierId=(l:any)=>String(l?.supplierId||itemById.get(String(l?.itemId||""))?.supplierId||supplierByName.get(String(l?.supplier||"").trim().toLowerCase())||"");
+    const supplierIds=[...new Set((Array.isArray(current.data.lines)?current.data.lines:[]).map(lineSupplierId).filter(Boolean))];
+    if(!supplierIds.length)return json({ok:true,deletedFiles:0,retainedSO:2,message:"Supplier tidak dapat dipastikan dari data SO; foto dipertahankan aman."});
     const completed=(allSO||[]).filter((x:any)=>x.data?.done&&!x.data?.del);
     const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").limit(5000);if(scanError)throw scanError;
     let deletedFiles=0,deletedRefs=0;const removePaths:string[]=[];
     for(const supplierId of supplierIds){
-     const supplierSOs=completed.filter((x:any)=>(Array.isArray(x.data?.lines)?x.data.lines:[]).some((l:any)=>String(l.supplierId||"")===supplierId))
+     const supplierSOs=completed.filter((x:any)=>(Array.isArray(x.data?.lines)?x.data.lines:[]).some((l:any)=>lineSupplierId(l)===supplierId))
       .sort((a:any,b:any)=>String(b.data.doneAt||b.data.at||"").localeCompare(String(a.data.doneAt||a.data.at||"")));
      const expiredIds=new Set(supplierSOs.slice(2).map((x:any)=>x.id));
      for(const row of scanRows||[]){
