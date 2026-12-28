@@ -24,6 +24,42 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     if(error)throw error;
     return json({ok:true,sessions:data||[],waiting:(data||[]).filter((x:any)=>!x.sync_confirmed).length});
    }
+   if(b.action==="prune_photos"){
+    const soId=String(b.soId||"");if(!soId)return fail("Sesi SO wajib dipilih.");
+    const {data:current,error:currentError}=await db.from("records").select("id,data").eq("kind","sos").eq("id",soId).maybeSingle();if(currentError)throw currentError;
+    if(!current||!current.data?.done||current.data?.del)return fail("SO belum selesai atau tidak ditemukan.",409);
+    const supplierIds=[...new Set((Array.isArray(current.data.lines)?current.data.lines:[]).map((l:any)=>String(l.supplierId||"")).filter(Boolean))];
+    if(!supplierIds.length)return json({ok:true,deletedFiles:0,retainedSO:2,message:"Tidak ada supplier teridentifikasi; foto dipertahankan."});
+    const {data:allSO,error:allSOError}=await db.from("records").select("id,data").eq("kind","sos").limit(5000);if(allSOError)throw allSOError;
+    const completed=(allSO||[]).filter((x:any)=>x.data?.done&&!x.data?.del);
+    const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").limit(5000);if(scanError)throw scanError;
+    let deletedFiles=0,deletedRefs=0;const removePaths:string[]=[];
+    for(const supplierId of supplierIds){
+     const supplierSOs=completed.filter((x:any)=>(Array.isArray(x.data?.lines)?x.data.lines:[]).some((l:any)=>String(l.supplierId||"")===supplierId))
+      .sort((a:any,b:any)=>String(b.data.doneAt||b.data.at||"").localeCompare(String(a.data.doneAt||a.data.at||"")));
+     const expiredIds=new Set(supplierSOs.slice(2).map((x:any)=>x.id));
+     for(const row of scanRows||[]){
+      const rec=row.data||{};if(!expiredIds.has(String(rec.soId||"")))continue;
+      let changed=false;const entries=(Array.isArray(rec.entries)?rec.entries:[]).map((entry:any)=>{
+       if(String(entry.supplierId||"")!==supplierId||!Array.isArray(entry.photos)||!entry.photos.length)return entry;
+       const keep:any[]=[];
+       for(const photo of entry.photos){
+        const path=String(photo?.path||"");
+        const safe=path.startsWith("scanner/"+String(rec.soId)+"/"+String(rec.locationId||"")+"/")&&path.split("/").length===4&&path.endsWith(".jpg");
+        if(safe){removePaths.push(path);deletedRefs++;changed=true;}else keep.push(photo);
+       }
+       return {...entry,photos:keep};
+      });
+      if(changed){const next={...rec,entries};const {error:updateError}=await db.from("records").update({data:next}).eq("kind","scans").eq("id",row.id);if(updateError)throw updateError;row.data=next;}
+     }
+    }
+    for(let i=0;i<removePaths.length;i+=100){
+     const batch=[...new Set(removePaths.slice(i,i+100))];if(!batch.length)continue;
+     const {data:removed,error:removeError}=await db.storage.from("photos").remove(batch);if(removeError)throw removeError;
+     deletedFiles+=(removed||[]).length;
+    }
+    return json({ok:true,deletedFiles,deletedRefs,retainedSO:2,message:"Retensi foto per supplier selesai."});
+   }
    if(b.action==="photos"){
     const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO terlebih dahulu.");
     const {data:so,error:soError}=await db.from("records").select("id").eq("kind","sos").eq("id",soId).maybeSingle();if(soError)throw soError;if(!so)return fail("Sesi SO tidak ditemukan.",404);
