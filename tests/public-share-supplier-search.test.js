@@ -1,3 +1,21 @@
+describe('Pusat Berbagi — sinkronisasi master hilang',()=>{
+  it('mendeteksi master supplier/kategori yang hilang di server dan menghapus penanda rev lama agar diunggah ulang',()=>{
+    const start=app.indexOf('async function pbResyncMissingMasters()');
+    const end=app.indexOf('async function pbEnsureSourceSynced()',start);
+    const sync=app.slice(start,end);
+    expect(sync).toContain('for(const kind of ["suppliers","cats"])');
+    expect(sync).toContain('/rest/v1/records?select=id&kind=eq.');
+    expect(sync).toContain('delete SY.rev[kind+"|"+id]');
+    expect(sync).toContain('await put("sync",SY)');
+    const ensureStart=app.indexOf('async function pbEnsureSourceSynced()');
+    const ensureEnd=app.indexOf('async function pbLoad()',ensureStart);
+    expect(app.slice(ensureStart,ensureEnd)).toContain('await pbResyncMissingMasters()');
+    const loadStart=app.indexOf('async function pbLoad()');
+    const loadEnd=app.indexOf('async function pbCreate',loadStart);
+    expect(app.slice(loadStart,loadEnd)).toContain('await pbResyncMissingMasters()');
+  });
+});
+
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 const page=readFileSync('katalog.html','utf8');
