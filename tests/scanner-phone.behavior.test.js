@@ -9,10 +9,12 @@ async function phone() {
   const script = [...dom.window.document.scripts].find(x => x.textContent.includes('const API='));
   if (!script) throw new Error('Scanner HP script tidak ditemukan');
   dom.window.eval(script.textContent);
-  dom.window.fetch = async () => ({ ok:true, json:async()=>({ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'},{id:'L2',nama:'Rak 2',kode:'R2',barcode:'LOC-R2'}],items:[
+  const openData = {ok:true,so:{id:'SO-1',no:'SO-1'},suppliers:[],categories:[],locations:[{id:'L1',nama:'Rak 1',kode:'R1'},{id:'L2',nama:'Rak 2',kode:'R2',barcode:'LOC-R2'}],items:[
     {id:'A',nama:'Barang A',barcode:'111',barcodes:[],supplierId:'S1',categoryId:'C1',supplierName:'Supplier Satu',categoryName:'Kategori A'},
     {id:'B',nama:'Barang B',barcode:'222',barcodes:[],supplierId:'S1',categoryId:'C1'}
-  ]}) });
+  ]};
+  dom.window.__scannerOpenData = openData;
+  dom.window.fetch = async () => ({ ok:true, json:async()=>openData });
   dom.window.document.querySelector('#code').value = '0123456789ABCDEF';
   await dom.window.document.querySelector('#connect').onclick();
   dom.window.document.querySelector('#petugas').value = 'Petugas Uji';
@@ -413,12 +415,12 @@ describe('Scanner HP — perilaku input dan kamera', () => {
 
   it('mengurutkan nama barang A-Z secara alami tanpa mengubah data hitungan', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
-    w.eval(`ctx.items = [
+    w.__scannerOpenData.items = [
       {id:'Z',nama:'Zebra',categoryId:'C1'},
       {id:'N10',nama:'Rak 10',categoryId:'C1'},
       {id:'A',nama:'Angsa',categoryId:'C1'},
       {id:'N2',nama:'Rak 2',categoryId:'C1'}
-    ]`);
+    ];
     w.renderItems();
     expect([...d.querySelectorAll('#items .item b')].map(x=>x.textContent))
       .toEqual(['Angsa','Rak 2','Rak 10','Zebra']);
