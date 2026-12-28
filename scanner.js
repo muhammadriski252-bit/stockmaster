@@ -547,7 +547,7 @@ async function scannerAdminAccessCall(payload){
   }catch(e){}
   if(!token)throw new Error("Sesi login Admin tidak ditemukan. Silakan login ulang.");
   const res=await fetch("https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access",{
-    method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+    method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR","Authorization":"Bearer "+token},
     body:JSON.stringify(payload)
   });
   const data=await res.json().catch(()=>({}));
