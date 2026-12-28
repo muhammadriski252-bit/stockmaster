@@ -469,4 +469,40 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+
+  it('setelah QR lokasi dipindai, kamera otomatis kembali ke mode barang dan scan berikutnya memakai lokasi terpilih', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true,itemKey:'item:A'})};
+    };
+    w.setLocationScanMode(true);
+    expect(w.handleCameraResult('LOC-R2')).toBe(true);
+    expect(d.querySelector('#location').value).toBe('L2');
+    expect(d.querySelector('#locationScanMode').getAttribute('aria-pressed')).toBe('false');
+    expect(w.handleCameraResult('111')).toBe(true);
+    await w.flushScanSaves();
+    expect(d.querySelector('#qty').value).toBe('1');
+    expect(sent[0]).toMatchObject({action:'save',itemId:'A',locationId:'L2',quantity:1});
+    w.close();
+  });
+
+  it('hitungan manual juga memakai lokasi terakhir yang dipilih melalui QR lokasi', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true,itemKey:'item:B'})};
+    };
+    w.setLocationScanMode(true);
+    expect(w.scanLocationCode('LOC-R2')).toBe(true);
+    w.pick('B');
+    d.querySelector('#qty').value = '4';
+    await d.querySelector('#save').onclick();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({action:'save',itemId:'B',locationId:'L2',quantity:4});
+    w.close();
+  });
+
 });
