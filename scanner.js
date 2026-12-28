@@ -608,7 +608,7 @@ async function scannerAdminListCodes(){
       const sync=x.sync_confirmed?'Sinkronisasi dikonfirmasi':x.connected_at?'Pernah terhubung · belum konfirmasi':'Belum pernah terhubung';
       const pending=Number(x.pending_count)||0;
       const last=x.last_used_at?new Date(x.last_used_at).toLocaleString("id-ID"):"-";
-      return '<tr data-code-row="'+esc(id)+'"><td>'+esc(x.so_id||"-")+'</td><td data-status>'+(active?'Aktif':'Dicabut')+'</td><td>'+esc(sync)+'</td><td>'+pending+'</td><td>'+esc(last)+'</td><td>'+esc(expiry)+'</td><td>'+(active?'<button type="button" data-revoke="'+esc(id)+'">Cabut</button>':'-')+'</td></tr>';
+      return '<tr data-code-row="'+esc(id)+'"><td>'+esc(x.so_no||x.so_id||"-")+'</td><td data-status>'+(active?'Aktif':'Dicabut')+'</td><td>'+esc(sync)+'</td><td>'+pending+'</td><td>'+esc(last)+'</td><td>'+esc(expiry)+'</td><td>'+(active?'<button type="button" data-revoke="'+esc(id)+'">Cabut</button>':'-')+'</td></tr>';
     }).join(""):'<tr><td colspan="7">Belum ada riwayat kode Scanner.</td></tr>';
     document.getElementById("scanner-code-history-overlay")?.remove();
     const overlay=document.createElement("div");
