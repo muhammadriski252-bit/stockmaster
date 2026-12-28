@@ -101,7 +101,7 @@ describe('Generator Lokasi & Rak fleksibel', () => {
 
   it('mempertahankan cetak barcode dan sinkronisasi kind locs yang sudah ada', () => {
     expect(html).toContain('function cetakLabel(id)');
-    expect(html).toContain('const KINDS=["items","suppliers","cats","locs"');
+    expect(html).toContain('const KINDS=["items","suppliers","soSchedules","cats","locs"');
   });
 
   it('generator benar-benar membentuk sekat untuk Display dan Perakit', () => {
