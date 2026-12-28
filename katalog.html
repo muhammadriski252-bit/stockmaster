@@ -116,7 +116,7 @@ $("home").onclick=()=>{if(menus.length>1){reset();if(!PREVIEW)history.pushState(
 $("back").onclick=()=>buka("lokasi");
 $("reload").onclick=()=>section?load():(menus=[],load());
 $("gate").onsubmit=e=>{e.preventDefault();pin=$("pin").value.trim();load()};
-$("q").oninput=()=>{clearTimeout(timer);timer=setTimeout(load,500)};$("clearQ").onclick=()=>{$("q").value="";load()};for(const k of[...FIL,"urut"])$(k).onchange=()=>load();
+$("q").oninput=()=>{clearTimeout(timer);timer=setTimeout(load,500)};$("clearQ").onclick=()=>{$("q").value="";load()};for(const k of[...FIL.filter(k=>k!=="sup"),"urut"])$(k).onchange=()=>load();$("sup").onchange=()=>{$("cat").value="";load()};
 $("viewCard").onclick=()=>setView("card");$("viewTable").onclick=()=>setView("table");$("compactToggle").onclick=()=>{compactMode=!compactMode;document.body.classList.toggle("compact",compactMode);$("compactToggle").classList.toggle("on",compactMode)};
 $("more").onclick=()=>load(true);
 async function fetchAllRows(){
