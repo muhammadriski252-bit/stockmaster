@@ -583,7 +583,7 @@ async function scannerAdminCreateCode(soId){
       box.hidden=false;
       box.innerHTML='<b>Tautan Scanner siap dibagikan</b><p class="mu" style="font-size:12px">Khusus sesi '+esc(so.no||so.id)+'. Berlaku sampai '+esc(new Date(d.expiresAt).toLocaleString("id-ID"))+'.</p><input id="scanner-so-share-url" readonly value="'+esc(url.href)+'" style="width:100%;margin:6px 0"><div class="row"><button type="button" onclick="scannerCopySOShareLink()">Salin Tautan</button><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="'+esc(url.href)+'">Buka Scanner</a></div>';
     }else alert("Tautan Scanner: "+url.href);
-    scannerAdminListCodes();
+    // Jangan buka modal riwayat otomatis; biarkan tautan tetap terlihat untuk disalin/dibagikan.
   }catch(e){alert(e.message);}
 }
 async function scannerCopySOShareLink(){
