@@ -540,12 +540,20 @@ if(typeof arcDetail==="function"){
 async function scannerAdminAccessCall(payload){
   let token="";
   try{
-    for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i);if(!k||!k.includes("auth-token"))continue;
-      const v=JSON.parse(localStorage.getItem(k)||"{}");if(v.access_token){token=v.access_token;break;}
+    // STOCKMASTER PRO menyimpan sesi Admin pada IndexedDB (KV "auth"),
+    // lalu mengekspos objek sesi aktif sebagai AU: {access, refresh, exp}.
+    // Jangan mencari key auth-token di localStorage karena aplikasi tidak memakai format itu.
+    if(typeof AU!=="undefined"&&AU&&AU.access){
+      if(AU.exp&&Date.now()>AU.exp-60000){
+        if(typeof window.token==="function")await window.token("refresh_token",{refresh_token:AU.refresh});
+        else if(typeof token==="function")await token("refresh_token",{refresh_token:AU.refresh});
+      }
+      token=AU.access||"";
     }
-  }catch(e){}
-  if(!token)throw new Error("Sesi login Admin tidak ditemukan. Silakan login ulang.");
+  }catch(e){
+    throw new Error("Sesi Admin gagal diperbarui: "+(e?.message||"periksa koneksi lalu coba lagi."));
+  }
+  if(!token)throw new Error("Sesi Admin tidak terbaca dari aplikasi utama. Muat ulang aplikasi dan pastikan login Admin masih aktif.");
   const res=await fetch("https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access",{
     method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR","Authorization":"Bearer "+token},
     body:JSON.stringify(payload)
