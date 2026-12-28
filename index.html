@@ -1964,7 +1964,7 @@ async function pull(){const M=local();let from=0,max=SY.cur,added=new Set(),chan
   if(!rows.length)break;from+=rows.length}
  added.forEach(k=>{const t=x=>String(x.at||"");S[k].sort((a,b)=>k==="snaps"?t(b).localeCompare(t(a)):t(a).localeCompare(t(b)))});
  SY.cur=max;return changed}
-async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key];if(!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
+async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key],reconcile=["items","suppliers"].includes(o.kind);if(reconcile||!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
  let bad=0;for(let i=0;i<todo.length;){const b=[];let size=0;while(i<todo.length&&b.length<300&&size<1e6){b.push(todo[i]);size+=JSON.stringify(todo[i].body).length;i++}
   const res=await(await api("/rest/v1/rpc/push_records",{method:"POST",body:JSON.stringify({p:b.map(t=>t.body)})})).json();
   res.forEach((r,n)=>{const t=b[n];if(r.status==="ok")SY.rev[t.key]=[r.rev,t.h];else if(r.status==="conflict"&&r.data&&r.data.purged){buang(r.kind,r.id,r.data.del);SY.rev[t.key]=[r.rev,hsh(canon(r.data))]}else if(r.status==="conflict"&&t.body.data.purged)SY.rev[t.key]=[r.rev,hsh(canon(r.data))];else if(r.status==="conflict")SY.conf[t.key]={kind:r.kind,id:r.id,data:r.data,rev:r.rev};else bad++});
