@@ -158,9 +158,10 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   const signed = paths.length ? (must(await db.storage.from("photos").createSignedUrls(paths, 600)) as any).data : [];
   const url = new Map(signed.map((x: any) => [x.path, x.signedUrl]));
   photos.sort((a: any, b: any) => PT.indexOf(a.data.type) - PT.indexOf(b.data.type));
+  const supplierCountRows = term(b) ? await all(() => db.from("records").select("id,data").eq("kind", "items").is("data->>del", null).order("id")) : allRows;
   const supplierList = opts(sups).map((s: any) => {
     const id = String(s.id), name = String(s.nama).trim().toLocaleLowerCase("id");
-    const jumlah = allRows.filter((r: any) => String(r.data?.supplierId ?? "") === id ||
+    const jumlah = supplierCountRows.filter((r: any) => String(r.data?.supplierId ?? "") === id ||
       String(r.data?.supplier ?? r.data?.namaSupplier ?? "").trim().toLocaleLowerCase("id") === name).length;
     return { ...s, jumlah };
   });
