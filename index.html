@@ -4694,8 +4694,14 @@ async function pbLoad(){if(pbLoading)return;pbLoading=true;try{
  // Pusat Berbagi harus membaca sumber master yang sama dengan aplikasi utama.
  // Pastikan data lokal Admin dikirim ke Supabase sebelum metadata link diperbarui.
  if(AU&&db&&navigator.onLine&&Date.now()-pbLastSourceSync>30000){
+  const wait=()=>new Promise(r=>setTimeout(r,250)),until=Date.now()+180000;
+  while(syBusy&&Date.now()<until)await wait();
+  if(syBusy)throw Error("Sinkronisasi masih berjalan terlalu lama.");
   await pbResyncMissingMasters();
-  await sync();pbLastSourceSync=Date.now();
+  await sync();
+  while(syBusy&&Date.now()<until)await wait();
+  if(syBusy)throw Error("Sinkronisasi masih berjalan terlalu lama.");
+  pbLastSourceSync=Date.now();
   if(Object.keys(SY.conf||{}).length)PB.msg="Ada konflik sinkronisasi. Sebagian data belum dapat diperbarui ke Pusat Berbagi.";
   else if(syState==="gagal")PB.msg="Sinkronisasi sumber data gagal. Periksa status sinkronisasi sebelum membagikan katalog.";
  }
