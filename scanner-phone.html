@@ -102,7 +102,8 @@ async function readLabelOCR(file){
 }
 window.readLabelOCR=readLabelOCR;
 
-function updateActiveLocation(){const el=$("activeLocation");if(!el)return;const loc=ctx?.locations?.find(x=>x.id===$("location").value);el.textContent=loc?"📍 Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"Lokasi dipilih"):"Lokasi aktif: belum dipilih";}\nfunction scanLocationCode(raw){
+function updateActiveLocation(){const el=$("activeLocation");if(!el)return;const loc=ctx?.locations?.find(x=>x.id===$("location").value);el.textContent=loc?"📍 Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"Lokasi dipilih"):"Lokasi aktif: belum dipilih";}
+function scanLocationCode(raw){
  const value=String(raw||"").trim().toLowerCase();if(!value)return false;
  const loc=ctx?.locations?.find(x=>[x.kode,x.barcode,x.barcodeLokasi,x.qr,x.id].some(v=>String(v||"").trim().toLowerCase()===value));
  if(!loc){msg("cameraMsg","Kode lokasi tidak ditemukan pada sesi SO ini: "+raw);return false}
