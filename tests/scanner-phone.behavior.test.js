@@ -15,6 +15,8 @@ async function phone() {
   ]}) });
   dom.window.document.querySelector('#code').value = '0123456789ABCDEF';
   await dom.window.document.querySelector('#connect').onclick();
+  dom.window.document.querySelector('#petugas').value = 'Petugas Uji';
+  dom.window.document.querySelector('#location').value = 'L1';
   return dom;
 }
 
@@ -30,6 +32,43 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     d.querySelector('#qty').value = '3';
     w.pick('B');
     expect(d.querySelector('#qty').value).toBe('3');
+    w.close();
+  });
+
+  it('setiap scan barcode otomatis menyimpan snapshot hitungan berurutan ke sesi SO', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true,itemKey:'item:A'})};
+    };
+    w.scanUnit('111');
+    w.scanUnit('111');
+    await w.flushScanSaves();
+    expect(d.querySelector('#qty').value).toBe('2');
+    expect(sent.map(x=>x.quantity)).toEqual([1,2]);
+    expect(sent.every(x=>x.action==='save'&&x.itemId==='A'&&x.locationId==='L1')).toBe(true);
+    expect(d.querySelector('#saveMsg').textContent).toContain('tersimpan otomatis');
+    w.close();
+  });
+
+  it('scan saat offline otomatis masuk antrean lokal dan hanya versi jumlah terbaru disinkronkan', async () => {
+    const dom = await phone(), w = dom.window;
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
+    w.scanUnit('111');
+    w.scanUnit('111');
+    await w.flushScanSaves();
+    const key='stockmaster_scanner_pending_v1:SO-1';
+    const queued=JSON.parse(w.localStorage.getItem(key));
+    expect(queued).toHaveLength(1);
+    expect(queued[0].quantity).toBe(2);
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:true});
+    const sent=[];
+    w.fetch=async(_url,options)=>{sent.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true})}};
+    await w.syncPending();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].quantity).toBe(2);
+    expect(w.localStorage.getItem(key)).toBeNull();
     w.close();
   });
 
@@ -83,6 +122,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
       sent.push(JSON.parse(options.body));
       return {ok:true,json:async()=>({ok:true})};
     };
+    d.querySelector('#petugas').value = '';
     w.pick('A');
     d.querySelector('#location').value = 'L1';
     d.querySelector('#qty').value = '2';
