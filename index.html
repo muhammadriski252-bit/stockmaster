@@ -1964,7 +1964,41 @@ async function pull(){const M=local();let from=0,max=SY.cur,added=new Set(),chan
   if(!rows.length)break;from+=rows.length}
  added.forEach(k=>{const t=x=>String(x.at||"");S[k].sort((a,b)=>k==="snaps"?t(b).localeCompare(t(a)):t(a).localeCompare(t(b)))});
  SY.cur=max;return changed}
-async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key],reconcile=["items","suppliers"].includes(o.kind);if(reconcile||!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
+async function reconcileMaster(){
+ const M=local(),server=new Set();let from=0,changed=false;
+ for(;;){
+  const rows=await(await api(`/rest/v1/records?select=kind,id,data,rev,updated_at&kind=in.(items,suppliers)&order=kind,id&limit=500&offset=${from}`)).json();
+  for(const r of rows){
+   const key=r.kind+"|"+r.id,h=hsh(canon(r.data)),known=SY.rev[key],l=M.get(key),conf=SY.conf[key];
+   server.add(key);
+   if(r.data&&r.data.purged){buang(r.kind,r.id,r.data.del);delete SY.conf[key];SY.rev[key]=[r.rev,h];changed=true;continue}
+   if(l&&l.x.purged){SY.rev[key]=[r.rev,h];continue}
+   if(l){
+    const lh=hsh(canon(l.x));
+    if(conf){
+     if(lh===h){delete SY.conf[key];SY.rev[key]=[r.rev,h];}
+     else if(known&&lh===known[1]){place(r.kind,r.data);delete SY.conf[key];SY.rev[key]=[r.rev,h];changed=true;}
+     else{conf.data=r.data;conf.rev=r.rev;}
+     continue;
+    }
+    if(known&&known[0]>=r.rev)continue;
+    if(lh!==h&&(!known||lh!==known[1])){SY.conf[key]={kind:r.kind,id:r.id,data:r.data,rev:r.rev};continue;}
+    if(lh!==h){place(r.kind,r.data);changed=true;}
+   }else{(S[r.kind]||(S[r.kind]=[])).push(r.data);changed=true;}
+   SY.rev[key]=[r.rev,h];
+  }
+  if(!rows.length)break;
+  from+=rows.length;
+ }
+ const current=local();
+ current.forEach((o,key)=>{
+  if(!["items","suppliers"].includes(o.kind)||server.has(key))return;
+  delete SY.conf[key];
+  delete SY.rev[key];
+ });
+ return changed;
+}
+async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key];if(!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
  let bad=0;for(let i=0;i<todo.length;){const b=[];let size=0;while(i<todo.length&&b.length<300&&size<1e6){b.push(todo[i]);size+=JSON.stringify(todo[i].body).length;i++}
   const res=await(await api("/rest/v1/rpc/push_records",{method:"POST",body:JSON.stringify({p:b.map(t=>t.body)})})).json();
   res.forEach((r,n)=>{const t=b[n];if(r.status==="ok")SY.rev[t.key]=[r.rev,t.h];else if(r.status==="conflict"&&r.data&&r.data.purged){buang(r.kind,r.id,r.data.del);SY.rev[t.key]=[r.rev,hsh(canon(r.data))]}else if(r.status==="conflict"&&t.body.data.purged)SY.rev[t.key]=[r.rev,hsh(canon(r.data))];else if(r.status==="conflict")SY.conf[t.key]={kind:r.kind,id:r.id,data:r.data,rev:r.rev};else bad++});
@@ -1979,7 +2013,7 @@ async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syM
   const nextScope="u:"+AU.uid+":"+verifiedRole;if(nextScope!==storageScope){AU.role=verifiedRole;storageScope=nextScope;await put("auth",AU);if(verifiedRole==="admin")await migrateLegacyForAdmin(AU.uid);SY=freshSync();await load();SY=await getK("sync")||freshSync();render()}else{AU.role=verifiedRole;await put("auth",AU)}
   betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
-  if(cur==="Akun dan Pengaturan")render();let ch=await pull();ch=!!gabungKonflik()||ch;let bad=await push();if(gabungKonflik()){ch=true;bad+=await push()}const x0=0,pb=await photoSync(),nc=Object.keys(SY.conf).length;
+  if(cur==="Akun dan Pengaturan")render();let ch=await pull();ch=await reconcileMaster()||ch;ch=!!gabungKonflik()||ch;let bad=await push();if(gabungKonflik()){ch=true;bad+=await push()}const x0=0,pb=await photoSync(),nc=Object.keys(SY.conf).length;
   if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
   syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
   syState=bad||pb?"gagal":"ok";syAt=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
