@@ -1,0 +1,26 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+const page=readFileSync('katalog.html','utf8');
+const edge=readFileSync('supabase/functions/public-share/index.ts','utf8');
+describe('Pusat Berbagi — pencarian supplier katalog',()=>{
+  it('menyediakan satu kolom pencarian supplier dengan saran khusus dan jumlah barang',()=>{
+    expect(page).toContain('id="supSearch"');
+    expect(page).toContain('id="supSuggest"');
+    expect(page).toContain('pb-supplier-option');
+    expect(page).toContain('toLocaleString("id-ID")+" barang"');
+    expect(page).not.toContain('<select id="sup" hidden>');
+  });
+  it('menghitung jumlah barang supplier dari master barang termasuk data supplier lama berbasis nama',()=>{
+    const start=edge.indexOf('const supplierCountRows');
+    const end=edge.indexOf('return {\n    total: count',start);
+    const block=edge.slice(start,end);
+    expect(block).toContain('supplierId');
+    expect(block).toContain('namaSupplier');
+    expect(block).toContain('jumlah');
+    expect(block).toContain('supplierCountRows.filter');
+  });
+  it('jumlah supplier tidak ikut menyempit saat pencarian nama barang digunakan',()=>{
+    expect(edge).toContain('term(b) ? await all(() => db.from("records").select("id,data")');
+    expect(edge).toContain('const supplierCountRows = term(b)');
+  });
+});
