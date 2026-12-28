@@ -299,7 +299,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
     await d.querySelector('#uploadPhoto').onclick();
     expect(sent).toHaveLength(1);
-    expect(d.querySelector('#photoMsg').textContent).toContain('offline');
+    expect(d.querySelector('#photoMsg').textContent).toContain('koneksi internet');
     w.close();
   });
 
