@@ -13,14 +13,10 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
     const parent = new JSDOM('', { runScripts: 'outside-only', url: 'https://stockmaster.test/' });
     const popup = new JSDOM('', { runScripts: 'dangerously', url: 'https://stockmaster.test/scanner-history' });
     const calls = [];
-    Object.defineProperty(popup.window, 'opener', { configurable: true, value: parent.window });
-    popup.window.confirm = () => true;
-    popup.window.alert = () => {};
     parent.window.esc = value => String(value ?? '').replace(/[&<>"]/g, c => ({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
     })[c]);
     parent.window.alert = () => {};
-    parent.window.open = () => popup.window;
     parent.window.scannerAdminAccessCall = async payload => {
       if (payload.action === 'list') return { sessions: [{
         id: 'session-123', so_id: 'SO-TEST', is_active: true,
@@ -32,15 +28,13 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
     parent.window.eval(adminListFunction);
     await parent.window.scannerAdminListCodes();
 
-    const button = popup.window.document.querySelector('[data-revoke="session-123"]');
+    const button = parent.window.document.querySelector('[data-revoke="session-123"]');
     expect(button).not.toBeNull();
     button.click();
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(calls).toContainEqual({ action: 'revoke', id: 'session-123' });
-    expect(popup.window.document.querySelector('[data-status]').textContent).toBe('Dicabut');
-    expect(popup.window.document.querySelector('[data-revoke]')).toBeNull();
-    parent.window.close();
-    popup.window.close();
+    expect(parent.window.document.querySelector('[data-status]').textContent).toBe('Dicabut');
+    expect(parent.window.document.querySelector('[data-revoke]')).toBeNull();
   });
 
   it('menampilkan keadaan kosong tanpa tombol cabut palsu', async () => {
@@ -49,13 +43,10 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
     Object.defineProperty(popup.window, 'opener', { configurable: true, value: parent.window });
     parent.window.esc = value => String(value ?? '');
     parent.window.alert = () => {};
-    parent.window.open = () => popup.window;
     parent.window.scannerAdminAccessCall = async () => ({ sessions: [] });
     parent.window.eval(adminListFunction);
     await parent.window.scannerAdminListCodes();
-    expect(popup.window.document.body.textContent).toContain('Belum ada riwayat kode Scanner');
-    expect(popup.window.document.querySelector('[data-revoke]')).toBeNull();
-    parent.window.close();
-    popup.window.close();
+    expect(parent.window.document.body.textContent).toContain('Belum ada riwayat kode Scanner');
+    expect(parent.window.document.querySelector('[data-revoke]')).toBeNull();
   });
 });
