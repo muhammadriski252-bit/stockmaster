@@ -27,3 +27,15 @@ describe('Pusat Berbagi — pencarian supplier katalog',()=>{
     expect(edge).toContain('const supplierCountRows = term(b)');
   });
 });
+
+describe('Pusat Berbagi — sumber data utama',()=>{
+  it('menyinkronkan data aplikasi utama ke Supabase sebelum memperbarui daftar link dan metadata katalog',()=>{
+    const start=page.indexOf('async function pbLoad()');
+    const end=page.indexOf('async function pbCreate',start);
+    const block=page.slice(start,end);
+    expect(block).toContain('await sync()');
+    expect(block.indexOf('await sync()')).toBeLessThan(block.indexOf('pbCall({action:"list"})'));
+    expect(block).toContain('pbCatalogMeta()');
+    expect(block).toContain('Object.keys(SY.conf||{}).length');
+  });
+});
