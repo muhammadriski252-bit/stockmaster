@@ -4650,10 +4650,18 @@ lokasi:["Lokasi dan Rak",[["rak","Nomor rak",1],["detail","Jenis, area, tingkat"
 function pbPerms(){const o={};for(const[k,p]of Object.entries(PB.f.m))if(p.on)o[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!p[a[0]]]));return o}
 function pbMenu(k,on){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=on;render()}
 function pbAll(){for(const k in PBM){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=true}render()}
-async function pbLoad(){try{
+let pbLoading=false,pbLastSourceSync=0;
+async function pbLoad(){if(pbLoading)return;pbLoading=true;try{
+ // Pusat Berbagi harus membaca sumber master yang sama dengan aplikasi utama.
+ // Pastikan data lokal Admin dikirim ke Supabase sebelum metadata link diperbarui.
+ if(AU&&db&&navigator.onLine&&Date.now()-pbLastSourceSync>30000){
+  await sync();pbLastSourceSync=Date.now();
+  if(Object.keys(SY.conf||{}).length)PB.msg="Ada konflik sinkronisasi. Sebagian data belum dapat diperbarui ke Pusat Berbagi.";
+  else if(syState==="gagal")PB.msg="Sinkronisasi sumber data gagal. Periksa status sinkronisasi sebelum membagikan katalog.";
+ }
  PB.local=await getK("sharelinks")||{};
  PB.links=(await pbCall({action:"list"})).links;
- PB.msg="";
+ if(!PB.msg)PB.msg="";
  const meta=pbCatalogMeta();
  for(const l of PB.links){
   const p=l.permissions?.katalog||{};
@@ -4665,6 +4673,7 @@ async function pbLoad(){try{
   }
  }
  }catch(e){PB.links=[];PB.msg="Gagal memuat daftar link"+(e.status?" ("+e.status+")":"")+"."}
+ finally{pbLoading=false}
  if(cur==="Pusat Berbagi")render()}
 async function pbCreate(btn){const f=PB.f,perms=pbPerms();if(!Object.keys(perms).length)return toast("Pilih minimal satu menu.");if(f.pin&&!/^[0-9A-Za-z]{4,20}$/.test(f.pin))return toast("PIN harus 4-20 huruf/angka.");btn.disabled=true;try{const r=await pbCall({action:"create",title:f.t,days:+f.d,pin:f.pin,download:f.dl,permissions:perms,meta:{...(perms.katalog?.supplier?{catalogSuppliers:pbCatalogMeta().catalogSuppliers}:{}),...(perms.katalog?.kategori?{catalogCats:pbCatalogMeta().catalogCats}:{})}});PB.local=await getK("sharelinks")||{};PB.local[r.id]=r.token;if(!await put("sharelinks",PB.local))toast("Link tidak tersimpan di HP ini. Salin sekarang.");f.pin="";await pbLoad();toast("Link dibuat.")}catch(e){btn.disabled=false;toast("Gagal membuat link.")}}
 async function pbCopy(id){const u=pbUrl(PB.local[id]);try{await navigator.clipboard.writeText(u);toast("Link disalin.")}catch(e){prompt("Salin link ini:",u)}}
