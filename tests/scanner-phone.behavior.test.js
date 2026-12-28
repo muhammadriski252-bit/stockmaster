@@ -94,6 +94,28 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+  it('barang tanpa barcode dapat dipilih dari pencarian lalu disimpan melalui hitungan manual', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sent = [];
+    w.fetch = async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true,itemKey:'item:A'})};
+    };
+    const picker = d.querySelector('#manualPicker');
+    expect(picker.querySelector('summary').textContent).toContain('tanpa barcode');
+    expect(picker.textContent).toContain('Simpan Hitungan Manual');
+    picker.open = true;
+    w.pick('A');
+    d.querySelector('#petugas').value = 'Petugas Uji';
+    d.querySelector('#location').value = 'L1';
+    d.querySelector('#qty').value = '3';
+    await d.querySelector('#save').onclick();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({action:'save',itemId:'A',quantity:3,locationId:'L1',device:'HP Petugas · Petugas Uji'});
+    expect(d.querySelector('#saveMsg').textContent).toContain('berhasil');
+    w.close();
+  });
+
   it('membuka pilihan manual hanya jika barcode tidak dikenali', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.scanUnit('KODE-TIDAK-DIKENAL');
