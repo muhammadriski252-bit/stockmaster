@@ -108,55 +108,68 @@ async function itemFlags(db: any) {
 
 async function katalog(db: any, b: any, can: any, dl: boolean) {
   const page = pageNo(b);
-  let q = db.from("records").select("id,data,updated_at", { count: "exact" }).eq("kind", "items").is("data->>del", null);
-  const s = term(b).replace(/[,()"\\*%]/g, "_");
+  let q = db.from("records").select("id,data,updated_at").eq("kind", "items").is("data->>del", null);
+  const s = term(b).replace(/[,()"\\\\*%]/g, "_");
   const fields = can.kode ? ["nama","sku","kode"] : ["nama"];
   if (s) q = q.or(fields.map((f) => `data->>${f}.ilike.*${s}*`).join(","));
-  if (can.supplier && b.sup) q = q.eq("data->>supplierId", String(b.sup));
-  if (can.kategori && b.cat) q = q.eq("data->>kategoriId", String(b.cat));
-  if (can.merek && b.brand) {
-    const v = JSON.stringify(String(b.brand).trim());
-    q = q.or(["merek", "merk", "brand"].map((k) => `data->>${k}.eq.${v}`).join(","));
-  }
-  const { data: rows, count } = must(await q.order("data->>nama").order("id").range(page * 50, page * 50 + 49)) as any;
+  // Filter supplier/kategori dilakukan setelah membaca master ID + nama agar tidak gagal
+  // ketika data lama menyimpan nama supplier, sementara data baru menyimpan supplierId.
+  const allRows = await all(() => q.order("data->>nama").order("id"));
   const meta = b._catalogMaster ?? {};
   const sups = can.supplier ? (Array.isArray(meta.catalogSuppliers) && meta.catalogSuppliers.length
     ? meta.catalogSuppliers : await names(db, "suppliers")) : [];
-  let cats = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
+  const catsAll = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
     ? meta.catalogCats : await names(db, "cats")) : [];
-  // Saat supplier dipilih, tampilkan hanya kategori yang benar-benar dipakai barang supplier tersebut.
-  if (can.supplier && can.kategori && b.sup) {
-    const supplierItems = await all(() => db.from("records").select("data")
-      .eq("kind", "items").is("data->>del", null).eq("data->>supplierId", String(b.sup)));
-    const categoryIds = new Set(supplierItems.map((x: any) => String(x.data?.kategoriId ?? "")).filter(Boolean));
-    cats = cats.filter((x: any) => categoryIds.has(String(x.id)));
+  const SM = new Map(sups.map((x: any) => [String(x.id), String(x.nama)]));
+  const supplierByName = new Map(sups.map((x: any) => [String(x.nama).trim().toLocaleLowerCase("id"), String(x.id)]));
+  const selectedSupplier = b.sup ? (SM.has(String(b.sup)) ? String(b.sup) : supplierByName.get(String(b.sup).trim().toLocaleLowerCase("id")) || "") : "";
+  const supplierMatches = (d: any) => {
+    if (!b.sup || !can.supplier) return true;
+    const sid = String(d.supplierId ?? "");
+    const sname = String(d.supplier ?? d.namaSupplier ?? "").trim().toLocaleLowerCase("id");
+    return (selectedSupplier && sid === selectedSupplier) || sid === String(b.sup) ||
+      sname === String(b.sup).trim().toLocaleLowerCase("id") ||
+      (selectedSupplier && sname === String(SM.get(selectedSupplier) ?? "").trim().toLocaleLowerCase("id"));
+  };
+  let rows = allRows.filter((r: any) => supplierMatches(r.data));
+  const supplierCategoryIds = new Set(rows.map((r: any) => String(r.data?.kategoriId ?? "")).filter(Boolean));
+  let cats = b.sup && can.supplier && can.kategori
+    ? catsAll.filter((x: any) => supplierCategoryIds.has(String(x.id))) : catsAll;
+  if (can.kategori && b.cat) rows = rows.filter((r: any) => String(r.data?.kategoriId ?? "") === String(b.cat));
+  if (can.merek && b.brand) {
+    const brand = String(b.brand).trim().toLocaleLowerCase("id");
+    rows = rows.filter((r: any) => String(r.data?.merek ?? r.data?.merk ?? r.data?.brand ?? "").trim().toLocaleLowerCase("id") === brand);
   }
-  const brandRows = can.merek ? await all(() => db.from("records").select("id,merek:data->>merek,merk:data->>merk,brand:data->>brand")
-    .eq("kind", "items").is("data->>del", null)) : [];
-  const brandNames = brandRows.map((x: any) => String(x.merek ?? x.merk ?? x.brand ?? "").trim().replace(/\\s+/g, " ")).filter(Boolean);
-  const brands = [...new Set(brandNames)].sort((a, b) => a.localeCompare(b, "id"))
-    .map((x) => ({ id: x, nama: x }));
-  const SM = new Map(sups.map((x) => [x.id, x.nama])), CM = new Map(cats.map((x) => [x.id, x.nama]));
+  rows.sort((a: any, b: any) => String(a.data?.nama ?? "").localeCompare(String(b.data?.nama ?? ""), "id") || String(a.id).localeCompare(String(b.id)));
+  const count = rows.length;
+  rows = rows.slice(page * 50, page * 50 + 50);
+  const brandRows = can.merek ? (b.sup && can.supplier
+    ? allRows.filter((r: any) => supplierMatches(r.data))
+    : allRows) : [];
+  const brandNames = brandRows.map((x: any) => String(x.data?.merek ?? x.data?.merk ?? x.data?.brand ?? "").trim().replace(/\\\\s+/g, " ")).filter(Boolean);
+  const brands = [...new Set(brandNames)].sort((a: string, b: string) => a.localeCompare(b, "id"))
+    .map((x: string) => ({ id: x, nama: x }));
+  const CM = new Map(cats.map((x: any) => [String(x.id), String(x.nama)]));
   const ids = rows.map((r: any) => r.id);
   const photos: any[] = can.foto && ids.length ? (must(await db.from("records").select("id,data")
     .eq("kind", "photos").is("data->>del", null)
     .in("data->>item", ids).in("data->>type", PT).limit(1000)) as any).data : [];
-  const paths = photos.flatMap((p) => dl ? [`th/${p.id}`, `ph/${p.id}`] : [`th/${p.id}`]);
+  const paths = photos.flatMap((p: any) => dl ? [`th/${p.id}`, `ph/${p.id}`] : [`th/${p.id}`]);
   const signed = paths.length ? (must(await db.storage.from("photos").createSignedUrls(paths, 600)) as any).data : [];
   const url = new Map(signed.map((x: any) => [x.path, x.signedUrl]));
-  photos.sort((a, b) => PT.indexOf(a.data.type) - PT.indexOf(b.data.type));
+  photos.sort((a: any, b: any) => PT.indexOf(a.data.type) - PT.indexOf(b.data.type));
   return {
     total: count, page, suppliers: opts(sups), cats: opts(cats), brands,
     items: rows.map(({ id, data: d, updated_at }: any) => ({
       nama: d.nama ?? "", nonaktif: d.status === "Nonaktif",
       ...(can.kode && { kode: d.sku || d.kode || "" }),
       ...(can.deskripsi && { deskripsi: d.deskripsiPublik ?? "" }),
-      ...(can.supplier && { supplier: SM.get(d.supplierId) ?? "" }),
-      ...(can.kategori && { kategori: CM.get(d.kategoriId) ?? "" }),
-      ...(can.merek && { merek: String(d.merek ?? d.merk ?? d.brand ?? "").trim().replace(/\\s+/g, " ") }),
+      ...(can.supplier && { supplier: SM.get(String(d.supplierId ?? "")) ?? String(d.supplier ?? d.namaSupplier ?? "") }),
+      ...(can.kategori && { kategori: CM.get(String(d.kategoriId ?? "")) ?? String(d.kategori ?? "") }),
+      ...(can.merek && { merek: String(d.merek ?? d.merk ?? d.brand ?? "").trim().replace(/\\\\s+/g, " ") }),
       changedSinceShare: !!(b._shareCreatedAt && updated_at && new Date(updated_at) > new Date(b._shareCreatedAt)),
-      ...(can.foto && { foto: photos.filter((p) => p.data.item === id)
-        .map((p) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
+      ...(can.foto && { foto: photos.filter((p: any) => p.data.item === id)
+        .map((p: any) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
     })),
   };
 }
