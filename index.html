@@ -4624,6 +4624,10 @@ var qrcode = function() {
 <script>
 let PB={links:null,local:{},msg:"",logs:{},f:{t:"",d:"0",pin:"",dl:true,m:{}}};
 const pbCall=async b=>(await api("/functions/v1/public-share",{method:"POST",body:JSON.stringify(b)})).json();
+const pbCatalogMeta=()=>({
+ catalogSuppliers:(S.suppliers||[]).filter(x=>!x.del&&x.id&&x.nama).map(x=>({id:x.id,nama:x.nama})).slice(0,500),
+ catalogCats:(S.cats||[]).filter(x=>!x.del&&x.id&&x.nama).map(x=>({id:x.id,nama:x.nama})).slice(0,500)
+});
 const pbUrl=t=>new URL("katalog.html",location.href).href+"#"+t;
 // [kunci, label, aktif sejak awal]
 const PBM={katalog:["Katalog Foto",[["foto","Foto",1],["kode","Kode barang",1],["deskripsi","Deskripsi publik",1],["supplier","Supplier",1],["kategori","Kategori",0],["merek","Merek",0]]],
@@ -4633,8 +4637,23 @@ lokasi:["Lokasi dan Rak",[["rak","Nomor rak",1],["detail","Jenis, area, tingkat"
 function pbPerms(){const o={};for(const[k,p]of Object.entries(PB.f.m))if(p.on)o[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!p[a[0]]]));return o}
 function pbMenu(k,on){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=on;render()}
 function pbAll(){for(const k in PBM){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=true}render()}
-async function pbLoad(){try{PB.local=await getK("sharelinks")||{};PB.links=(await pbCall({action:"list"})).links;PB.msg=""}catch(e){PB.links=[];PB.msg="Gagal memuat daftar link"+(e.status?" ("+e.status+")":"")+"."}if(cur==="Pusat Berbagi")render()}
-async function pbCreate(btn){const f=PB.f,perms=pbPerms();if(!Object.keys(perms).length)return toast("Pilih minimal satu menu.");if(f.pin&&!/^[0-9A-Za-z]{4,20}$/.test(f.pin))return toast("PIN harus 4-20 huruf/angka.");btn.disabled=true;try{const r=await pbCall({action:"create",title:f.t,days:+f.d,pin:f.pin,download:f.dl,permissions:perms});PB.local=await getK("sharelinks")||{};PB.local[r.id]=r.token;if(!await put("sharelinks",PB.local))toast("Link tidak tersimpan di HP ini. Salin sekarang.");f.pin="";await pbLoad();toast("Link dibuat.")}catch(e){btn.disabled=false;toast("Gagal membuat link.")}}
+async function pbLoad(){try{
+ PB.local=await getK("sharelinks")||{};
+ PB.links=(await pbCall({action:"list"})).links;
+ PB.msg="";
+ const meta=pbCatalogMeta();
+ for(const l of PB.links){
+  const p=l.permissions?.katalog||{};
+  if(!(p.supplier||p.kategori))continue;
+  const old=l.pb_meta||{};
+  const next={...(p.supplier?{catalogSuppliers:meta.catalogSuppliers}:{}),...(p.kategori?{catalogCats:meta.catalogCats}:{})};
+  if(JSON.stringify(old.catalogSuppliers||[])!==JSON.stringify(next.catalogSuppliers||[])||JSON.stringify(old.catalogCats||[])!==JSON.stringify(next.catalogCats||[])){
+   try{await pbCall({action:"update",id:l.id,meta:next});l.pb_meta={...old,...next}}catch(e){}
+  }
+ }
+ }catch(e){PB.links=[];PB.msg="Gagal memuat daftar link"+(e.status?" ("+e.status+")":"")+"."}
+ if(cur==="Pusat Berbagi")render()}
+async function pbCreate(btn){const f=PB.f,perms=pbPerms();if(!Object.keys(perms).length)return toast("Pilih minimal satu menu.");if(f.pin&&!/^[0-9A-Za-z]{4,20}$/.test(f.pin))return toast("PIN harus 4-20 huruf/angka.");btn.disabled=true;try{const r=await pbCall({action:"create",title:f.t,days:+f.d,pin:f.pin,download:f.dl,permissions:perms,meta:{...(perms.katalog?.supplier?{catalogSuppliers:pbCatalogMeta().catalogSuppliers}:{}),...(perms.katalog?.kategori?{catalogCats:pbCatalogMeta().catalogCats}:{})}});PB.local=await getK("sharelinks")||{};PB.local[r.id]=r.token;if(!await put("sharelinks",PB.local))toast("Link tidak tersimpan di HP ini. Salin sekarang.");f.pin="";await pbLoad();toast("Link dibuat.")}catch(e){btn.disabled=false;toast("Gagal membuat link.")}}
 async function pbCopy(id){const u=pbUrl(PB.local[id]);try{await navigator.clipboard.writeText(u);toast("Link disalin.")}catch(e){prompt("Salin link ini:",u)}}
 function pbWA(id){const l=PB.links.find(x=>x.id===id);open("https://wa.me/?text="+encodeURIComponent(l.title+"\n"+pbUrl(PB.local[id])),"_blank","noopener")}
 function pbOverlay(html){pbClose();const d=document.createElement("div");d.id="pbov";d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#fff;color:#111;display:flex;flex-direction:column;padding:8px;gap:8px";d.innerHTML='<button onclick="pbClose()">Tutup</button>'+html;document.body.appendChild(d);return d}
