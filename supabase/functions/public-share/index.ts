@@ -85,8 +85,10 @@ const slice = (l: any[], page: number) => l.slice(page * 50, page * 50 + 50);
 
 const names = async (db: any, kind: string) => (await all(() => db.from("records")
   .select("id,nama:data->>nama,del:data->>del").eq("kind", kind)));
-const opts = (l: any[]) => l.filter((x) => !x.del).map((x) => ({ id: x.id, nama: x.nama }))
-  .sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+const isDeleted = (v: any) => v === true || String(v ?? "").trim().toLowerCase() === "true" || String(v ?? "").trim() === "1";
+const opts = (l: any[]) => l.filter((x) => !isDeleted(x.del) && String(x.nama ?? "").trim())
+  .map((x) => ({ id: x.id, nama: String(x.nama).trim() }))
+  .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 // Barang terhapus disembunyikan, barang Nonaktif diberi label (di semua menu).
 async function itemFlags(db: any) {
   const rows = await all(() => db.from("records").select("id,del:data->>del,status:data->>status")
@@ -103,14 +105,18 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   if (s) q = q.or(fields.map((f) => `data->>${f}.ilike.*${s}*`).join(","));
   if (can.supplier && b.sup) q = q.eq("data->>supplierId", String(b.sup));
   if (can.kategori && b.cat) q = q.eq("data->>kategoriId", String(b.cat));
-  if (can.merek && b.brand) q = q.eq("data->>merek", String(b.brand));
+  if (can.merek && b.brand) {
+    const v = String(b.brand).trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"\');
+    q = q.or([ "merek", "merk", "brand" ].map((k) => `data->>${k}.eq."${v}"`).join(","));
+  }
   const { data: rows, count } = must(await q.order("data->>nama").order("id").range(page * 50, page * 50 + 49)) as any;
   const sups = can.supplier ? await names(db, "suppliers") : [];
   const cats = can.kategori ? await names(db, "cats") : [];
   const brandRows = can.merek ? await all(() => db.from("records").select("id,merek:data->>merek,merk:data->>merk,brand:data->>brand")
     .eq("kind", "items").is("data->>del", null)) : [];
-  const brands = [...new Set(brandRows.map((x: any) => x.merek || x.merk || x.brand).filter(Boolean))]
-    .sort((a: string, b: string) => a.localeCompare(b, "id")).map((x: string) => ({ id: x, nama: x }));
+  const brandNames = brandRows.map((x: any) => String(x.merek ?? x.merk ?? x.brand ?? "").trim().replace(/\\s+/g, " ")).filter(Boolean);
+  const brands = [...new Set(brandNames)].sort((a, b) => a.localeCompare(b, "id"))
+    .map((x) => ({ id: x, nama: x }));
   const SM = new Map(sups.map((x) => [x.id, x.nama])), CM = new Map(cats.map((x) => [x.id, x.nama]));
   const ids = rows.map((r: any) => r.id);
   const photos: any[] = can.foto && ids.length ? (must(await db.from("records").select("id,data")
@@ -128,7 +134,7 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
       ...(can.deskripsi && { deskripsi: d.deskripsiPublik ?? "" }),
       ...(can.supplier && { supplier: SM.get(d.supplierId) ?? "" }),
       ...(can.kategori && { kategori: CM.get(d.kategoriId) ?? "" }),
-      ...(can.merek && { merek: d.merek ?? d.merk ?? d.brand ?? "" }),
+      ...(can.merek && { merek: String(d.merek ?? d.merk ?? d.brand ?? "").trim().replace(/\\s+/g, " ") }),
       changedSinceShare: !!(b._shareCreatedAt && updated_at && new Date(updated_at) > new Date(b._shareCreatedAt)),
       ...(can.foto && { foto: photos.filter((p) => p.data.item === id)
         .map((p) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
