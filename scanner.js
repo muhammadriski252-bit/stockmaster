@@ -572,16 +572,30 @@ async function scannerAdminAccessCall(payload){
   if(!res.ok||!data.ok)throw new Error(data.message||"Permintaan Scanner gagal.");
   return data;
 }
-async function scannerAdminCreateCode(){
-  const so=scannerActiveSO();if(!so)return alert("Pilih sesi Stock Opname aktif.");
+async function scannerAdminCreateCode(soId){
+  const so=soId?live("sos").find(x=>x.id===soId&&!x.done&&!x.del):scannerActiveSO();
+  if(!so)return alert("Pilih sesi Stock Opname aktif.");
   try{
     const d=await scannerAdminAccessCall({action:"create",soId:so.id});
-    const url=new URL("scanner-phone.html",location.href).href;
-    alert("KODE SCANNER PETUGAS\n\n"+d.code+"\n\nBerlaku sampai: "+new Date(d.expiresAt).toLocaleString("id-ID")+
-      "\n\nBuka alamat ini di HP petugas:\n"+url+"\n\nBagikan kode hanya kepada petugas untuk sesi ini.");
+    const url=new URL("scanner-phone.html",location.href);url.searchParams.set("code",d.code);
+    const box=document.getElementById("scanner-so-share-result");
+    if(box){
+      box.hidden=false;
+      box.innerHTML='<b>Tautan Scanner siap dibagikan</b><p class="mu" style="font-size:12px">Khusus sesi '+esc(so.no||so.id)+'. Berlaku sampai '+esc(new Date(d.expiresAt).toLocaleString("id-ID"))+'.</p><input id="scanner-so-share-url" readonly value="'+esc(url.href)+'" style="width:100%;margin:6px 0"><div class="row"><button type="button" onclick="scannerCopySOShareLink()">Salin Tautan</button><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="'+esc(url.href)+'">Buka Scanner</a></div>';
+    }else alert("Tautan Scanner: "+url.href);
     scannerAdminListCodes();
   }catch(e){alert(e.message);}
 }
+async function scannerCopySOShareLink(){
+  const input=document.getElementById("scanner-so-share-url");if(!input)return;
+  try{await navigator.clipboard.writeText(input.value);toast("Tautan Scanner berhasil disalin.");}
+  catch(e){input.focus();input.select();document.execCommand("copy");toast("Tautan Scanner disalin.");}
+}
+function scannerAdminSOCard(so){
+  if(!so||so.done||so.del||pendamping())return "";
+  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Mode Scanner langsung · Sesi SO ini</b><div class="mu" style="font-size:12px">Buat tautan khusus untuk petugas. Hasil scan langsung masuk ke sesi Stock Opname ini.</div></div><span class="tg ok">SO AKTIF</span></div><button type="button" onclick="scannerAdminCreateCode(\\''+esc(so.id)+'\\')">Buat & Bagikan Link Scanner</button><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><p class="mu" style="font-size:11px;margin-bottom:0">Tautan berlaku 12 jam. Bagikan hanya kepada petugas yang melakukan pemeriksaan sesi ini.</p></section>';
+}
+
 async function scannerAdminListCodes(){
   try{
     const d=await scannerAdminAccessCall({action:"list"});
