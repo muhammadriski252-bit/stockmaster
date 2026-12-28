@@ -17,7 +17,10 @@ describe('Pusat Berbagi — pencarian supplier katalog',()=>{
     expect(block).toContain('supplierId');
     expect(block).toContain('namaSupplier');
     expect(block).toContain('jumlah');
-    expect(block).toContain('supplierCountRows.filter');
+    expect(block).toContain("const supplierMap = new Map");
+    expect(block).toContain("const itemCounts = new Map");
+    expect(block).toContain("const name = String(d.supplier ?? d.namaSupplier ?? d.supplierName ?? \"\")");
+    expect(block).toContain("supplierMap.set(key");
   });
   it('jumlah supplier tidak ikut menyempit saat pencarian nama barang digunakan',()=>{
     expect(edge).toContain('term(b) ? await all(() => db.from("records").select("id,data")');
