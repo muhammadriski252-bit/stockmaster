@@ -135,6 +135,7 @@ $("photoInput").onchange=async e=>{
 $("uploadPhoto").onclick=async()=>{
  if(!photoTargetReady())return msg("photoMsg","Foto harus dikirim untuk barang dan lokasi yang hitungannya sudah tersimpan.");
  if(!navigator.onLine)return msg("photoMsg","Foto memerlukan koneksi internet. Draf tetap berada di halaman ini; kirim setelah online.");
+ if(!photoDrafts.length&&window.photoDataUrl)photoDrafts.push({id:crypto.randomUUID(),dataUrl:window.photoDataUrl});
  if(!photoDrafts.length)return msg("photoMsg","Ambil foto terlebih dahulu.");
  $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;let sent=0;
  try{
@@ -142,7 +143,7 @@ $("uploadPhoto").onclick=async()=>{
    const p=photoDrafts[0];
    await call({action:"photo",locationId:lastSavedLocationId,itemKey:lastSavedItemKey,mime:"image/jpeg",imageBase64:p.dataUrl,kind:"Bukti kondisi",name:selected?.nama||""});
    photoDrafts.shift();sent++;renderPhotoDrafts();
-   msg("photoMsg",sent+" foto berhasil dikirim"+(photoDrafts.length?"; "+photoDrafts.length+" tersisa.":" semua foto tersimpan."));
+   msg("photoMsg",sent+" foto berhasil disimpan"+(photoDrafts.length?"; "+photoDrafts.length+" tersisa.":" semua foto tersimpan."));
   }
  }catch(err){msg("photoMsg",sent+" foto terkirim; "+photoDrafts.length+" foto masih tersimpan sebagai draf. "+err.message)}
  finally{$("uploadPhoto").disabled=!photoDrafts.length;$("choosePhoto").disabled=false}
