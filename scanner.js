@@ -476,12 +476,29 @@ async function scannerToCatalog(pid){
   audit("foto scanner ke katalog","items",itemId,{},{photoId:id});save("scanner_katalog");toast("Foto masuk katalog.");render();
 }
 async function scannerPrintQR(list){
-  const w=window.open("");if(!w)return toast("Izinkan pop-up untuk cetak label.");
+  const locations=list||scannerActiveLocations();
+  if(!locations.length)return toast("Belum ada lokasi aktif untuk dibuatkan label.");
+  const w=window.open("","_blank");
+  if(!w)return toast("Izinkan pop-up untuk mencetak label QR rak.");
   try{
-    await loadZX();const writer=new ZXing.BrowserQRCodeSvgWriter();
-    w.document.write('<title>Label Rak</title><body style="font-family:sans-serif">'+(list||scannerActiveLocations()).map(l=>'<div style="display:inline-block;border:1px solid #000;margin:6px;padding:8px;text-align:center;break-inside:avoid">'+writer.write(String(l.barcode||l.kode),160,160).outerHTML+'<br><b>'+esc(l.kode)+'</b><br>'+esc(l.nama||"")+'</div>').join(""));
-    w.document.close();w.focus();w.print();
-  }catch(e){w.close();toast("Pembuat QR belum termuat. Sambungkan internet lalu coba lagi.");}
+    if(typeof qrcode!=="function")throw new Error("Generator QR bawaan belum tersedia.");
+    const cards=locations.map(l=>{
+      const value=String(l.barcode||l.kode||"").trim();
+      if(!value)return "";
+      const qr=qrcode(0,"M");qr.addData(value);qr.make();
+      return '<div style="display:inline-block;border:1px solid #000;margin:6px;padding:10px;text-align:center;break-inside:avoid;width:190px">'+
+        '<div style="width:160px;height:160px;margin:auto">'+qr.createSvgTag({scalable:true,margin:4})+'</div>'+
+        '<br><b>'+esc(l.kode||"")+'</b><br>'+esc(l.nama||"")+'</div>';
+    }).join("");
+    if(!cards)throw new Error("Tidak ada kode lokasi yang bisa dicetak.");
+    w.document.open();
+    w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><title>Label Rak</title><body style="font-family:system-ui,sans-serif;padding:16px">'+cards+'</body></html>');
+    w.document.close();w.focus();
+    setTimeout(()=>{try{w.print();}catch(e){}},250);
+  }catch(e){
+    try{w.close();}catch(_){}
+    toast("Label QR gagal dibuat: "+(e?.message||"coba muat ulang aplikasi."));
+  }
 }
 function scannerAssign(name){
   const so=scannerActiveSO();if(!so||pendamping())return;
