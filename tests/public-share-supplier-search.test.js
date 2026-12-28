@@ -62,3 +62,16 @@ describe('Pusat Berbagi — pratinjau menunggu sinkronisasi lengkap',()=>{
     expect(block).toContain('action:"preview"');
   });
 });
+
+describe('Pusat Berbagi — live link',()=>{
+  it('membaca ulang master Supplier dan Kategori dari database setiap kali link dibuka',()=>{
+    const start=edge.indexOf('async function view(db: any, b: any)');
+    const end=edge.indexOf('export default',start);
+    const block=edge.slice(start,end);
+    expect(block).toContain('opts(await names(db, "suppliers"))');
+    expect(block).toContain('opts(await names(db, "cats"))');
+    expect(block).toContain('b._catalogMaster = liveMeta');
+    expect(block).not.toContain('b._catalogMaster = link.permissions?._pb_meta ?? {}');
+    expect(block).toContain('await render(db, b, p, dl, link.title');
+  });
+});
