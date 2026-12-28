@@ -146,7 +146,7 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   const brandRows = can.merek ? (b.sup && can.supplier
     ? allRows.filter((r: any) => supplierMatches(r.data))
     : allRows) : [];
-  const brandNames = brandRows.map((x: any) => String(x.data?.merek ?? x.data?.merk ?? x.data?.brand ?? "").trim().replace(/\\\\s+/g, " ")).filter(Boolean);
+  const brandNames = brandRows.map((x: any) => String(x.data?.merek ?? x.data?.merk ?? x.data?.brand ?? "").trim().replace(/\s+/g, " ")).filter(Boolean);
   const brands = [...new Set(brandNames)].sort((a: string, b: string) => a.localeCompare(b, "id"))
     .map((x: string) => ({ id: x, nama: x }));
   const CM = new Map(cats.map((x: any) => [String(x.id), String(x.nama)]));
@@ -166,7 +166,7 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
       ...(can.deskripsi && { deskripsi: d.deskripsiPublik ?? "" }),
       ...(can.supplier && { supplier: SM.get(String(d.supplierId ?? "")) ?? String(d.supplier ?? d.namaSupplier ?? "") }),
       ...(can.kategori && { kategori: CM.get(String(d.kategoriId ?? "")) ?? String(d.kategori ?? "") }),
-      ...(can.merek && { merek: String(d.merek ?? d.merk ?? d.brand ?? "").trim().replace(/\\\\s+/g, " ") }),
+      ...(can.merek && { merek: String(d.merek ?? d.merk ?? d.brand ?? "").trim().replace(/\s+/g, " ") }),
       changedSinceShare: !!(b._shareCreatedAt && updated_at && new Date(updated_at) > new Date(b._shareCreatedAt)),
       ...(can.foto && { foto: photos.filter((p: any) => p.data.item === id)
         .map((p: any) => ({ th: url.get(`th/${p.id}`), ...(dl && { ph: url.get(`ph/${p.id}`) }) })) }),
