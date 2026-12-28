@@ -619,6 +619,12 @@ async function doneSO(i){
   s.lines.forEach(l=>{l.supplier=supOf(s,l);l.lokasi=shouldLoc(s,l);l.fx=fleksi(l)?"Ya":""});
   s.initialResult=s.initialResult||snapshotInitialSO(s);s.done=true;s.doneAt=new Date().toISOString();s.approval={stage:"Menunggu Pemeriksaan",locked:false,history:[{stage:"Menunggu Pemeriksaan",at:s.doneAt,who:AU&&AU.email||"Admin",note:"Hasil SO diarsipkan dan menunggu pemeriksaan Admin."}]};const autoSelisih=syncSODiffNotes(s);
   audit("selesai","sos",s.id,{},{nomor:s.no,barang:L.length,catatanSelisihOtomatis:autoSelisih});save("selesai_so");
+  if(typeof scannerAdminAccessCall==="function"){
+   scannerAdminAccessCall({action:"prune_photos",soId:s.id}).then(r=>{
+    if(r&&r.ok)toast("Retensi foto selesai: "+Number(r.deletedFiles||0)+" file lama dihapus; 2 SO terbaru per supplier dipertahankan.");
+    else toast("SO selesai. Retensi foto belum terkonfirmasi; foto lama tetap dipertahankan.");
+   }).catch(()=>toast("SO selesai. Retensi foto belum terkonfirmasi; foto lama tetap dipertahankan."));
+  }
   if(autoSelisih)toast(autoSelisih+" catatan selisih otomatis dibuat.");ui.so=null;render();
  });
 }
