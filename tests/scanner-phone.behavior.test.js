@@ -112,7 +112,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     await d.querySelector('#save').onclick();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({action:'save',itemId:'A',quantity:3,locationId:'L1',device:'HP Petugas · Petugas Uji'});
-    expect(d.querySelector('#saveMsg').textContent).toContain('berhasil');
+    expect(d.querySelector('#saveMsg').textContent).toContain('Tersimpan: Barang A · 3 unit');
     w.close();
   });
 
