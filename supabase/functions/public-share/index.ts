@@ -476,7 +476,12 @@ async function view(db: any, b: any) {
 
   const { p, dl } = readPerms(link.permissions);
   b._shareCreatedAt = link.created_at;
-  b._catalogMaster = link.permissions?._pb_meta ?? {};
+  // Live share: always read current master supplier/category from the same STOCKMASTER records table.
+  // Do not use the master snapshot stored when the share link was created.
+  const liveMeta: any = { ...(link.permissions?._pb_meta ?? {}) };
+  if (p.katalog?.supplier) liveMeta.catalogSuppliers = opts(await names(db, "suppliers"));
+  if (p.katalog?.kategori) liveMeta.catalogCats = opts(await names(db, "cats"));
+  b._catalogMaster = liveMeta;
   const res = await render(db, b, p, dl, link.title, String(link.permissions?._pb_meta?.watermark ?? "").slice(0, 80), "PB-" + String(link.id).replace(/-/g, "").slice(0, 8).toUpperCase());
   if (res.ok && !b.refresh && !pageNo(b) && !term(b) && !b.sup && !b.cat && !b.st && !b.jn && !b.loc && !b.sid) {
     const visitor = typeof b.visitorKey === "string" && b.visitorKey.length >= 8
