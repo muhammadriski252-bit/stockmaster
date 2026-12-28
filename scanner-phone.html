@@ -128,14 +128,14 @@ $("photoInput").onchange=async e=>{
  const files=Array.from(e.target.files||[]);if(!files.length)return;
  if(!photoTargetReady()){msg("photoMsg","Target foto berubah. Simpan hitungan barang pada lokasi aktif terlebih dahulu.");e.target.value="";return}
  $("choosePhoto").disabled=true;
- try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:crypto.randomUUID(),dataUrl})}renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto siap diperiksa. Hapus foto yang salah sebelum dikirim.")}
+ try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:("photo-"+Date.now()+"-"+Math.random().toString(36).slice(2)),dataUrl})}renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto siap diperiksa. Hapus foto yang salah sebelum dikirim.")}
  catch(err){msg("photoMsg",err.message)}
  finally{$("choosePhoto").disabled=false;e.target.value=""}
 };
 $("uploadPhoto").onclick=async()=>{
  if(!photoTargetReady())return msg("photoMsg","Foto harus dikirim untuk barang dan lokasi yang hitungannya sudah tersimpan.");
  if(!navigator.onLine)return msg("photoMsg","Foto memerlukan koneksi internet. Draf tetap berada di halaman ini; kirim setelah online.");
- if(!photoDrafts.length&&window.photoDataUrl)photoDrafts.push({id:crypto.randomUUID(),dataUrl:window.photoDataUrl});
+ if(!photoDrafts.length&&window.photoDataUrl)photoDrafts.push({id:("photo-"+Date.now()+"-"+Math.random().toString(36).slice(2)),dataUrl:window.photoDataUrl});
  if(!photoDrafts.length)return msg("photoMsg","Ambil foto terlebih dahulu.");
  $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;let sent=0;
  try{
