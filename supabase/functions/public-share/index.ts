@@ -158,13 +158,31 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   const signed = paths.length ? (must(await db.storage.from("photos").createSignedUrls(paths, 600)) as any).data : [];
   const url = new Map(signed.map((x: any) => [x.path, x.signedUrl]));
   photos.sort((a: any, b: any) => PT.indexOf(a.data.type) - PT.indexOf(b.data.type));
-  const supplierCountRows = term(b) ? await all(() => db.from("records").select("id,data").eq("kind", "items").is("data->>del", null).order("id")) : allRows;
-  const supplierList = opts(sups).map((s: any) => {
-    const id = String(s.id), name = String(s.nama).trim().toLocaleLowerCase("id");
-    const jumlah = supplierCountRows.filter((r: any) => String(r.data?.supplierId ?? "") === id ||
-      String(r.data?.supplier ?? r.data?.namaSupplier ?? "").trim().toLocaleLowerCase("id") === name).length;
-    return { ...s, jumlah };
-  });
+  const supplierCountRows = term(b)
+    ? await all(() => db.from("records").select("id,data").eq("kind", "items").is("data->>del", null).order("id"))
+    : allRows;
+  // Sebagian data lama menyimpan nama supplier langsung di barang, tanpa master suppliers.
+  // Bentuk opsi dari master + seluruh barang agar supplier tetap dapat dicari.
+  const supplierMap = new Map<string, { id: string; nama: string; jumlah: number }>();
+  for (const s of opts(sups)) {
+    supplierMap.set(String(s.id), { id: String(s.id), nama: String(s.nama), jumlah: 0 });
+  }
+  const masterByName = new Map([...supplierMap.values()].map(s => [s.nama.trim().toLocaleLowerCase("id"), s]));
+  const itemCounts = new Map<string, number>();
+  for (const row of supplierCountRows) {
+    const d: any = row.data || {};
+    const sid = String(d.supplierId ?? "").trim();
+    const name = String(d.supplier ?? d.namaSupplier ?? d.supplierName ?? "").trim().replace(/\\s+/g, " ");
+    let key = sid || name;
+    if (!key) continue;
+    const master = sid ? supplierMap.get(sid) : masterByName.get(name.toLocaleLowerCase("id"));
+    if (master) key = master.id;
+    itemCounts.set(key, (itemCounts.get(key) || 0) + 1);
+    if (!supplierMap.has(key)) supplierMap.set(key, { id: key, nama: name || sid, jumlah: 0 });
+    if (name && !supplierMap.get(key)!.nama) supplierMap.get(key)!.nama = name;
+  }
+  const supplierList = [...supplierMap.values()].map(s => ({ ...s, jumlah: itemCounts.get(s.id) || 0 }))
+    .filter(s => s.nama).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
   return {
     total: count, page, suppliers: supplierList, cats: opts(cats), brands,
     items: rows.map(({ id, data: d, updated_at }: any) => ({
