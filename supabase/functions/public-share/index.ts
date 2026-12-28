@@ -106,8 +106,8 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   if (can.supplier && b.sup) q = q.eq("data->>supplierId", String(b.sup));
   if (can.kategori && b.cat) q = q.eq("data->>kategoriId", String(b.cat));
   if (can.merek && b.brand) {
-    const v = String(b.brand).trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"\');
-    q = q.or([ "merek", "merk", "brand" ].map((k) => `data->>${k}.eq."${v}"`).join(","));
+    const v = JSON.stringify(String(b.brand).trim());
+    q = q.or(["merek", "merk", "brand"].map((k) => `data->>${k}.eq.${v}`).join(","));
   }
   const { data: rows, count } = must(await q.order("data->>nama").order("id").range(page * 50, page * 50 + 49)) as any;
   const sups = can.supplier ? await names(db, "suppliers") : [];
