@@ -111,6 +111,16 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Berjalan');
     expect(body).toContain('Selesai');
     expect(body).toContain('supplier');
+    expect(body).toContain('afterSchedule');
+  });
+  it('jadwal SO disimpan sebagai data akun dan disinkronkan lintas perangkat', () => {
+    expect(source).toContain('soSchedules:[]');
+    expect(source).toContain('"soSchedules"');
+    expect(fn('soScheduleRead')).toContain('S.soSchedules');
+    expect(fn('soScheduleWrite')).toContain('save("jadwal_so_supplier")');
+    expect(fn('soScheduleAdd')).toContain('AU?.role!=="admin"');
+    expect(fn('soScheduleEdit')).toContain('AU?.role!=="admin"');
+    expect(fn('soScheduleDelete')).toContain('AU?.role!=="admin"');
   });
   it('scanner memeriksa kualitas foto tanpa memblokir pemeriksaan manual dan membedakan jenis bukti', () => {
     expect(source).toContain('function assessPhotoQuality(img)');
