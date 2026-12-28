@@ -40,3 +40,25 @@ describe('Pusat Berbagi — sumber data utama',()=>{
     expect(block).toContain('Object.keys(SY.conf||{}).length');
   });
 });
+
+describe('Pusat Berbagi — pratinjau menunggu sinkronisasi lengkap',()=>{
+  it('tidak membuka pratinjau sebelum semua data lokal terverifikasi tersinkron ke server',()=>{
+    const start=app.indexOf('async function pbEnsureSourceSynced()');
+    const end=app.indexOf('async function pbLoad()',start);
+    const block=app.slice(start,end);
+    expect(block).toContain('await sync()');
+    expect(block).toContain('while(syBusy');
+    expect(block).toContain('Object.keys(SY.conf||{}).length');
+    expect(block).toContain('local().forEach');
+    expect(block).toContain('SY.rev[key]');
+  });
+  it('memastikan pratinjau menunggu sinkronisasi dan memakai metadata master aplikasi',()=>{
+    const start=app.indexOf('async function pbPreview()');
+    const end=app.indexOf('async function pbLogs',start);
+    const block=app.slice(start,end);
+    expect(block).toContain('await pbEnsureSourceSynced()');
+    expect(block.indexOf('await pbEnsureSourceSynced()')).toBeLessThan(block.indexOf('pbOverlay('));
+    expect(block).toContain('const meta=pbCatalogMeta()');
+    expect(block).toContain('action:"preview"');
+  });
+});
