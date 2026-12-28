@@ -84,6 +84,26 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+  it('menampilkan nama barang dan jumlah setelah barcode dikenali tanpa memilih dari daftar', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.scanUnit('111');
+    expect(d.querySelector('#scanResult').textContent).toContain('Barang A');
+    expect(d.querySelector('#scanResult').textContent).toContain('1 unit');
+    expect(d.querySelector('#manualPicker').open).toBe(false);
+    await w.flushScanSaves();
+    w.close();
+  });
+
+  it('membuka pilihan manual hanya jika barcode tidak dikenali', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.scanUnit('KODE-TIDAK-DIKENAL');
+    expect(d.querySelector('#manualPicker').open).toBe(true);
+    expect(d.querySelector('#scanResult').textContent).toContain('Barcode tidak dikenali');
+    expect(d.querySelector('#saveMsg').textContent).toContain('Cari barang secara manual');
+    expect(d.querySelector('#qty').value).toBe('0');
+    w.close();
+  });
+
   it('kamera mengabaikan barcode sama yang terus terlihat dan membuka ulang setelah barcode hilang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.__clock=1000; w.Date.now=()=>w.__clock;
