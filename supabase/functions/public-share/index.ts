@@ -122,8 +122,15 @@ async function katalog(db: any, b: any, can: any, dl: boolean) {
   const meta = b._catalogMaster ?? {};
   const sups = can.supplier ? (Array.isArray(meta.catalogSuppliers) && meta.catalogSuppliers.length
     ? meta.catalogSuppliers : await names(db, "suppliers")) : [];
-  const cats = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
+  let cats = can.kategori ? (Array.isArray(meta.catalogCats) && meta.catalogCats.length
     ? meta.catalogCats : await names(db, "cats")) : [];
+  // Saat supplier dipilih, tampilkan hanya kategori yang benar-benar dipakai barang supplier tersebut.
+  if (can.supplier && can.kategori && b.sup) {
+    const supplierItems = await all(() => db.from("records").select("data")
+      .eq("kind", "items").is("data->>del", null).eq("data->>supplierId", String(b.sup)));
+    const categoryIds = new Set(supplierItems.map((x: any) => String(x.data?.kategoriId ?? "")).filter(Boolean));
+    cats = cats.filter((x: any) => categoryIds.has(String(x.id)));
+  }
   const brandRows = can.merek ? await all(() => db.from("records").select("id,merek:data->>merek,merk:data->>merk,brand:data->>brand")
     .eq("kind", "items").is("data->>del", null)) : [];
   const brandNames = brandRows.map((x: any) => String(x.merek ?? x.merk ?? x.brand ?? "").trim().replace(/\\s+/g, " ")).filter(Boolean);
