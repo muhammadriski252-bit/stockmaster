@@ -370,4 +370,19 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+
+  it('mengurutkan nama barang A-Z secara alami tanpa mengubah data hitungan', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    w.eval(`ctx.items = [
+      {id:'Z',nama:'Zebra',categoryId:'C1'},
+      {id:'N10',nama:'Rak 10',categoryId:'C1'},
+      {id:'A',nama:'Angsa',categoryId:'C1'},
+      {id:'N2',nama:'Rak 2',categoryId:'C1'}
+    ]`);
+    w.renderItems();
+    expect([...d.querySelectorAll('#items .item b')].map(x=>x.textContent))
+      .toEqual(['Angsa','Rak 2','Rak 10','Zebra']);
+    w.close();
+  });
+
 });
