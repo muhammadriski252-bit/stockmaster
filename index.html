@@ -1972,23 +1972,33 @@ async function auditMasterAlignment(){
   const L=local(),fmt=n=>n.toLocaleString("id-ID"),reports=[];
   let totals={local:0,server:0,same:0,different:0,localOnly:0,serverOnly:0};
   for(const kind of KINDS){
-   const lm=new Map(),sm=new Map();
+   const lm=new Map(),sm=new Map(),serverPurged=new Set();
    L.forEach(v=>{if(v.kind===kind&&!v.x.purged)lm.set(v.id,v.x)});
    let offset=0;
    for(;;){
     const res=await api(`/rest/v1/records?select=id,data&kind=eq.${encodeURIComponent(kind)}&order=id&limit=500&offset=${offset}`);
     if(!res.ok)throw Error("Gagal membaca "+kind+" ("+res.status+").");
     const rows=await res.json();
-    rows.forEach(r=>{if(r.data&&!r.data.purged)sm.set(r.id,r.data)});
+    rows.forEach(r=>{if(r.data?.purged)serverPurged.add(r.id);else if(r.data)sm.set(r.id,r.data)});
     if(rows.length<500)break;offset+=rows.length;
    }
-   let same=0,different=0,localOnly=0,serverOnly=0;
-   lm.forEach((v,id)=>{if(!sm.has(id))localOnly++;else if(canon(v)===canon(sm.get(id)))same++;else different++});
+   let same=0,different=0,localOnly=0,serverOnly=0,staleMark=0,noMark=0,changedMark=0,blockedPurged=0,conflicted=0;
+   lm.forEach((v,id)=>{
+    if(sm.has(id)){if(canon(v)===canon(sm.get(id)))same++;else different++;return}
+    localOnly++;
+    const key=kind+"|"+id,mark=SY.rev[key];
+    if(serverPurged.has(id))blockedPurged++;
+    else if(SY.conf[key])conflicted++;
+    else if(!mark)noMark++;
+    else if(mark[1]===hsh(canon(v)))staleMark++;
+    else changedMark++;
+   });
    sm.forEach((v,id)=>{if(!lm.has(id))serverOnly++});
    totals.local+=lm.size;totals.server+=sm.size;totals.same+=same;totals.different+=different;totals.localOnly+=localOnly;totals.serverOnly+=serverOnly;
-   reports.push(kind+": lokal "+fmt(lm.size)+" | server "+fmt(sm.size)+" | cocok "+fmt(same)+" | beda "+fmt(different)+" | hanya lokal "+fmt(localOnly)+" | hanya server "+fmt(serverOnly));
+   reports.push(kind+": lokal "+fmt(lm.size)+" | server aktif "+fmt(sm.size)+" | cocok "+fmt(same)+" | beda "+fmt(different)+" | hanya lokal "+fmt(localOnly)+" | server saja "+fmt(serverOnly));
+   if(localOnly)reports.push("  Rincian lokal-only: penanda sync usang "+fmt(staleMark)+" | belum ada penanda "+fmt(noMark)+" | berubah/perlu kirim "+fmt(changedMark)+" | konflik "+fmt(conflicted)+" | ID sudah dihapus di server "+fmt(blockedPurged));
   }
-  alert("AUDIT SEMUA DATA (HANYA BACA)\n\n"+reports.join("\n")+"\n\nTOTAL\nLokal: "+fmt(totals.local)+"\nSupabase: "+fmt(totals.server)+"\nCocok: "+fmt(totals.same)+"\nIsi berbeda: "+fmt(totals.different)+"\nHanya lokal: "+fmt(totals.localOnly)+"\nHanya server: "+fmt(totals.serverOnly)+"\n\nAudit selesai. Tidak ada data yang diubah.");
+  alert("AUDIT SEMUA DATA (HANYA BACA)\n\n"+reports.join("\n")+"\n\nTOTAL\nLokal: "+fmt(totals.local)+"\nSupabase aktif: "+fmt(totals.server)+"\nCocok: "+fmt(totals.same)+"\nIsi berbeda: "+fmt(totals.different)+"\nHanya lokal: "+fmt(totals.localOnly)+"\nHanya server aktif: "+fmt(totals.serverOnly)+"\n\nRincian lokal-only juga memeriksa penanda revisi lokal dan ID yang sudah dihapus di server. Tidak ada data yang diubah.");
  }catch(e){alert("Audit gagal: "+e.message+"\nTidak ada data yang diubah.")}
  finally{if(btn){btn.disabled=false;btn.textContent="Audit Kecocokan Semua Data"}}
 }
