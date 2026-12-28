@@ -593,12 +593,27 @@ async function scannerAdminListCodes(){
       const sync=x.sync_confirmed?'Sinkronisasi dikonfirmasi':x.connected_at?'Pernah terhubung · belum konfirmasi':'Belum pernah terhubung';
       const pending=Number(x.pending_count)||0;
       const last=x.last_used_at?new Date(x.last_used_at).toLocaleString("id-ID"):"-";
-      return '<tr><td>'+esc(x.so_id||"-")+'</td><td data-status>'+(active?'Aktif':'Dicabut')+'</td><td>'+esc(sync)+'</td><td>'+pending+'</td><td>'+esc(last)+'</td><td>'+esc(expiry)+'</td><td>'+(active?'<button type="button" data-revoke="'+esc(id)+'">Cabut</button>':'-')+'</td></tr>';
+      return '<tr data-code-row="'+esc(id)+'"><td>'+esc(x.so_id||"-")+'</td><td data-status>'+(active?'Aktif':'Dicabut')+'</td><td>'+esc(sync)+'</td><td>'+pending+'</td><td>'+esc(last)+'</td><td>'+esc(expiry)+'</td><td>'+(active?'<button type="button" data-revoke="'+esc(id)+'">Cabut</button>':'-')+'</td></tr>';
     }).join(""):'<tr><td colspan="7">Belum ada riwayat kode Scanner.</td></tr>';
-    const w=window.open("","_blank","width=760,height=600");
-    if(!w)return alert("Izinkan pop-up untuk melihat daftar kode Scanner.");
-    w.document.write('<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kode Scanner</title><body style="font:14px system-ui;padding:18px"><h2>Riwayat Kode Scanner</h2><p>Status sinkronisasi berasal dari server. Kode yang pernah terhubung wajib menyelesaikan antrean dan mengonfirmasi dari HP sebelum Admin dapat mengarsipkan SO. Mencabut kode yang pernah terhubung tidak menghapus kewajiban konfirmasi.</p><table border="1" cellpadding="8" cellspacing="0"><tr><th>Sesi SO</th><th>Akses</th><th>Status sinkronisasi</th><th>Antrean</th><th>Terakhir aktif</th><th>Kedaluwarsa</th><th>Aksi</th></tr>'+html+'</table><script>document.querySelectorAll("[data-revoke]").forEach(function(btn){btn.addEventListener("click",async function(){if(!window.opener||window.opener.closed)return alert("Halaman Admin sudah ditutup. Buka kembali riwayat kode dari Admin.");if(!confirm("Cabut kode akses ini? HP petugas tidak bisa mengirim hitungan lagi."))return;btn.disabled=true;try{await window.opener.scannerAdminAccessCall({action:"revoke",id:btn.getAttribute("data-revoke")});btn.closest("tr").querySelector("[data-status]").textContent="Dicabut";btn.remove();alert("Kode Scanner berhasil dicabut.");}catch(e){btn.disabled=false;alert(e.message||"Gagal mencabut kode.");}});});</script></body></html>');
-    w.document.close();
+    document.getElementById("scanner-code-history-overlay")?.remove();
+    const overlay=document.createElement("div");
+    overlay.id="scanner-code-history-overlay";
+    overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+    overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="Riwayat Kode Scanner" style="background:var(--card,#fff);color:var(--text,inherit);width:min(1100px,100%);max-height:90vh;overflow:auto;border:1px solid var(--edge,#ccc);border-radius:14px;padding:18px;box-shadow:0 18px 60px #0008"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">Riwayat Kode Scanner</h2><button type="button" data-close-history>Tutup</button></div><p class="mu">Status sinkronisasi berasal dari server. Kode yang pernah terhubung wajib menyelesaikan antrean dan mengonfirmasi dari HP sebelum Admin dapat mengarsipkan SO. Mencabut kode yang pernah terhubung tidak menghapus kewajiban konfirmasi.</p><div style="overflow:auto"><table class="tbl" style="width:100%;min-width:760px"><thead><tr><th>Sesi SO</th><th>Akses</th><th>Status sinkronisasi</th><th>Antrean</th><th>Terakhir aktif</th><th>Kedaluwarsa</th><th>Aksi</th></tr></thead><tbody>'+html+'</tbody></table></div></section>';
+    document.body.appendChild(overlay);
+    overlay.querySelector("[data-close-history]")?.addEventListener("click",()=>overlay.remove());
+    overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+    overlay.querySelectorAll("[data-revoke]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const id=btn.getAttribute("data-revoke");
+      if(!confirm("Cabut kode akses ini? HP petugas tidak bisa mengirim hitungan lagi."))return;
+      btn.disabled=true;
+      try{
+        await scannerAdminAccessCall({action:"revoke",id});
+        const row=btn.closest("tr");
+        if(row){row.querySelector("[data-status]").textContent="Dicabut";btn.remove();}
+        toast("Kode Scanner berhasil dicabut.");
+      }catch(e){btn.disabled=false;alert(e.message||"Gagal mencabut kode.");}
+    }));
   }catch(e){alert(e.message);}
 }
 async function scannerAdminRevoke(id){
