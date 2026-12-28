@@ -358,4 +358,16 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+  it('kategori tetap bisa dipilih dan daftar barang mengikuti kategori yang tercakup dalam SO', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const category = d.querySelector('#category');
+    expect(category.disabled).toBe(false);
+    expect([...category.options].some(x => x.value === 'C1' && x.textContent === 'Kategori A')).toBe(true);
+    category.value = 'C1';
+    category.dispatchEvent(new w.Event('change'));
+    expect([...d.querySelectorAll('#items .item')]).toHaveLength(2);
+    expect(d.querySelector('#categoryInfo').textContent).toContain('bebas memilih urutan kategori');
+    w.close();
+  });
+
 });
