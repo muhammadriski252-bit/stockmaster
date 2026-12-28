@@ -4630,7 +4630,7 @@ const pbCatalogMeta=()=>({
 });
 const pbUrl=t=>new URL("katalog.html",location.href).href+"#"+t;
 // [kunci, label, aktif sejak awal]
-const PBM={katalog:["Katalog Foto",[["foto","Foto",1],["kode","Kode barang",1],["deskripsi","Deskripsi publik",1],["supplier","Supplier",1],["kategori","Kategori",0],["merek","Merek",0]]],
+const PBM={katalog:["Katalog Foto",[["foto","Foto",1],["kode","Kode barang",1],["deskripsi","Deskripsi publik",1],["supplier","Supplier",1],["kategori","Kategori",1],["merek","Merek",1]]],
 opname:["Stock Opname",[["sesi","Informasi sesi",1],["sistem","Stok sistem",0],["fisik","Stok fisik",1],["selisih","Selisih",0],["status","Status pemeriksaan",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["lokasi","Lokasi temuan",0]]],
 penanganan:["Penanganan Barang",[["kode","Kode barang",1],["info","Jenis, jumlah, tanggal",1],["status","Status",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["keterangan","Alasan/kondisi/kerusakan",0],["pasangan","Pasangan Plus-Minus",1]]],
 lokasi:["Lokasi dan Rak",[["rak","Nomor rak",1],["detail","Jenis, area, tingkat",1],["ket","Keterangan lokasi",0],["barang","Daftar barang",1],["kode","Kode barang",1],["supplier","Supplier",0],["kategori","Kategori",0],["merek","Merek",0],["sekat","Sekat",0]]]};
@@ -4662,7 +4662,7 @@ function pbClose(){$("pbov")?.remove();if(pbHear)removeEventListener("message",p
 function pbQR(id){const q=qrcode(0,"M");q.addData(pbUrl(PB.local[id]));q.make();pbOverlay(`<div style="margin:auto;width:min(90vw,70vh)">${q.createSvgTag({scalable:true,margin:8})}</div>`)}
 function pbPreview(){const f=PB.f,permissions=pbPerms();if(!Object.keys(permissions).length)return toast("Pilih minimal satu menu.");
 const d=pbOverlay('<iframe title="Pratinjau penerima" style="flex:1;border:1px solid #ccc;border-radius:8px"></iframe>'),fr=d.querySelector("iframe");
-pbHear=async e=>{if(e.source!==fr.contentWindow||e.origin!==location.origin||!e.data.pb)return;let res;try{res=await pbCall({...e.data.body,pin:undefined,action:"preview",permissions,download:f.dl,title:f.t})}catch(x){res={ok:false,message:"Pratinjau gagal"+(x.status?" ("+x.status+")":"")+"."}}fr.contentWindow?.postMessage({n:e.data.pb,res},location.origin)};
+pbHear=async e=>{if(e.source!==fr.contentWindow||e.origin!==location.origin||!e.data.pb)return;let res;try{res=await pbCall({...e.data.body,pin:undefined,action:"preview",permissions,meta:pbCatalogMeta(),download:f.dl,title:f.t})}catch(x){res={ok:false,message:"Pratinjau gagal"+(x.status?" ("+x.status+")":"")+"."}}fr.contentWindow?.postMessage({n:e.data.pb,res},location.origin)};
 addEventListener("message",pbHear);fr.src=new URL("katalog.html",location.href).href+"#preview"}
 async function pbLogs(id){if(PB.logs[id]){delete PB.logs[id];return render()}try{PB.logs[id]=(await pbCall({action:"logs",id})).logs;render()}catch(e){toast("Gagal memuat riwayat.")}}
 function pbRevoke(id){ask("Cabut link ini? Penerima tidak bisa membukanya lagi.",async()=>{pal(0);try{await pbCall({action:"revoke",id});toast("Link dicabut.");await pbLoad()}catch(e){toast("Gagal mencabut link.")}})}
