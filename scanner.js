@@ -538,24 +538,21 @@ if(typeof arcDetail==="function"){
 
 /* Mode Scanner HP petugas tanpa akun: kode dibuat dan dicabut oleh Admin. */
 async function scannerAdminAccessCall(payload){
-  let token="";
+  let accessToken="";
   try{
     // STOCKMASTER PRO menyimpan sesi Admin pada IndexedDB (KV "auth"),
     // lalu mengekspos objek sesi aktif sebagai AU: {access, refresh, exp}.
     // Jangan mencari key auth-token di localStorage karena aplikasi tidak memakai format itu.
     if(typeof AU!=="undefined"&&AU&&AU.access){
-      if(AU.exp&&Date.now()>AU.exp-60000){
-        if(typeof window.token==="function")await window.token("refresh_token",{refresh_token:AU.refresh});
-        else if(typeof token==="function")await token("refresh_token",{refresh_token:AU.refresh});
-      }
-      token=AU.access||"";
+      if(AU.exp&&Date.now()>AU.exp-60000)await token("refresh_token",{refresh_token:AU.refresh});
+      accessToken=AU.access||"";
     }
   }catch(e){
     throw new Error("Sesi Admin gagal diperbarui: "+(e?.message||"periksa koneksi lalu coba lagi."));
   }
-  if(!token)throw new Error("Sesi Admin tidak terbaca dari aplikasi utama. Muat ulang aplikasi dan pastikan login Admin masih aktif.");
+  if(!accessToken)throw new Error("Sesi Admin tidak terbaca dari aplikasi utama. Muat ulang aplikasi dan pastikan login Admin masih aktif.");
   const res=await fetch("https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access",{
-    method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR","Authorization":"Bearer "+token},
+    method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR","Authorization":"Bearer "+accessToken},
     body:JSON.stringify(payload)
   });
   const data=await res.json().catch(()=>({}));
