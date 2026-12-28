@@ -463,6 +463,7 @@ export default {
       if (b.action === "preview") {
         const perms = cleanPerms(b.permissions);
         if (!Object.keys(perms).length) return fail("Pilih minimal satu menu", 400);
+        b._catalogMaster = cleanMeta(b.meta);
         return await render(db, b, perms, b.download === true, String(b.title ?? "").slice(0, 80) || "Pratinjau");
       }
       const auditSnapshot = (x: any) => {
