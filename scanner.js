@@ -591,9 +591,10 @@ async function scannerCopySOShareLink(){
   try{await navigator.clipboard.writeText(input.value);toast("Tautan Scanner berhasil disalin.");}
   catch(e){input.focus();input.select();document.execCommand("copy");toast("Tautan Scanner disalin.");}
 }
+function scannerAdminCreateCodeFromSO(button){scannerAdminCreateCode(button?.getAttribute("data-so-id")||"");}
 function scannerAdminSOCard(so){
   if(!so||so.done||so.del||pendamping())return "";
-  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Mode Scanner langsung · Sesi SO ini</b><div class="mu" style="font-size:12px">Buat tautan khusus untuk petugas. Hasil scan langsung masuk ke sesi Stock Opname ini.</div></div><span class="tg ok">SO AKTIF</span></div><button type="button" onclick="scannerAdminCreateCode(\\''+esc(so.id)+'\\')">Buat & Bagikan Link Scanner</button><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><p class="mu" style="font-size:11px;margin-bottom:0">Tautan berlaku 12 jam. Bagikan hanya kepada petugas yang melakukan pemeriksaan sesi ini.</p></section>';
+  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Mode Scanner langsung · Sesi SO ini</b><div class="mu" style="font-size:12px">Buat tautan khusus untuk petugas. Hasil scan langsung masuk ke sesi Stock Opname ini.</div></div><span class="tg ok">SO AKTIF</span></div><button type="button" data-so-id="'+esc(so.id)+'" onclick="scannerAdminCreateCodeFromSO(this)">Buat & Bagikan Link Scanner</button><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><p class="mu" style="font-size:11px;margin-bottom:0">Tautan berlaku 12 jam. Bagikan hanya kepada petugas yang melakukan pemeriksaan sesi ini.</p></section>';
 }
 
 async function scannerAdminListCodes(){
