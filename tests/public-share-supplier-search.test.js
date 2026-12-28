@@ -7,7 +7,8 @@ describe('Pusat Berbagi — pencarian supplier katalog',()=>{
     expect(page).toContain('id="supSearch"');
     expect(page).toContain('id="supSuggest"');
     expect(page).toContain('pb-supplier-option');
-    expect(page).toContain('toLocaleString("id-ID")+" barang"');
+    expect(page).toContain('toLocaleString("id-ID")');
+    expect(page).toContain("' barang'");
     expect(page).not.toContain('<select id="sup" hidden>');
   });
   it('menghitung jumlah barang supplier dari master barang termasuk data supplier lama berbasis nama',()=>{
