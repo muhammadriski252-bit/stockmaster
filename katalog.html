@@ -51,7 +51,8 @@ const fail=m=>Object.assign(Error(m),{aman:true});
 async function call(extra){const body={section:section||undefined,q:$("q").value,loc,pin,visitorKey:VISITOR_KEY,refresh:autoRefreshing,...Object.fromEntries(FIL.map(k=>[k,$(k).value])),...extra};
 let d;if(PREVIEW){const n=++rid;d=await new Promise(ok=>{wait[n]=ok;parent.postMessage({pb:n,body},location.origin)})}else{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",token:location.hash.slice(1),...body})});d=await r.json()}
 if(!d||!d.ok)throw Object.assign(fail((d&&d.message)||"Data belum bisa dimuat. Tekan Muat ulang."),{pin:d&&d.pin});return d}
-function syncFilterLabels(){document.querySelectorAll(".pb-filter-field[data-filter-for]").forEach(w=>{const el=$(w.dataset.filterFor);w.hidden=!el||el.hidden})}\nfunction fill(id,list,all){const el=$(id),v=el.value;el.hidden=!list||!list.length;el.innerHTML=(all?`<option value="">${all}</option>`:"")+(list||[]).map(x=>`<option value="${E(x.id)}">${E(x.nama)}</option>`).join("");if(v)el.value=v;syncFilterLabels()}
+function syncFilterLabels(){document.querySelectorAll(".pb-filter-field[data-filter-for]").forEach(w=>{const el=$(w.dataset.filterFor);w.hidden=!el||el.hidden})}
+function fill(id,list,all){const el=$(id),v=el.value;el.hidden=!list||!list.length;el.innerHTML=(all?`<option value="">${all}</option>`:"")+(list||[]).map(x=>`<option value="${E(x.id)}">${E(x.nama)}</option>`).join("");if(v)el.value=v;syncFilterLabels()}
 const has=v=>v!==undefined&&v!==null&&v!=="";
 const num=v=>has(v)?Number(v).toLocaleString("id-ID"):"–";
 const line=(l,v)=>has(v)?`<small>${l}: ${E(v)}</small>`:"";
