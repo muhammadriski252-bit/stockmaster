@@ -1864,6 +1864,17 @@ if(cur==="Laporan")render();
 const SB="https://copeqjhyjlgemsjozkft.supabase.co",KEY="sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR";
 const KINDS=["items","suppliers","cats","locs","snaps","sos","notes","pairs","photos","hist","imports","audit","scans"];
 let AU=null,SY={rev:{},cur:"",up:{},conf:{}},syBusy=false,syMsg="Belum sinkron",syState="",syAt="";
+/* Jembatan sesi khusus Scanner: baca sesi aktif, pulihkan dari IndexedDB bila perlu,
+   lalu refresh token memakai mekanisme autentikasi utama aplikasi. */
+window.stockmasterScannerAccessToken=async function(){
+ if(!AU?.access){
+  const saved=await getK("auth");
+  if(saved?.access)await activateAccount(saved);
+ }
+ if(!AU?.access)return "";
+ if(AU.exp&&Date.now()>AU.exp-60000)await token("refresh_token",{refresh_token:AU.refresh});
+ return AU?.access||"";
+};
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(n=>[n,v[n]])):v);
 const rid=x=>String(x.id||"h"+hsh(canon(x)));
 async function api(path,opt={},auth=true){
