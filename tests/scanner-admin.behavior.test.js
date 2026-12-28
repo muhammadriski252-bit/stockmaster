@@ -17,6 +17,7 @@ describe('Scanner Admin — riwayat dan pencabutan kode', () => {
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'
     })[c]);
     parent.window.alert = () => {};
+    parent.window.confirm = () => true;
     parent.window.scannerAdminAccessCall = async payload => {
       if (payload.action === 'list') return { sessions: [{
         id: 'session-123', so_id: 'SO-TEST', is_active: true,
