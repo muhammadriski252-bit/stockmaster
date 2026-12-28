@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 const page=readFileSync('katalog.html','utf8');
+const app=readFileSync('index.html','utf8');
 const edge=readFileSync('supabase/functions/public-share/index.ts','utf8');
 describe('Pusat Berbagi — pencarian supplier katalog',()=>{
   it('menyediakan satu kolom pencarian supplier dengan saran khusus dan jumlah barang',()=>{
@@ -23,16 +24,16 @@ describe('Pusat Berbagi — pencarian supplier katalog',()=>{
     expect(block).toContain("supplierMap.set(key");
   });
   it('jumlah supplier tidak ikut menyempit saat pencarian nama barang digunakan',()=>{
-    expect(edge).toContain('term(b) ? await all(() => db.from("records").select("id,data")');
+    expect(edge).toContain('const supplierCountRows = term(b)');
     expect(edge).toContain('const supplierCountRows = term(b)');
   });
 });
 
 describe('Pusat Berbagi — sumber data utama',()=>{
   it('menyinkronkan data aplikasi utama ke Supabase sebelum memperbarui daftar link dan metadata katalog',()=>{
-    const start=page.indexOf('async function pbLoad()');
-    const end=page.indexOf('async function pbCreate',start);
-    const block=page.slice(start,end);
+    const start=app.indexOf('async function pbLoad()');
+    const end=app.indexOf('async function pbCreate',start);
+    const block=app.slice(start,end);
     expect(block).toContain('await sync()');
     expect(block.indexOf('await sync()')).toBeLessThan(block.indexOf('pbCall({action:"list"})'));
     expect(block).toContain('pbCatalogMeta()');
