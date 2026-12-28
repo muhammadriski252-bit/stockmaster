@@ -1967,23 +1967,30 @@ async function pull(){const M=local();let from=0,max=SY.cur,added=new Set(),chan
  SY.cur=max;return changed}
 async function auditMasterAlignment(){
  if(!AU||!navigator.onLine){alert("Audit memerlukan sesi login dan koneksi internet.");return}
- const btn=document.getElementById("auditMasterBtn");if(btn){btn.disabled=true;btn.textContent="Memeriksa…"}
+ const btn=document.getElementById("auditMasterBtn");if(btn){btn.disabled=true;btn.textContent="Memeriksa semua data…"}
  try{
-  const L=local(),localItems=new Map(),serverItems=new Map();L.forEach((v,k)=>{if(v.kind==="items"&&!v.x.purged)localItems.set(v.id,v.x)});
-  let offset=0;
-  for(;;){
-   const res=await api(`/rest/v1/records?select=id,data&kind=eq.items&order=id&limit=500&offset=${offset}`);
-   if(!res.ok)throw Error("Server menolak pembacaan data ("+res.status+").");
-   const rows=await res.json();rows.forEach(r=>serverItems.set(r.id,r.data));
-   if(rows.length<500)break;offset+=rows.length;
+  const L=local(),fmt=n=>n.toLocaleString("id-ID"),reports=[];
+  let totals={local:0,server:0,same:0,different:0,localOnly:0,serverOnly:0};
+  for(const kind of KINDS){
+   const lm=new Map(),sm=new Map();
+   L.forEach(v=>{if(v.kind===kind&&!v.x.purged)lm.set(v.id,v.x)});
+   let offset=0;
+   for(;;){
+    const res=await api(`/rest/v1/records?select=id,data&kind=eq.${encodeURIComponent(kind)}&order=id&limit=500&offset=${offset}`);
+    if(!res.ok)throw Error("Gagal membaca "+kind+" ("+res.status+").");
+    const rows=await res.json();
+    rows.forEach(r=>{if(r.data&&!r.data.purged)sm.set(r.id,r.data)});
+    if(rows.length<500)break;offset+=rows.length;
+   }
+   let same=0,different=0,localOnly=0,serverOnly=0;
+   lm.forEach((v,id)=>{if(!sm.has(id))localOnly++;else if(canon(v)===canon(sm.get(id)))same++;else different++});
+   sm.forEach((v,id)=>{if(!lm.has(id))serverOnly++});
+   totals.local+=lm.size;totals.server+=sm.size;totals.same+=same;totals.different+=different;totals.localOnly+=localOnly;totals.serverOnly+=serverOnly;
+   reports.push(kind+": lokal "+fmt(lm.size)+" | server "+fmt(sm.size)+" | cocok "+fmt(same)+" | beda "+fmt(different)+" | hanya lokal "+fmt(localOnly)+" | hanya server "+fmt(serverOnly));
   }
-  let same=0,different=0,localOnly=[],serverOnly=[];
-  localItems.forEach((v,id)=>{if(!serverItems.has(id))localOnly.push(id);else if(hsh(canon(v))===hsh(canon(serverItems.get(id))))same++;else different++});
-  serverItems.forEach((v,id)=>{if(!localItems.has(id))serverOnly.push(id)});
-  const fmt=n=>n.toLocaleString("id-ID");
-  alert("AUDIT MASTER BARANG (HANYA BACA)\n\nLokal: "+fmt(localItems.size)+"\nSupabase: "+fmt(serverItems.size)+"\nData cocok: "+fmt(same)+"\nIsi berbeda: "+fmt(different)+"\nHanya lokal: "+fmt(localOnly.length)+"\nHanya server: "+fmt(serverOnly.length)+(localOnly.length?"\n\nContoh ID hanya lokal: "+localOnly.slice(0,5).join(", "):"")+(serverOnly.length?"\n\nContoh ID hanya server: "+serverOnly.slice(0,5).join(", "):"")+(different?"\n\nAda data yang perlu ditinjau. Audit ini tidak mengubah data.":"\n\nAudit selesai. Tidak ada perubahan data."));
+  alert("AUDIT SEMUA DATA (HANYA BACA)\n\n"+reports.join("\n")+"\n\nTOTAL\nLokal: "+fmt(totals.local)+"\nSupabase: "+fmt(totals.server)+"\nCocok: "+fmt(totals.same)+"\nIsi berbeda: "+fmt(totals.different)+"\nHanya lokal: "+fmt(totals.localOnly)+"\nHanya server: "+fmt(totals.serverOnly)+"\n\nAudit selesai. Tidak ada data yang diubah.");
  }catch(e){alert("Audit gagal: "+e.message+"\nTidak ada data yang diubah.")}
- finally{if(btn){btn.disabled=false;btn.textContent="Audit Kecocokan Master Barang"}}
+ finally{if(btn){btn.disabled=false;btn.textContent="Audit Kecocokan Semua Data"}}
 }
 async function reconcileMaster(){
  const M=local(),server=new Set();let from=0,changed=false;
