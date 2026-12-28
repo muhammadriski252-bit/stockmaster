@@ -4651,6 +4651,23 @@ function pbPerms(){const o={};for(const[k,p]of Object.entries(PB.f.m))if(p.on)o[
 function pbMenu(k,on){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=on;render()}
 function pbAll(){for(const k in PBM){const p=PB.f.m[k]||(PB.f.m[k]=Object.fromEntries(PBM[k][1].map(a=>[a[0],!!a[2]])));p.on=true}render()}
 let pbLoading=false,pbLastSourceSync=0;
+// Pulihkan master Supplier/Kategori yang hilang di server tanpa mengubah data lokal.
+// SY.rev lama bisa masih menandai data sebagai tersinkron meskipun record server sudah tidak ada.
+async function pbResyncMissingMasters(){
+ if(!AU||!db||lock||!navigator.onLine)return;
+ for(const kind of ["suppliers","cats"]){
+  const ids=[...new Set((S[kind]||[]).filter(x=>x&&!x.del&&x.id).map(rid))];
+  if(!ids.length)continue;
+  const found=new Set();
+  for(let i=0;i<ids.length;i+=100){
+   const batch=ids.slice(i,i+100);
+   const rows=await(await api(`/rest/v1/records?select=id&kind=eq.${kind}&id=in.(${batch.join(",")})`)).json();
+   rows.forEach(x=>found.add(String(x.id)));
+  }
+  for(const id of ids)if(!found.has(id))delete SY.rev[kind+"|"+id];
+ }
+ await put("sync",SY);
+}
 async function pbEnsureSourceSynced(){
  if(!AU||!db||lock)throw Error("Masuk sebagai Admin untuk menyinkronkan sumber data Pusat Berbagi.");
  if(!navigator.onLine)throw Error("Internet terputus. Data terbaru belum dapat dikirim ke Pusat Berbagi.");
@@ -4658,6 +4675,7 @@ async function pbEnsureSourceSynced(){
  const until=Date.now()+180000;
  while(syBusy&&Date.now()<until)await wait();
  if(syBusy)throw Error("Sinkronisasi masih berjalan terlalu lama. Coba lagi setelah selesai.");
+ await pbResyncMissingMasters();
  await sync();
  while(syBusy&&Date.now()<until)await wait();
  if(syBusy)throw Error("Sinkronisasi masih berjalan terlalu lama. Coba lagi setelah selesai.");
@@ -4676,6 +4694,7 @@ async function pbLoad(){if(pbLoading)return;pbLoading=true;try{
  // Pusat Berbagi harus membaca sumber master yang sama dengan aplikasi utama.
  // Pastikan data lokal Admin dikirim ke Supabase sebelum metadata link diperbarui.
  if(AU&&db&&navigator.onLine&&Date.now()-pbLastSourceSync>30000){
+  await pbResyncMissingMasters();
   await sync();pbLastSourceSync=Date.now();
   if(Object.keys(SY.conf||{}).length)PB.msg="Ada konflik sinkronisasi. Sebagian data belum dapat diperbarui ke Pusat Berbagi.";
   else if(syState==="gagal")PB.msg="Sinkronisasi sumber data gagal. Periksa status sinkronisasi sebelum membagikan katalog.";
