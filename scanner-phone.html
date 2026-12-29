@@ -278,13 +278,13 @@ async function syncPendingPhotos(){
    if(result?.photo&&ctx?.stagedEntries){const row=ctx.stagedEntries.find(x=>String(x.itemKey)===String(p.itemKey));if(row){row.photos=Array.isArray(row.photos)?row.photos:[];if(!row.photos.some(x=>x.id===result.photo.id))row.photos.push(result.photo)}}
   }catch(err){await persistOfflinePhotos();msg("photoMsg",sent+" foto terkonfirmasi tersimpan; "+photoDrafts.length+" masih antre. "+err.message);return sent}
  }
- await persistOfflinePhotos();msg("photoMsg",sent+" foto berhasil disinkronkan dan dikonfirmasi server.");return sent;
+ await persistOfflinePhotos();msg("photoMsg",sent+" foto berhasil disimpan dan dikonfirmasi server.");return sent;
 }
 $("uploadPhoto").onclick=async()=>{
  if(!photoDrafts.length&&window.photoDataUrl&&photoTargetReady())photoDrafts.push({id:newPhotoId(),dataUrl:window.photoDataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""});
  if(!photoDrafts.length)return msg("photoMsg","Ambil foto terlebih dahulu.");
  await persistOfflinePhotos();
- if(!navigator.onLine){renderPhotoDrafts();return msg("photoMsg",photoDrafts.length+" foto aman tersimpan di perangkat dan menunggu koneksi.");}
+ if(!navigator.onLine){renderPhotoDrafts();return msg("photoMsg","Foto memerlukan koneksi internet untuk dikirim. "+photoDrafts.length+" foto aman tersimpan di perangkat dan menunggu koneksi.");}
  $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;
  try{await syncPendingPhotos()}finally{$("uploadPhoto").disabled=!photoDrafts.length;$("choosePhoto").disabled=false}
 };
