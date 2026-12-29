@@ -60,7 +60,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('l.recount');
     expect(body).not.toContain('hasil final belum dipilih');
     expect(body).toContain('Perlu Recount');
-    expect(body).toContain('hasil final belum dipilih');
+    expect(body).toContain('Barang yang belum diperiksa boleh tetap kosong');
   });
   it('nol otomatis diberi label tersendiri dan tidak menimpa item yang perlu recount', () => {
     const body = fn('autoZero');
