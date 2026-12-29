@@ -579,8 +579,14 @@ async function scannerAdminCreateCode(soId){
     const d=await scannerAdminAccessCall({action:"create",soId:so.id});
     if(d.existingActive){
       const expiry=d.expiresAt?new Date(d.expiresAt).toLocaleString("id-ID"):"belum diketahui";
-      alert("Sesi "+(so.no||so.id)+" masih memiliki kode Scanner yang aktif sampai "+expiry+". Kode lama tetap dipertahankan dan tidak dibuat ulang. Gunakan tautan yang sebelumnya sudah dibagikan. Jika tautannya tidak ditemukan, periksa Riwayat / Cabut Kode sebelum mengambil tindakan.");
-      scannerAdminListCodes();
+      const box=document.getElementById("scanner-so-share-result");
+      if(box){
+        box.hidden=false;
+        box.innerHTML='<div class="notice" style="padding:12px;border-radius:10px;border:1px solid var(--edge)"><b>Kode Scanner untuk sesi ini masih aktif</b><p class="mu" style="font-size:12px;margin:6px 0 0">Berlaku sampai '+esc(expiry)+'. Kode aktif tidak dibuat ulang dan riwayat tidak dibuka otomatis. Gunakan tautan yang sebelumnya sudah dibagikan kepada petugas.</p></div>';
+        box.scrollIntoView({behavior:"smooth",block:"nearest"});
+      }else{
+        alert("Sesi "+(so.no||so.id)+" masih memiliki kode Scanner yang aktif sampai "+expiry+". Kode lama tetap dipertahankan. Riwayat kode tidak dibuka otomatis.");
+      }
       return;
     }
     const url=new URL("scanner-phone.html",location.href);url.searchParams.set("code",d.code);
