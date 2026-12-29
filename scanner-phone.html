@@ -14,8 +14,11 @@
 .physical-input{width:100%;min-width:0;margin:0;padding:9px 3px;text-align:center;font-size:19px;font-weight:700}
 .photo-mini{width:38px;height:40px;padding:0;margin:0;font-size:18px}
 .item-row button:disabled{opacity:.4}
-.scanner-tools{display:grid;grid-template-columns:1fr 1fr 70px;gap:7px;margin-top:10px}
+.scanner-tools{display:grid;grid-template-columns:1fr;gap:7px;margin-top:10px}
 .scanner-tools button{margin:0;padding:10px 5px;font-size:12px}
+.scanner-tools #stopCamera,.scanner-tools #torchToggle{display:none}
+.scanner-main.camera-active .scanner-tools{grid-template-columns:1fr 1fr 70px}
+.scanner-main.camera-active .scanner-tools #stopCamera,.scanner-main.camera-active .scanner-tools #torchToggle{display:block}
 .scanner-main>input#search{margin-top:4px}.scanner-main>select#category{margin-bottom:6px}
 #cameraView{max-height:220px}#finishScanner{margin-top:14px}
 .review-row .correction-panel{margin-top:10px;padding:10px;background:#0a1326;border-radius:10px}
@@ -24,7 +27,7 @@
 .uncounted-list{border:1px dashed var(--edge);border-radius:12px;padding:10px;margin-top:12px}
 @media(max-width:380px){.item-row{grid-template-columns:minmax(0,1fr) 68px 34px;padding:8px}.photo-mini{width:34px}.scanner-tools{grid-template-columns:1fr 1fr 58px}}
 </style></head><body><main class="wrap">
-<header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih barang, scan barcode, lalu lanjut ke barang berikutnya. Hitungan barcode tersimpan otomatis ke sesi SO.</p></header>
+<header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Scan lokasi, pilih kategori, lalu isi jumlah fisik langsung pada daftar. Barcode hanya opsional.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
 
 <section id="work" class="hidden">
@@ -302,7 +305,7 @@ async function toggleTorch(){
 }
 async function stopCamera(){
  try{if(torchOn&&cameraStream){const t=cameraStream.getVideoTracks()[0];await t?.applyConstraints?.({advanced:[{torch:false}]})}}catch{}
- torchOn=false;try{cameraControls?.stop?.()}catch{}cameraControls=null;cameraLocked=false;cameraMissSince=0;lastCameraCode="";
+ torchOn=false;document.querySelector(".scanner-main")?.classList.remove("camera-active");try{cameraControls?.stop?.()}catch{}cameraControls=null;cameraLocked=false;cameraMissSince=0;lastCameraCode="";
  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
  const v=$("cameraView");v.pause();v.srcObject=null;v.classList.add("hidden");
  $("startCamera").disabled=false;$("stopCamera").disabled=true;$("torchToggle").disabled=true;$("torchToggle").textContent="Lampu";msg("cameraMsg","Kamera dimatikan.");
@@ -315,7 +318,7 @@ async function startCamera(mode="item"){
  try{
   const v=$("cameraView");v.classList.remove("hidden");
   if(!navigator.mediaDevices?.getUserMedia)throw Error("Browser tidak mengizinkan akses kamera. Gunakan HTTPS dan izinkan kamera.");
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});v.srcObject=cameraStream;await v.play();$("stopCamera").disabled=false;
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});v.srcObject=cameraStream;await v.play();document.querySelector(".scanner-main")?.classList.add("camera-active");$("stopCamera").disabled=false;
   const track=cameraStream.getVideoTracks()[0],caps=track?.getCapabilities?.();$("torchToggle").disabled=!caps?.torch;
   msg("cameraMsg",mode==="location"?"Arahkan kamera ke QR lokasi rak.":"Arahkan kamera ke barcode barang.");
   if("BarcodeDetector" in window){
