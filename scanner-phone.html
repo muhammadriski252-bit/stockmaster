@@ -409,6 +409,7 @@ $("connect").onclick=async()=>{
   let data,offline=false;
   try{data=await call({action:"open"});await cacheOfflineSession(data)}
   catch(networkError){
+   if(navigator.onLine&&!(networkError instanceof TypeError))throw networkError;
    const cached=await offlineGet(offlineSessionKey());
    if(!cached||!cached.so||!Array.isArray(cached.items)||!Array.isArray(cached.locations))throw networkError;
    data=cached;offline=true;
