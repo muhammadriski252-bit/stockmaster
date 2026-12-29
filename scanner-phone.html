@@ -54,6 +54,50 @@ const API="https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access"
 const KEY="sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR";
 let code="",ctx=null,selected=null,cameraControls=null,cameraStream=null,lastCameraCode="",lastCameraAt=0,cameraLocked=false,cameraMissSince=0,cameraScanMode="item",additionalMode=false,lastSavedItemKey="",lastSavedLocationId="",lastSavedItemId="",photoDrafts=[],heartbeatTimer=null,scannerFinished=false,scanSaveChain=Promise.resolve();window.photoDataUrl="";window.flushScanSaves=()=>scanSaveChain;
 const $=id=>document.getElementById(id);
+const OFFLINE_DB="stockmaster-scanner-offline-v2";
+function offlineOpen(){
+ return new Promise(resolve=>{
+  if(!("indexedDB" in window)){resolve(null);return}
+  try{const req=indexedDB.open(OFFLINE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("kv"))req.result.createObjectStore("kv",{keyPath:"key"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)}catch{resolve(null)}
+ });
+}
+async function offlinePut(key,value){
+ const db=await offlineOpen();if(!db){try{localStorage.setItem("stockmaster_offline_v2:"+key,JSON.stringify(value))}catch{}return false}
+ return new Promise(resolve=>{try{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put({key,value,updatedAt:Date.now()});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();resolve(false)}}catch{db.close();resolve(false)}});
+}
+async function offlineGet(key){
+ const db=await offlineOpen();if(!db){try{return JSON.parse(localStorage.getItem("stockmaster_offline_v2:"+key)||"null")}catch{return null}}
+ return new Promise(resolve=>{try{const tx=db.transaction("kv","readonly"),req=tx.objectStore("kv").get(key);req.onsuccess=()=>{const v=req.result?.value??null;db.close();resolve(v)};req.onerror=()=>{db.close();resolve(null)}}catch{db.close();resolve(null)}});
+}
+async function offlineDelete(key){
+ const db=await offlineOpen();if(!db){try{localStorage.removeItem("stockmaster_offline_v2:"+key)}catch{}return}
+ return new Promise(resolve=>{try{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").delete(key);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();resolve(false)}}catch{db.close();resolve(false)}});
+}
+function offlineSessionKey(){return "session:"+String(code||"").toUpperCase()}
+async function cacheOfflineSession(data){if(!data?.so?.id)return;await offlinePut(offlineSessionKey(),data)}
+async function restoreOfflineQueue(){
+ if(!ctx?.so?.id)return;
+ const key=pendingKey();if(localStorage.getItem(key))return;
+ const rows=await offlineGet("queue:"+ctx.so.id);
+ if(Array.isArray(rows)&&rows.length)try{localStorage.setItem(key,JSON.stringify(rows))}catch{}
+}
+async function persistOfflinePhotos(){
+ if(!ctx?.so?.id)return;
+ await offlinePut("photos:"+ctx.so.id,{drafts:photoDrafts,target:{itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId}});
+}
+async function restoreOfflinePhotos(){
+ if(!ctx?.so?.id)return;
+ const saved=await offlineGet("photos:"+ctx.so.id);if(!saved)return;
+ photoDrafts=Array.isArray(saved.drafts)?saved.drafts:[];
+ const t=saved.target||{},item=ctx.items?.find(x=>String(x.id)===String(t.itemId));
+ if(item&&t.locationId&&photoDrafts.length){selected=item;lastSavedItemId=item.id;lastSavedItemKey=t.itemKey||("item:"+item.id);lastSavedLocationId=t.locationId;$("location").value=t.locationId;$("photoDetails").open=true;$("photoBox").classList.remove("hidden");}
+ renderPhotoDrafts();
+}
+function newPhotoId(){
+ if(window.crypto?.randomUUID)return window.crypto.randomUUID();
+ return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+}
+
 async function call(body){const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify({...body,code})});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw Error(data.message||"Permintaan gagal");return data}
 function msg(id,text){$(id).textContent=text;$(id).classList.remove("hidden")}
 function scannerSuccessFeedback(){try{if("vibrate" in navigator)navigator.vibrate([70,35,90])}catch(e){}try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){const audio=new AudioCtx();const play=(at,duration,frequency)=>{const osc=audio.createOscillator(),gain=audio.createGain();osc.type="sine";osc.frequency.value=frequency;gain.gain.setValueAtTime(0.0001,audio.currentTime+at);gain.gain.exponentialRampToValueAtTime(0.12,audio.currentTime+at+0.01);gain.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+at+duration);osc.connect(gain);gain.connect(audio.destination);osc.start(audio.currentTime+at);osc.stop(audio.currentTime+at+duration)};play(0,0.09,880);play(0.12,0.1,1175);setTimeout(()=>audio.close().catch(()=>{}),400)}}catch(e){}}
@@ -69,8 +113,8 @@ function mergeLocalDraft(payload,saved){
 }
 async function scannerHeartbeat(){if(!ctx||!code||!navigator.onLine||scannerFinished)return false;try{await call({action:"heartbeat",pendingCount:pendingRows().length});return true}catch{return false}}
 async function finishScanner(){if(!ctx)return;if(scannerFinished)return openReview();await flushPhysicalSaves();if(!navigator.onLine)return msg("saveMsg","Perangkat harus online untuk menyelesaikan sinkronisasi.");$("finishScanner").disabled=true;try{await scanSaveChain;await syncPending();const remaining=pendingRows().length;if(remaining){$("finishScanner").disabled=false;return msg("saveMsg","Masih ada "+remaining+" antrean yang belum terkirim. Periksa koneksi lalu coba lagi.")}await call({action:"finish",pendingCount:0});scannerFinished=true;if(heartbeatTimer)clearInterval(heartbeatTimer);await stopCamera();$("save").disabled=true;$("finishScanner").textContent="Cek Hasil SO";$("finishScanner").disabled=false;msg("saveMsg","Sinkronisasi selesai. Hasil belum masuk ke SO utama. Tekan Cek Hasil SO untuk memeriksa dan mengoreksi.");await openReview()}catch(e){$("finishScanner").disabled=false;msg("saveMsg",e.message||"Konfirmasi sinkronisasi gagal.")}}
-function queuePending(payload){const key=pendingKey();if(key.endsWith(":"))throw Error("Sesi Scanner belum terbaca.");let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}const identity=payload.itemId||("temp:"+(payload.itemCode||payload.code||payload.name||"").trim().toLowerCase());const ix=rows.findIndex(x=>(x.itemId||("temp:"+(x.itemCode||x.code||x.name||"").trim().toLowerCase()))===identity&&x.locationId===payload.locationId);const entry={...payload,queuedAt:new Date().toISOString()};if(ix>=0)rows[ix]=entry;else rows.push(entry);localStorage.setItem(key,JSON.stringify(rows));return rows.length}
-async function syncPending(){if(!ctx||!code||!navigator.onLine)return 0;const key=pendingKey();let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){return 0}let sent=0;for(let i=0;i<rows.length;i++){try{const payload={...rows[i],device:rows[i].device||"HP Petugas"};delete payload.queuedAt;const saved=await call(payload);mergeLocalDraft(payload,saved);sent++}catch(e){break}}const left=rows.slice(sent);try{if(left.length)localStorage.setItem(key,JSON.stringify(left));else localStorage.removeItem(key)}catch(e){}if(sent)msg("saveMsg",sent+" hitungan offline berhasil disinkronkan."+(left.length?" "+left.length+" masih menunggu koneksi/kode aktif.":""));if(sent&&ctx)renderItems();return sent}
+function queuePending(payload){const key=pendingKey();if(key.endsWith(":"))throw Error("Sesi Scanner belum terbaca.");let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}const identity=payload.itemId||("temp:"+(payload.itemCode||payload.code||payload.name||"").trim().toLowerCase());const ix=rows.findIndex(x=>(x.itemId||("temp:"+(x.itemCode||x.code||x.name||"").trim().toLowerCase()))===identity&&x.locationId===payload.locationId);const entry={...payload,queuedAt:new Date().toISOString()};if(ix>=0)rows[ix]=entry;else rows.push(entry);localStorage.setItem(key,JSON.stringify(rows));if(ctx?.so?.id)offlinePut("queue:"+ctx.so.id,rows);return rows.length}
+async function syncPending(){if(!ctx||!code||!navigator.onLine)return 0;const key=pendingKey();let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}if(!rows.length){const stored=await offlineGet("queue:"+ctx.so.id);if(Array.isArray(stored))rows=stored}let sent=0;for(let i=0;i<rows.length;i++){try{const payload={...rows[i],device:rows[i].device||"HP Petugas"};delete payload.queuedAt;const saved=await call(payload);mergeLocalDraft(payload,saved);sent++}catch(e){break}}const left=rows.slice(sent);try{if(left.length)localStorage.setItem(key,JSON.stringify(left));else localStorage.removeItem(key)}catch(e){}await offlinePut("queue:"+ctx.so.id,left);if(sent)msg("saveMsg",sent+" hitungan offline berhasil disinkronkan."+(left.length?" "+left.length+" masih menunggu koneksi/kode aktif.":""));if(sent&&ctx)renderItems();return sent}
 
 
 let reviewData=null;
@@ -211,7 +255,7 @@ function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocat
 function renderPhotoDrafts(){
  const box=$("photoDraftList");if(!box)return;
  box.innerHTML=photoDrafts.map((p,i)=>'<div class="review-row"><img src="'+p.dataUrl+'" alt="Pratinjau foto '+(i+1)+'" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px"><div class="meta">Foto '+(i+1)+' · belum dikirim</div><button type="button" class="secondary" data-photo-remove="'+i+'">Hapus foto ini</button></div>').join("");
- box.querySelectorAll("[data-photo-remove]").forEach(btn=>btn.addEventListener("click",()=>{photoDrafts.splice(Number(btn.dataset.photoRemove),1);renderPhotoDrafts()}));
+ box.querySelectorAll("[data-photo-remove]").forEach(btn=>btn.addEventListener("click",()=>{photoDrafts.splice(Number(btn.dataset.photoRemove),1);persistOfflinePhotos();renderPhotoDrafts()}));
  $("uploadPhoto").disabled=!photoDrafts.length||!photoTargetReady();
 }
 $("choosePhoto").onclick=()=>{if(!photoTargetReady())return msg("photoMsg","Pilih barang dan lokasi, lalu simpan hitungan terlebih dahulu.");$("photoInput").click()};
@@ -219,25 +263,30 @@ $("photoInput").onchange=async e=>{
  const files=Array.from(e.target.files||[]);if(!files.length)return;
  if(!photoTargetReady()){msg("photoMsg","Target foto berubah. Simpan hitungan barang pada lokasi aktif terlebih dahulu.");e.target.value="";return}
  $("choosePhoto").disabled=true;
- try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:("photo-"+Date.now()+"-"+Math.random().toString(36).slice(2)),dataUrl})}renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto siap diperiksa. Hapus foto yang salah sebelum dikirim.")}
+ try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:newPhotoId(),dataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""})}await persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto tersimpan di perangkat. Foto dapat dikirim setelah online.")}
  catch(err){msg("photoMsg",err.message)}
  finally{$("choosePhoto").disabled=false;e.target.value=""}
 };
+async function syncPendingPhotos(){
+ if(!ctx||!navigator.onLine||!photoDrafts.length)return 0;
+ let sent=0;
+ while(photoDrafts.length){
+  const p=photoDrafts[0];
+  try{
+   const result=await call({action:"photo",clientPhotoId:p.id,locationId:p.locationId||lastSavedLocationId,itemKey:p.itemKey||lastSavedItemKey,mime:"image/jpeg",imageBase64:p.dataUrl,kind:"Bukti kondisi",name:p.name||selected?.nama||""});
+   photoDrafts.shift();sent++;await persistOfflinePhotos();renderPhotoDrafts();
+   if(result?.photo&&ctx?.stagedEntries){const row=ctx.stagedEntries.find(x=>String(x.itemKey)===String(p.itemKey));if(row){row.photos=Array.isArray(row.photos)?row.photos:[];if(!row.photos.some(x=>x.id===result.photo.id))row.photos.push(result.photo)}}
+  }catch(err){await persistOfflinePhotos();msg("photoMsg",sent+" foto terkonfirmasi tersimpan; "+photoDrafts.length+" masih antre. "+err.message);return sent}
+ }
+ await persistOfflinePhotos();msg("photoMsg",sent+" foto berhasil disinkronkan dan dikonfirmasi server.");return sent;
+}
 $("uploadPhoto").onclick=async()=>{
- if(!photoTargetReady())return msg("photoMsg","Foto harus dikirim untuk barang dan lokasi yang hitungannya sudah tersimpan.");
- if(!navigator.onLine)return msg("photoMsg","Foto memerlukan koneksi internet. Draf tetap berada di halaman ini; kirim setelah online.");
- if(!photoDrafts.length&&window.photoDataUrl)photoDrafts.push({id:("photo-"+Date.now()+"-"+Math.random().toString(36).slice(2)),dataUrl:window.photoDataUrl});
+ if(!photoDrafts.length&&window.photoDataUrl&&photoTargetReady())photoDrafts.push({id:newPhotoId(),dataUrl:window.photoDataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""});
  if(!photoDrafts.length)return msg("photoMsg","Ambil foto terlebih dahulu.");
- $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;let sent=0;
- try{
-  while(photoDrafts.length){
-   const p=photoDrafts[0];
-   await call({action:"photo",locationId:lastSavedLocationId,itemKey:lastSavedItemKey,mime:"image/jpeg",imageBase64:p.dataUrl,kind:"Bukti kondisi",name:selected?.nama||""});
-   photoDrafts.shift();sent++;renderPhotoDrafts();
-   msg("photoMsg",sent+" foto berhasil disimpan"+(photoDrafts.length?"; "+photoDrafts.length+" tersisa.":" semua foto tersimpan."));
-  }
- }catch(err){msg("photoMsg",sent+" foto terkirim; "+photoDrafts.length+" foto masih tersimpan sebagai draf. "+err.message)}
- finally{$("uploadPhoto").disabled=!photoDrafts.length;$("choosePhoto").disabled=false}
+ await persistOfflinePhotos();
+ if(!navigator.onLine){renderPhotoDrafts();return msg("photoMsg",photoDrafts.length+" foto aman tersimpan di perangkat dan menunggu koneksi.");}
+ $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;
+ try{await syncPendingPhotos()}finally{$("uploadPhoto").disabled=!photoDrafts.length;$("choosePhoto").disabled=false}
 };
 async function readBarcodePhoto(file){
  if(!file)return;
@@ -357,13 +406,22 @@ async function startCamera(mode="item"){
 $("connect").onclick=async()=>{
  code=$("code").value.trim().toUpperCase();
  try{
-  const data=await call({action:"open"});ctx=data;ctx.stagedEntries=Array.isArray(data.stagedEntries)?data.stagedEntries:[];
+  let data,offline=false;
+  try{data=await call({action:"open"});await cacheOfflineSession(data)}
+  catch(networkError){
+   const cached=await offlineGet(offlineSessionKey());
+   if(!cached||!cached.so||!Array.isArray(cached.items)||!Array.isArray(cached.locations))throw networkError;
+   data=cached;offline=true;
+  }
+  ctx=data;ctx.stagedEntries=Array.isArray(data.stagedEntries)?data.stagedEntries:[];
   scannerFinished=!!data.syncConfirmed;$("petugas").value=localStorage.getItem("stockmaster_scanner_petugas")||"";$("soTitle").textContent="SO · "+data.so.no;
   const preferred=["DIVAN","HEADBOARD","SPRINGBED","MATRAS"];
   const categoryRows=[...new Map((data.items||[]).filter(x=>x.categoryId&&x.categoryName).map(x=>[String(x.categoryId),{id:String(x.categoryId),nama:x.categoryName}])).values()].sort((a,b)=>{const ia=preferred.indexOf(String(a.nama||"").trim().toUpperCase()),ib=preferred.indexOf(String(b.nama||"").trim().toUpperCase());if(ia>=0||ib>=0)return (ia<0?999:ia)-(ib<0?999:ib);return String(a.nama||"").localeCompare(String(b.nama||""),"id")});
   fill("category",categoryRows,x=>x.nama,"Semua Kategori");$("category").disabled=false;$("categoryInfo").textContent="Kategori hanya mencakup barang dalam sesi SO ini. Petugas bebas memilih urutan kategori.";$("categoryInfo").classList.add("hidden");fill("location",data.locations,x=>(x.kode?x.kode+" · ":"")+x.nama,"");
   $("access").classList.add("hidden");$("work").classList.remove("hidden");$("locationScanQuick").textContent="📍 Scan Lokasi";renderItems();
-  await syncPending();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
+  await restoreOfflineQueue();await restoreOfflinePhotos();
+  if(offline){msg("saveMsg","MODE OFFLINE AKTIF · Data sesi tersimpan di perangkat. Hitungan dan foto akan masuk antrean lokal sampai koneksi kembali. SO utama tetap belum berubah.");await startCamera("location");if(!cameraStream)cameraScanMode="item";return}
+  await syncPending();await syncPendingPhotos();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
   if(scannerFinished){$("finishScanner").disabled=true;$("finishScanner").textContent="Cek Hasil SO";await openReview()}else{await startCamera("location");if(!cameraStream)cameraScanMode="item"}
  }catch(e){msg("accessMsg",e.message)}
 };
@@ -375,7 +433,7 @@ if(sharedScannerCode){
   $("connect").click();
 }
 
-$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("search").oninput=renderItems;
+$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("search").oninput=renderItems;
 $("items").addEventListener("input",e=>{const input=e.target.closest("[data-qty-for]");if(input)schedulePhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("change",e=>{const input=e.target.closest("[data-qty-for]");if(input)commitPhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("click",e=>{const btn=e.target.closest("[data-photo-for]");if(btn&&!btn.disabled)openItemCameraMode(btn.dataset.photoFor)});$("barcodeScan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(cameraScanMode==="location")scanLocationCode(e.currentTarget.value);else scanUnit(e.currentTarget.value)}});
