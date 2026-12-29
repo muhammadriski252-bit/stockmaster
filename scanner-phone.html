@@ -153,7 +153,7 @@ function savePhysicalCount(itemId,quantity,locationId){
  scanSaveChain=scanSaveChain.then(async()=>{
   try{
    if(!navigator.onLine){const n=queuePending(payload);setItemStatus(itemId,"Menunggu koneksi ("+n+")");return false}
-   const saved=await call(payload);mergeLocalDraft(payload,saved);setItemStatus(itemId,"Tersimpan otomatis");return true;
+   const saved=await call(payload);mergeLocalDraft(payload,saved);setItemStatus(itemId,"Tersimpan otomatis");const photoBtn=document.querySelector('[data-photo-for="'+CSS.escape(String(itemId))+'"]');if(photoBtn)photoBtn.disabled=false;return true;
   }catch(err){
    if(err instanceof TypeError){try{const n=queuePending(payload);setItemStatus(itemId,"Menunggu koneksi ("+n+")")}catch(q){setItemStatus(itemId,"Gagal disimpan");msg("saveMsg",q.message)}}
    else{setItemStatus(itemId,"Gagal disimpan");msg("saveMsg","Gagal menyimpan "+item.nama+": "+err.message)}
