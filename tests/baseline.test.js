@@ -67,6 +67,20 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(html).toContain('syncStartedAt=0;syShow()');
   });
 
+  it('sinkronisasi foto memakai antrean paralel terbatas dan tetap mencatat progres serta kegagalan', () => {
+    const html = read('index.html');
+    const start = html.indexOf('async function photoSync(){');
+    const end = html.indexOf('async function sync()', start);
+    const photo = html.slice(start, end);
+    expect(photo).toContain('concurrency=4');
+    expect(photo).toContain('Math.min(concurrency,total)');
+    expect(photo).toContain('Promise.all(Array.from');
+    expect(photo).toContain('gagal');
+    expect(photo).toContain('tersisa');
+    expect(photo).toContain('await put("sync",SY)');
+    expect(photo).toContain('SY.up[k]=1');
+  });
+
   it('cache legacy tidak dimuat ke sesi guest dan tidak dimigrasikan ke Pendamping', () => {
     const html = read('index.html');
     expect(html).toContain('storageScope="guest";');
