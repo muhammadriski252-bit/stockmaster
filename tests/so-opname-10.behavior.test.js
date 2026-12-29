@@ -184,6 +184,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
         S: { sos: [so] }, pendamping: () => false, aktif: s => s.lines,
         alert: m => alerts.push(m), ask: (...args) => asks.push(args),
         soEligibility: () => ({ blocking: [], warnings: [], counts: { barang: 1, selisih: 0, tidakDitemukan: 0, nolOtomatis: 0, nomorSeri: 0, aksesoriTidakLengkap: 0 } }),
+        scannerAdminAccessCall: async () => ({ sessions: [] }),
         AU: { email: 'admin@test' }
       };
       await new Script(extract(inline, 'doneSO') + '\ndoneSO(0);').runInNewContext(sandbox);
@@ -193,7 +194,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
     expect(recount.alerts[0]).toContain('Perlu Recount');
     expect(recount.asks).toHaveLength(0);
     const unselected = await attempt({ nama: 'Barang belum final', recount: false, auto: false, final: null, rounds: [{ v: 1 }] });
-    expect(unselected.alerts[0]).toContain('hasil final belum dipilih');
-    expect(unselected.asks).toHaveLength(0);
+    expect(unselected.alerts).toHaveLength(0);
+    expect(unselected.asks).toHaveLength(1);
   });
 });
