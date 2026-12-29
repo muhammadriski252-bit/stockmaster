@@ -211,7 +211,7 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     suppliers:(supplierRows||[]).filter((x:any)=>!x.data?.del&&scopedSupplierIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
     categories:(categoryRows||[]).filter((x:any)=>!x.data?.del&&scopedCategoryIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
     items:resolvedItems,
-    locations:(locationRows||[]).filter((x:any)=>!x.data?.del&&(x.data.status||"Aktif")==="Aktif").map((x:any)=>({id:x.id,nama:x.data.nama,kode:x.data.kode||"",rak:x.data.rak||"",area:x.data.area||""}))
+    locations:(locationRows||[]).filter((x:any)=>!x.data?.del&&(x.data.status||"Aktif")==="Aktif").map((x:any)=>({id:x.id,nama:x.data.nama,kode:x.data.kode||"",rak:x.data.rak||"",area:x.data.area||"",barcode:x.data.barcode||"",barcodeLokasi:x.data.barcodeLokasi||"",qr:x.data.qr||""}))
    });
   }
   if(b.action==="save"){
