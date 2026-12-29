@@ -97,7 +97,7 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
   if((failedCount||0)>=10)return fail("Terlalu banyak percobaan kode. Coba lagi 15 menit kemudian.",429);
   const code=String(b.code||"").trim().toUpperCase();
   if(!/^[0-9A-F]{16}$/.test(code)){await db.from("scanner_access_attempts").insert({ip_hash:ipHash});return fail("Kode Scanner tidak valid",401);}
-  const {data:a,error:ae}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,connected_at").eq("code_hash",await sha(code)).maybeSingle();if(ae)throw ae;
+  const {data:a,error:ae}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,connected_at,sync_confirmed,pending_count").eq("code_hash",await sha(code)).maybeSingle();if(ae)throw ae;
   if(!a||!a.is_active||(a.expires_at&&new Date(a.expires_at)<=new Date())){await db.from("scanner_access_attempts").insert({ip_hash:ipHash});return fail("Kode tidak berlaku atau sudah dinonaktifkan",401);}
   const {data:so,error:se}=await db.from("records").select("id,data").eq("kind","sos").eq("id",a.so_id).maybeSingle();if(se)throw se;if(!so||so.data?.done||so.data?.del)return fail("Sesi SO sudah tidak aktif",410);
   if(b.action==="heartbeat"){
@@ -112,12 +112,63 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
    const pending=Number(b.pendingCount);
    if(pending!==0)return fail("Antrean HP belum kosong. Sinkronkan terlebih dahulu.");
    const now=new Date().toISOString();
-   const {error}=await db.from("scanner_access").update({connected_at:a.connected_at||now,last_used_at:now,expires_at:new Date(Date.now()+12*3600000).toISOString(),pending_count:0,sync_confirmed:true,sync_confirmed_at:now,is_active:false,revoked_at:now}).eq("id",a.id).eq("is_active",true);
+   const {error}=await db.from("scanner_access").update({connected_at:a.connected_at||now,last_used_at:now,expires_at:new Date(Date.now()+12*3600000).toISOString(),pending_count:0,sync_confirmed:true,sync_confirmed_at:now}).eq("id",a.id).eq("is_active",true);
    if(error)throw error;
    return json({ok:true,syncConfirmed:true,finishedAt:now});
   }
+
+  if(b.action==="review"){
+   if(!a.sync_confirmed)return fail("Sinkronisasi belum dikonfirmasi. Selesaikan input Scanner terlebih dahulu.",409);
+   const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").eq("data->>soId",so.id).limit(5000);if(scanError)throw scanError;
+   const entries:any[]=[];
+   for(const row of scanRows||[]){
+    const rec=row.data||{};
+    for(const entry of Array.isArray(rec.entries)?rec.entries:[]){
+     if(entry.deletedAt)continue;
+     const photos:any[]=[];
+     for(const photo of Array.isArray(entry.photos)?entry.photos:[]){
+      const path=String(photo.path||"");
+      if(!path.startsWith("scanner/"+so.id+"/"+String(rec.locationId||"")+"/")||path.split("/").length!==4||!path.endsWith(".jpg"))continue;
+      const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,900);if(signedError)throw signedError;
+      photos.push({...photo,previewUrl:signed.signedUrl});
+     }
+     entries.push({...entry,locationId:rec.locationId||"",locationCode:rec.locationCode||"",locationName:rec.locationName||"",photos});
+    }
+   }
+   const finalizedIds=Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[];
+   return json({ok:true,entries,lines:(Array.isArray(so.data.lines)?so.data.lines:[]).map((l:any)=>({itemId:String(l.itemId||""),name:l.nama||"Barang",sku:l.kode||"",sys:Number(l.sys)||0,supplierName:l.supplier||"",categoryName:l.categoryName||""})),finalized:finalizedIds.includes(a.id),finalizedAt:so.data.scannerFinalizedAt||null});
+  }
+  if(b.action==="correct"){
+   if(!a.sync_confirmed)return fail("Selesaikan sinkronisasi sebelum melakukan koreksi.",409);
+   const locationId=String(b.locationId||""),entryId=String(b.entryId||""),qty=Number(b.quantity);
+   if(!locationId||!entryId||!Number.isSafeInteger(qty)||qty<0)return fail("Lokasi, baris, dan jumlah koreksi harus valid.");
+   const finalizedIds=Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[];
+   if(finalizedIds.includes(a.id))return fail("Hasil Scanner sudah ditetapkan dan tidak dapat dikoreksi.",409);
+   const scanId="scan_"+so.id+"_"+locationId;
+   const {data:scan,error:scanError}=await db.from("records").select("id,data,rev").eq("kind","scans").eq("id",scanId).maybeSingle();if(scanError)throw scanError;
+   if(!scan||scan.data?.soId!==so.id||scan.data?.locationId!==locationId)return fail("Data hitungan lokasi tidak ditemukan.",404);
+   const oldEntries=Array.isArray(scan.data.entries)?scan.data.entries:[];
+   const target=oldEntries.find((e:any)=>String(e.id||"")===entryId&&!e.deletedAt);
+   if(!target)return fail("Baris hitungan tidak ditemukan.",404);
+   const now=new Date().toISOString();
+   const nextEntry={...target,quantity:qty,status:qty===0?"Tidak ditemukan":target.partial?"Belum selesai dihitung":"Dihitung",updatedAt:now};
+   if(typeof b.note==="string")nextEntry.note=String(b.note).trim().slice(0,500);
+   const nextEntries=oldEntries.map((e:any)=>String(e.id||"")===entryId?nextEntry:e);
+   const nextData={...scan.data,entries:nextEntries,updatedAt:now};
+   const {error:updateError}=await db.from("records").update({data:nextData,rev:Number(scan.rev||0)+1,updated_at:now}).eq("kind","scans").eq("id",scanId);if(updateError)throw updateError;
+   return json({ok:true,quantity:qty,updatedAt:now});
+  }
+  if(b.action==="finalize"){
+   if(!a.sync_confirmed)return fail("Sinkronisasi belum dikonfirmasi.",409);
+   const {data:result,error:finalizeError}=await db.rpc("scanner_finalize_staged",{p_so_id:so.id,p_access_id:a.id});if(finalizeError)throw finalizeError;
+   const now=new Date().toISOString();
+   const {error:accessError}=await db.from("scanner_access").update({is_active:false,revoked_at:now,pending_count:0,last_used_at:now}).eq("id",a.id);if(accessError)throw accessError;
+   return json({ok:true,...(result||{}),finalizedAt:result?.finalizedAt||now});
+  }
   if(b.action==="open"){
    const soLines=Array.isArray(so.data.lines)?so.data.lines:[];
+   const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").eq("data->>soId",so.id).limit(5000);if(scanError)throw scanError;
+   const stagedEntries=(scanRows||[]).flatMap((row:any)=>(Array.isArray(row.data?.entries)?row.data.entries:[]).filter((e:any)=>!e.deletedAt).map((e:any)=>({...e,locationId:row.data.locationId||"",locationCode:row.data.locationCode||"",locationName:row.data.locationName||""})));
    const soItemIds=[...new Set(soLines.map((line:any)=>String(line.itemId||"")).filter(Boolean))];
    // Ambil hanya barang yang benar-benar tercatat pada SO. Jangan memuat seluruh katalog:
    // tabel items berisi >10 ribu baris dan REST API dapat membatasi hasil select default.
@@ -155,6 +206,8 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
    return json({
     ok:true,
     so:{id:so.id,no:so.data.no||"Stock Opname"},
+    syncConfirmed:!!a.sync_confirmed,
+    stagedEntries,
     suppliers:(supplierRows||[]).filter((x:any)=>!x.data?.del&&scopedSupplierIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
     categories:(categoryRows||[]).filter((x:any)=>!x.data?.del&&scopedCategoryIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
     items:resolvedItems,
@@ -167,7 +220,6 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
    if(!locationId||!Number.isSafeInteger(qty)||qty<0)return fail("Lokasi dan jumlah harus benar");
    if(!Number.isSafeInteger(serviceQty)||serviceQty<0||serviceQty>qty)return fail("Jumlah Service/Retur harus 0 sampai jumlah fisik");
    if(!allowedConditions.includes(condition))return fail("Kondisi barang tidak valid");
-   if(qty===0&&!note)return fail("Catatan wajib diisi untuk barang yang tidak ditemukan");
    const {data:loc,error:le}=await db.from("records").select("id,data").eq("kind","locs").eq("id",locationId).maybeSingle();if(le)throw le;
    if(!loc||loc.data.del||(loc.data.status||"Aktif")!=="Aktif")return fail("Lokasi tidak aktif",404);
    let itemId=String(b.itemId||""),itemKey="",name=String(b.name||"").trim().slice(0,160),itemData:any=null,supplierId=String(b.supplierId||""),categoryId=String(b.categoryId||""),supplierName="",categoryName="",brand="";
