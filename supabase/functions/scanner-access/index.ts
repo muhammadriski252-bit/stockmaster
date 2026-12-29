@@ -199,7 +199,7 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     const supplierName=String(supplierById.get(sid)?.nama||line.supplier||d.supplier||"");
     const categoryName=String(categoryById.get(cid)?.nama||d.kategori||d.category||line.category||"");
     const barcodeValues=[d.barcode,d.barcodeAlias,d.aliasBarcode,...(Array.isArray(d.barcodes)?d.barcodes:[]),...(Array.isArray(d.barcodeAliases)?d.barcodeAliases:[]),...(Array.isArray(d.aliases)?d.aliases:[])].map((v:any)=>typeof v==="object"?v?.code||v?.barcode||v?.value:v).filter(Boolean).map(String);
-    return {id,nama:d.nama||line.nama||"",sku:d.sku||d.kode||line.sku||"",kode:d.kode||"",barcode:d.barcode||"",barcodes:[...new Set(barcodeValues)],merek:d.merek||line.merek||"",supplierId:sid,categoryId:cid,supplierName,categoryName};
+    return {id,nama:d.nama||line.nama||"",sku:d.sku||d.kode||line.sku||"",kode:d.kode||"",barcode:d.barcode||"",barcodes:[...new Set(barcodeValues)],merek:d.merek||line.merek||"",supplierId:sid,categoryId:cid,supplierName,categoryName,systemStock:Number(line.sys)||0};
    }).filter(Boolean);
    const openedAt=new Date().toISOString();
    await db.from("scanner_access").update({connected_at:a.connected_at||openedAt,last_used_at:openedAt,expires_at:new Date(Date.now()+12*3600000).toISOString()}).eq("id",a.id);
