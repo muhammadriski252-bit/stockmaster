@@ -2058,15 +2058,20 @@ async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||p
   await put("sync",SY);syncProgress("Mengirim perubahan ke server",i.toLocaleString("id-ID")+" / "+todo.length.toLocaleString("id-ID")+" data")}
  return bad}
 async function photoSync(){
- const list=S.photos||[],total=list.length*2;let done=0,bad=0;
- syncProgress("Menyinkronkan foto",total?"0 / "+total+" file":"Tidak ada foto tertunda");
- for(const m of list){for(const p of["ph","th"]){const k=p+":"+m.id,path=`/storage/v1/object/photos/${p}/${m.id}`;
+ const list=S.photos||[],tasks=[];let done=0,bad=0;
+ for(const m of list)for(const p of["ph","th"])tasks.push({m,p});
+ const total=tasks.length,concurrency=4;
+ syncProgress("Menyinkronkan foto",total?"0 / "+total+" file · 0 gagal":"Tidak ada foto tertunda");
+ let next=0;
+ async function work(){while(true){const n=next++;if(n>=total)return;const {m,p}=tasks[n],k=p+":"+m.id,path=`/storage/v1/object/photos/${p}/${m.id}`;
   try{const v=await getK(k);
    if(v&&!SY.up[k]){try{await api(path,{method:"POST",body:await(await fetch(v)).blob()})}catch(e){if(!/exist|Duplicate/i.test(e.message))throw e}SY.up[k]=1}
    else if(!v&&!(m.localCleanedAt&&SY.up[k])){const bl=await(await api(path.replace("/object/","/object/authenticated/"))).blob();await put(k,await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(bl)}));SY.up[k]=1}
   }catch(e){bad++}
-  done++;syncProgress("Menyinkronkan foto",done.toLocaleString("id-ID")+" / "+total.toLocaleString("id-ID")+" file · gagal "+bad.toLocaleString("id-ID"));
+  done++;syncProgress("Menyinkronkan foto",done.toLocaleString("id-ID")+" / "+total.toLocaleString("id-ID")+" file · "+bad.toLocaleString("id-ID")+" gagal · "+(total-done).toLocaleString("id-ID")+" tersisa");
  }}
+ await Promise.all(Array.from({length:Math.min(concurrency,total)},()=>work()));
+ await put("sync",SY);
  return bad
 }
 async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syMsg="Offline. Menunggu internet.";return syShow()}
