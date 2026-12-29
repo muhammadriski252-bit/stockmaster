@@ -117,25 +117,49 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
    return json({ok:true,syncConfirmed:true,finishedAt:now});
   }
   if(b.action==="open"){
-   const kinds=["suppliers","cats","items","locs"],out:any={};for(const k of kinds){const {data,error}=await db.from("records").select("id,data").eq("kind",k);if(error)throw error;out[k]=data||[];}
    const soLines=Array.isArray(so.data.lines)?so.data.lines:[];
-   const itemById=new Map((out.items||[]).map((x:any)=>[x.id,x.data||{}]));
-   const supplierByName=new Map((out.suppliers||[]).filter((x:any)=>!x.data?.del).map((x:any)=>[String(x.data?.nama||"").trim().toLowerCase(),x.id]));
-   // Supplier dibatasi ke SO, kategori mengikuti seluruh katalog aktif milik supplier tersebut.
-   const scopedSupplierIds=new Set(soLines.map((line:any)=>String(line.supplierId||itemById.get(String(line.itemId||""))?.supplierId||supplierByName.get(String(line.supplier||"").trim().toLowerCase())||"")).filter(Boolean));
-   const scopedCategoryIds=new Set<string>();
-   for(const item of out.items||[]){
-    const d=item.data||{},sid=String(d.supplierId||supplierByName.get(String(d.supplier||"").trim().toLowerCase())||"");
-    if(scopedSupplierIds.has(sid)&&!d.del&&(d.status||"Aktif")!=="Nonaktif"){
-     const cid=String(d.kategoriId||d.categoryId||"");if(cid)scopedCategoryIds.add(cid);
-     const categoryName=String(d.kategori||d.category||"").trim().toLowerCase();
-     if(categoryName){const found=(out.cats||[]).find((cat:any)=>String(cat.data?.nama||"").trim().toLowerCase()===categoryName);if(found)scopedCategoryIds.add(found.id);}
+   const soItemIds=[...new Set(soLines.map((line:any)=>String(line.itemId||"")).filter(Boolean))];
+   // Ambil hanya barang yang benar-benar tercatat pada SO. Jangan memuat seluruh katalog:
+   // tabel items berisi >10 ribu baris dan REST API dapat membatasi hasil select default.
+   const [{data:itemRows,error:itemError},{data:supplierRows,error:supplierError},{data:categoryRows,error:categoryError},{data:locationRows,error:locationError}]=await Promise.all([
+    soItemIds.length?db.from("records").select("id,data").eq("kind","items").in("id",soItemIds):Promise.resolve({data:[],error:null}),
+    db.from("records").select("id,data").eq("kind","suppliers"),
+    db.from("records").select("id,data").eq("kind","cats"),
+    db.from("records").select("id,data").eq("kind","locs")
+   ]);
+   if(itemError||supplierError||categoryError||locationError)throw itemError||supplierError||categoryError||locationError;
+   const itemById=new Map((itemRows||[]).map((x:any)=>[String(x.id),x.data||{}]));
+   const supplierByName=new Map((supplierRows||[]).filter((x:any)=>!x.data?.del).map((x:any)=>[String(x.data?.nama||"").trim().toLowerCase(),x.id]));
+   const supplierById=new Map((supplierRows||[]).map((x:any)=>[String(x.id),x.data||{}]));
+   const categoryById=new Map((categoryRows||[]).map((x:any)=>[String(x.id),x.data||{}]));
+   const categoryByName=new Map((categoryRows||[]).filter((x:any)=>!x.data?.del).map((x:any)=>[String(x.data?.nama||"").trim().toLowerCase(),x]));
+   const scopedSupplierIds=new Set<string>(),scopedCategoryIds=new Set<string>();
+   const resolvedItems=soItemIds.map((id:string)=>{
+    const d=itemById.get(id);if(!d||d.del||(d.status||"Aktif")==="Nonaktif")return null;
+    const line=soLines.find((x:any)=>String(x.itemId||"")===id)||{};
+    const sid=String(line.supplierId||d.supplierId||supplierByName.get(String(line.supplier||d.supplier||"").trim().toLowerCase())||"");
+    let cid=String(d.kategoriId||d.categoryId||line.categoryId||"");
+    if(!cid){
+     const categoryName=String(d.kategori||d.category||line.category||"").trim().toLowerCase();
+     cid=String(categoryByName.get(categoryName)?.id||"");
     }
-   }
-   // Tetap sertakan kategori yang tercatat pada item SO jika relasi supplier master belum lengkap.
-   for(const line of soLines){const d=itemById.get(String(line.itemId||""))||{};const cid=String(d.kategoriId||d.categoryId||line.categoryId||"");if(cid)scopedCategoryIds.add(cid);}
-   const openedAt=new Date().toISOString();await db.from("scanner_access").update({connected_at: a.connected_at||openedAt,last_used_at:openedAt,expires_at:new Date(Date.now()+12*3600000).toISOString()}).eq("id",a.id);
-   return json({ok:true,so:{id:so.id,no:so.data.no||"Stock Opname"},suppliers:out.suppliers.filter((x:any)=>!x.data.del&&scopedSupplierIds.has(x.id)).map((x:any)=>({id:x.id,nama:x.data.nama})),categories:out.cats.filter((x:any)=>!x.data.del&&scopedCategoryIds.has(x.id)).map((x:any)=>({id:x.id,nama:x.data.nama})),items:out.items.filter((x:any)=>!x.data.del&&(x.data.status||"Aktif")!=="Nonaktif"&&soLines.some((l:any)=>l.itemId===x.id)).map((x:any)=>({id:x.id,nama:x.data.nama,sku:x.data.sku||x.data.kode||"",kode:x.data.kode||"",barcode:x.data.barcode||"",barcodes:[...new Set([x.data.barcode,x.data.barcodeAlias,x.data.aliasBarcode,...(Array.isArray(x.data.barcodes)?x.data.barcodes:[]),...(Array.isArray(x.data.barcodeAliases)?x.data.barcodeAliases:[]),...(Array.isArray(x.data.aliases)?x.data.aliases:[])].map((v:any)=>typeof v==="object"?v?.code||v?.barcode||v?.value:v).filter(Boolean).map(String))],merek:x.data.merek||"",supplierId:x.data.supplierId||"",categoryId:x.data.kategoriId||x.data.categoryId||"",supplierName:out.suppliers.find((s:any)=>s.id===x.data.supplierId)?.data?.nama||"",categoryName:out.cats.find((c:any)=>c.id===(x.data.kategoriId||x.data.categoryId))?.data?.nama||""})),locations:out.locs.filter((x:any)=>!x.data.del&&(x.data.status||"Aktif")==="Aktif").map((x:any)=>({id:x.id,nama:x.data.nama,kode:x.data.kode||"",rak:x.data.rak||"",area:x.data.area||""}))});
+    if(sid)scopedSupplierIds.add(sid);
+    if(cid)scopedCategoryIds.add(cid);
+    const supplierName=String(supplierById.get(sid)?.nama||line.supplier||d.supplier||"");
+    const categoryName=String(categoryById.get(cid)?.nama||d.kategori||d.category||line.category||"");
+    const barcodeValues=[d.barcode,d.barcodeAlias,d.aliasBarcode,...(Array.isArray(d.barcodes)?d.barcodes:[]),...(Array.isArray(d.barcodeAliases)?d.barcodeAliases:[]),...(Array.isArray(d.aliases)?d.aliases:[])].map((v:any)=>typeof v==="object"?v?.code||v?.barcode||v?.value:v).filter(Boolean).map(String);
+    return {id,nama:d.nama||line.nama||"",sku:d.sku||d.kode||line.sku||"",kode:d.kode||"",barcode:d.barcode||"",barcodes:[...new Set(barcodeValues)],merek:d.merek||line.merek||"",supplierId:sid,categoryId:cid,supplierName,categoryName};
+   }).filter(Boolean);
+   const openedAt=new Date().toISOString();
+   await db.from("scanner_access").update({connected_at:a.connected_at||openedAt,last_used_at:openedAt,expires_at:new Date(Date.now()+12*3600000).toISOString()}).eq("id",a.id);
+   return json({
+    ok:true,
+    so:{id:so.id,no:so.data.no||"Stock Opname"},
+    suppliers:(supplierRows||[]).filter((x:any)=>!x.data?.del&&scopedSupplierIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
+    categories:(categoryRows||[]).filter((x:any)=>!x.data?.del&&scopedCategoryIds.has(String(x.id))).map((x:any)=>({id:x.id,nama:x.data.nama})),
+    items:resolvedItems,
+    locations:(locationRows||[]).filter((x:any)=>!x.data?.del&&(x.data.status||"Aktif")==="Aktif").map((x:any)=>({id:x.id,nama:x.data.nama,kode:x.data.kode||"",rak:x.data.rak||"",area:x.data.area||""}))
+   });
   }
   if(b.action==="save"){
    const additional=b.additional===true,locationId=String(b.locationId||""),qty=Number(b.quantity),serviceQty=Number(b.serviceQty||0),note=String(b.note||"").trim(),condition=String(b.condition||"Normal"),partial=!!b.partial,outsideWarehouse=!!b.outsideWarehouse;
