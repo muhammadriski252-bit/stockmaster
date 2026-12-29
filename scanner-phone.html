@@ -34,7 +34,7 @@
  <div class="card scanner-main">
   <div class="scanner-head"><b id="soTitle">Sesi aktif</b><span class="pill">SO AKTIF</span></div>
   <label>Nama petugas</label><input id="petugas" maxlength="60" autocomplete="name" placeholder="Nama petugas">
-  <div class="location-row"><div><b>Lokasi aktif</b><div id="activeLocation" class="muted">Belum scan lokasi</div></div><button id="locationScanQuick" class="secondary" type="button">📍 Scan Lokasi</button></div>
+  <div class="location-row"><div><b>Lokasi aktif</b><div id="activeLocation" class="muted">Belum scan lokasi</div></div><button id="locationScanQuick" class="secondary" type="button" aria-pressed="false">📍 Scan Lokasi</button></div>
   <label id="categoryLabel">Kategori</label><select id="category"></select>
   <input id="search" placeholder="Cari nama atau kode barang..." autocomplete="off" aria-label="Cari barang">
   <div id="items" class="item-list"></div>
@@ -44,7 +44,7 @@
   <details class="extra" id="photoDetails"><summary>Foto bukti kondisi (opsional)</summary><div id="photoBox" class="status"><p>Foto hanya jika diperlukan. Foto terikat pada barang dan lokasi yang dipilih.</p><input id="photoInput" type="file" accept="image/*" capture="environment" multiple class="hidden"><button id="choosePhoto" type="button" class="secondary">Ambil / Pilih Foto</button><div id="photoDraftList"></div><button id="uploadPhoto" type="button" disabled>Kirim Foto</button><div id="photoMsg" class="status hidden"></div></div></details>
   <details class="extra"><summary>Fitur pemindaian tambahan</summary><label>Barcode dari foto</label><input id="barcodePhoto" type="file" accept="image/*" capture="environment"><div id="barcodePhotoMsg" class="status hidden"></div><label>Baca teks label (OCR)</label><input id="labelOCRPhoto" type="file" accept="image/*" capture="environment"><div id="labelOCRMsg" class="status hidden"></div></details>
   <button id="finishScanner" type="button" onclick="finishScanner()">Cek Hasil SO</button><button class="secondary" id="disconnect">Keluar dari Scanner</button>
-  <div id="legacyControls" class="hidden"><div id="supplierScope"></div><div id="categoryInfo"></div><select id="location"></select><input id="barcodeScan"><div id="manualPicker"></div><b id="selectedName"></b><div id="systemStock"></div><input id="qty" type="number" value="0"><button id="undoScan" type="button" disabled>Undo</button><input id="serviceQty" type="number" value="0"><select id="condition"><option>Normal</option><option>Kemasan rusak</option><option>Barang rusak</option><option>Tidak lengkap</option><option>Perlu pemeriksaan</option></select><input id="partial" type="checkbox"><input id="outsideWarehouse" type="checkbox"><input id="note"><button id="save" type="button" disabled>Simpan</button><button id="showAdditional" type="button">Tambah barang temuan</button><input id="additionalName"><input id="additionalCode"><button id="useAdditional" type="button">Gunakan</button><button id="cancelAdditional" type="button">Batal</button><div id="additionalForm"></div></div>
+  <div id="legacyControls" class="hidden"><div id="supplierScope"></div><div id="categoryInfo"></div><select id="location"></select><input id="barcodeScan"><details id="manualPicker" class="hidden"><summary>Cari / hitung barang tanpa barcode</summary><p>Isi Jumlah fisik lalu tekan Simpan Hitungan Manual. Fitur lama tetap tersedia untuk kompatibilitas.</p></details><b id="selectedName"></b><div id="systemStock"></div><input id="qty" type="number" value="0"><button id="undoScan" type="button" disabled>Undo</button><input id="serviceQty" type="number" value="0"><select id="condition"><option>Normal</option><option>Kemasan rusak</option><option>Barang rusak</option><option>Tidak lengkap</option><option>Perlu pemeriksaan</option></select><input id="partial" type="checkbox"><input id="outsideWarehouse" type="checkbox"><input id="note"><button id="save" type="button" disabled>Simpan</button><button id="showAdditional" type="button">Tambah barang temuan</button><input id="additionalName"><input id="additionalCode"><button id="useAdditional" type="button">Gunakan</button><button id="cancelAdditional" type="button">Batal</button><div id="additionalForm"></div></div>
  </div>
  <div id="reviewPanel" class="card hidden"><b>Hasil Stock Opname · Pemeriksaan</b><p class="muted">Hasil ini masih sementara. SO utama belum berubah sampai hasil ditetapkan.</p><div id="reviewSummary" class="review-stats"></div><div id="reviewRows"></div><div id="reviewMsg" class="status hidden" aria-live="polite"></div><button id="finalizeReview" type="button" onclick="finalizeReview()">Tetapkan Hasil</button></div>
 </section></main>
@@ -177,7 +177,7 @@ function renderItems(){
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dicatat":"Scan lokasi dahulu";
-  return '<div class="item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><span class="item-status" data-status-for="'+esc(x.id)+'">'+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Foto bukti opsional" aria-label="Foto '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!saved||pending||scannerFinished?'disabled':'')+'>📷</button></div>';
+  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><span class="item-status" data-status-for="'+esc(x.id)+'">'+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Foto bukti opsional" aria-label="Foto '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!saved||pending||scannerFinished?'disabled':'')+'>📷</button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
 }
 
@@ -283,12 +283,12 @@ function updateActiveLocation(){
 function scanLocationCode(raw){
  const value=String(raw||"").trim().toLowerCase();if(!value)return false;
  const loc=ctx?.locations?.find(x=>[x.kode,x.barcode,x.barcodeLokasi,x.qr,x.id].some(v=>String(v||"").trim().toLowerCase()===value));
- if(!loc){msg("cameraMsg","QR lokasi tidak cocok dengan daftar lokasi SO: "+raw);return false}
- $("location").value=loc.id;cameraScanMode="manual";stopCamera();updateActiveLocation();
- $("locationScanQuick").textContent="📍 Ganti Lokasi";
+ if(!loc){msg("cameraMsg","Kode lokasi tidak ditemukan pada daftar lokasi SO: "+raw);return false}
+ $("location").value=loc.id;cameraScanMode="item";stopCamera();updateActiveLocation();
+ $("locationScanQuick").textContent="📍 Scan Lokasi";$("locationScanQuick").setAttribute("aria-pressed","false");
  msg("cameraMsg","Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"")+". Jumlah barang tidak berubah.");return true;
 }
-function setLocationScanMode(enabled){if(!enabled){cameraScanMode="manual";stopCamera();return}cameraScanMode="location";$("locationScanQuick").textContent="Arahkan ke QR Lokasi…";startCamera("location")}
+function setLocationScanMode(enabled){if(!enabled){cameraScanMode="manual";$("locationScanQuick").setAttribute("aria-pressed","false");stopCamera();return}cameraScanMode="location";$("locationScanQuick").setAttribute("aria-pressed","true");$("locationScanQuick").textContent="Arahkan kamera ke QR Lokasi…";updateActiveLocation();startCamera("location")}
 function handleCameraResult(raw){
  const value=String(raw||"").trim();if(!value)return false;cameraMissSince=0;
  if(cameraLocked&&value===lastCameraCode)return false;lastCameraCode=value;lastCameraAt=Date.now();cameraLocked=true;
@@ -338,10 +338,10 @@ $("connect").onclick=async()=>{
   scannerFinished=!!data.syncConfirmed;$("petugas").value=localStorage.getItem("stockmaster_scanner_petugas")||"";$("soTitle").textContent="SO · "+data.so.no;
   const preferred=["DIVAN","HEADBOARD","SPRINGBED","MATRAS"];
   const categoryRows=[...new Map((data.items||[]).filter(x=>x.categoryId&&x.categoryName).map(x=>[String(x.categoryId),{id:String(x.categoryId),nama:x.categoryName}])).values()].sort((a,b)=>{const ia=preferred.indexOf(String(a.nama||"").trim().toUpperCase()),ib=preferred.indexOf(String(b.nama||"").trim().toUpperCase());if(ia>=0||ib>=0)return (ia<0?999:ia)-(ib<0?999:ib);return String(a.nama||"").localeCompare(String(b.nama||""),"id")});
-  fill("category",categoryRows,x=>x.nama,"Semua Kategori");$("category").disabled=false;fill("location",data.locations,x=>(x.kode?x.kode+" · ":"")+x.nama,"");
+  fill("category",categoryRows,x=>x.nama,"Semua Kategori");$("category").disabled=false;$("categoryInfo").textContent="Kategori hanya mencakup barang dalam sesi SO ini. Petugas bebas memilih urutan kategori.";$("categoryInfo").classList.add("hidden");fill("location",data.locations,x=>(x.kode?x.kode+" · ":"")+x.nama,"");
   $("access").classList.add("hidden");$("work").classList.remove("hidden");$("locationScanQuick").textContent="📍 Scan Lokasi";renderItems();
   await syncPending();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
-  if(scannerFinished){$("finishScanner").disabled=true;$("finishScanner").textContent="Cek Hasil SO";await openReview()}else{await startCamera("location")}
+  if(scannerFinished){$("finishScanner").disabled=true;$("finishScanner").textContent="Cek Hasil SO";await openReview()}else{await startCamera("location");if(!cameraStream)cameraScanMode="item"}
  }catch(e){msg("accessMsg",e.message)}
 };
 const sharedScannerCode=new URLSearchParams(location.search).get("code");
