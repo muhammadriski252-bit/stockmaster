@@ -1,5 +1,5 @@
 /* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v43"; // Pemeriksaan master incremental lebih ringan
+const V = "stockmaster-v44"; // Efek transisi, aksesibilitas, dan smart back-to-top
 const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js", "./scanner-phone.html"];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
