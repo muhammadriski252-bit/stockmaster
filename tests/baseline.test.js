@@ -42,6 +42,13 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
   });
 
 
+
+  it('manualResult tersedia global untuk kartu lanjutkan SO dan Dashboard', () => {
+    const html = read('index.html');
+    expect(html).toContain('function manualResult(l){return !l.recount&&!l.auto&&!!eff(l)&&!eff(l).nf}');
+    expect(html).toContain('L.filter(l=>!manualResult(l))');
+  });
+
   it('efek antarmuka menghormati reduced motion dan menyediakan navigasi aksesibel', () => {
     const html = read('index.html');
     expect(html).toContain('id="stockmaster-motion-effects"');
