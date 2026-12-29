@@ -294,7 +294,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")drawer(0)});
 let pi=0;function pal(o){drawer(0);const p=$("pal");p.hidden=!o;if(o){pi=0;p.innerHTML=`<div class="pb"><input id="pq" placeholder="Cari menu…" oninput="pi=0;pl()"><div id="pl"></div><div class="mu" style="font-size:11px;margin-top:8px">↑↓ pilih · Enter buka · Esc tutup</div></div>`;p.onclick=e=>{if(e.target===p)pal(0)};pl();$("pq").focus()}}
 function pl(){const q=$("pq").value.toLowerCase(),r=MENU.filter(m=>m.toLowerCase().includes(q));pi=Math.min(pi,Math.max(0,r.length-1));$("pl").innerHTML=r.map((m,i)=>`<a class="${i===pi?"on":""}" onclick="pal(0);go('${m}')">${m}</a>`).join("");$("pl").r=r}
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();pal(1);return}const p=$("pal");if(p.hidden)return;if(e.key==="Escape"){pal(0);return}if(!$("pq"))return;if(e.key==="ArrowDown"){pi++;pl()}else if(e.key==="ArrowUp"){pi=Math.max(0,pi-1);pl()}else if(e.key==="Enter"){const m=$("pl").r[pi];if(m){pal(0);go(m)}}});
-function go(m){drawer(0);cur=m;ui.arc=null;ui.af=null;ui.nt=null;noteReset();ui.q="";ui.pg=0;ui.f="";ui.hist=null;if(W&&!W.busy)W=null;render()}
+function go(m){const changed=cur!==m,apply=()=>{drawer(0);cur=m;ui.arc=null;ui.af=null;ui.nt=null;noteReset();ui.q="";ui.pg=0;ui.f="";ui.hist=null;if(W&&!W.busy)W=null;render()};if(changed&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.startViewTransition(apply)}else apply()}
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.classList.add("x"),3200);setTimeout(()=>t.remove(),3700)}
 window.alert=toast;
 function ask(m,cb){const p=$("pal");p.hidden=false;p.innerHTML=`<div class="pb"><p style="margin:4px 0 14px;white-space:pre-line">${esc(m)}</p><div class="row" style="justify-content:flex-end;margin:0"><button class="g" onclick="pal(0)">Batal</button><button id="okb">Lanjutkan</button></div></div>`;$("okb").onclick=()=>{pal(0);cb()};p.onclick=e=>{if(e.target===p)pal(0)}}
@@ -5332,3 +5332,47 @@ const useCodeAsli=useCode;useCode=(k,code)=>k==="foto"?fcKode(code):useCodeAsli(
 <script src="pusat-berbagi-batch02.js"></script>
 <script src="pusat-berbagi-batch03.js"></script>
 <script src="pusat-berbagi-batch02.js"></script>
+
+<style id="stockmaster-motion-effects">
+/* Interaksi visual yang ringan dan menghormati preferensi aksesibilitas perangkat. */
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+::selection{background:rgba(59,156,255,.38);color:#fff}
+:focus-visible{outline:3px solid #66b7ff!important;outline-offset:3px!important;box-shadow:0 0 0 4px rgba(59,156,255,.18)!important}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{border-radius:10px}
+::view-transition-old(root){animation:sm-vt-out .16s ease both}
+::view-transition-new(root){animation:sm-vt-in .22s ease both}
+@keyframes sm-vt-out{to{opacity:0;transform:translateY(3px)}}
+@keyframes sm-vt-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#sm-back-top{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:8;width:46px;height:46px;padding:0;border:1px solid rgba(120,180,255,.35);border-radius:15px;background:rgba(18,38,72,.94);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .18s,transform .18s,visibility .18s}
+#sm-back-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+#sm-back-top svg{width:21px;height:21px}
+@media(min-width:761px){#sm-back-top{bottom:22px;right:24px}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+ #sm-back-top{transition:none!important;transform:none!important}
+}
+</style>
+
+<script id="stockmaster-smart-back-top">
+(()=>{
+ const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const btn=document.createElement("button");
+ btn.id="sm-back-top";btn.type="button";btn.setAttribute("aria-label","Kembali ke atas");btn.title="Kembali ke atas";
+ btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7M12 19V5"/></svg>';
+ document.body.appendChild(btn);
+ let lastY=window.scrollY||0,raf=false;
+ const update=()=>{
+  const y=window.scrollY||document.documentElement.scrollTop||0;
+  const movingUp=y<lastY-3;
+  btn.classList.toggle("is-visible",y>420&&movingUp);
+  if(y<=180)btn.classList.remove("is-visible");
+  lastY=y;raf=false;
+ };
+ window.addEventListener("scroll",()=>{if(!raf){raf=true;requestAnimationFrame(update)}},{passive:true});
+ window.addEventListener("resize",update,{passive:true});
+ btn.addEventListener("click",()=>window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"}));
+ update();
+})();
+</script>
