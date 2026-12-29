@@ -63,6 +63,8 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     for (const token of ['function syncProgress(stage,detail="")', 'Mengambil data dari server', 'Memeriksa master barang & supplier', 'Mengirim perubahan ke server', 'Menyinkronkan foto', 'Tidak ada foto tertunda']) expect(html).toContain(token);
     expect(html).toContain('async function reconcileMaster()');
     expect(html).toContain('const M=local(),server=new Set();let from=0,changed=false;');
+    expect(html).toContain('if(SY.cur&&!hasMasterConf){');
+    expect(html).toContain('perubahan sudah diperiksa saat pengambilan data');
     expect(html).toContain('syncStartedAt=Date.now()');
     expect(html).toContain('syncStartedAt=0;syShow()');
   });
