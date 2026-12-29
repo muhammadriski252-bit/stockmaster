@@ -177,7 +177,7 @@ function renderItems(){
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dicatat":"Scan lokasi dahulu";
-  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><span class="item-status" data-status-for="'+esc(x.id)+'">'+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Foto bukti opsional" aria-label="Foto '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!saved||pending||scannerFinished?'disabled':'')+'>📷</button></div>';
+  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><span class="item-status" data-status-for="'+esc(x.id)+'">'+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'>📷</button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
 }
 
@@ -298,11 +298,28 @@ function handleCameraMiss(){if(!cameraLocked)return;const now=Date.now();if(!cam
 window.scanLocationCode=scanLocationCode;window.setLocationScanMode=setLocationScanMode;
 let torchOn=false;
 let cameraTargetItemId="";
-function openItemCameraMode(itemId){cameraTargetItemId=String(itemId||"");$("itemCameraMode").classList.remove("hidden")}
+function openItemCameraMode(itemId){
+ cameraTargetItemId=String(itemId||"");
+ const locationId=$("location").value;
+ const saved=!!(locationId&&stagedFor(cameraTargetItemId,locationId)&&!pendingFor(cameraTargetItemId,locationId));
+ const photoButton=$("cameraModePhoto");
+ photoButton.disabled=!saved||scannerFinished;
+ photoButton.textContent=saved?"📷 Foto Bukti Barang":"📷 Foto Bukti (aktif setelah jumlah tersimpan)";
+ $("cameraModeScan").disabled=!locationId||scannerFinished;
+ $("itemCameraMode").classList.remove("hidden");
+}
 function closeItemCameraMode(){$("itemCameraMode").classList.add("hidden")}
 $("cameraModeCancel").onclick=closeItemCameraMode;
-$("cameraModeScan").onclick=()=>{const id=cameraTargetItemId;closeItemCameraMode();if(id){const input=document.querySelector(`[data-qty-for="${CSS.escape(id)}"]`);if(input&&input.value.trim()==="")input.value="0";}startCamera("item")};
-$("cameraModePhoto").onclick=()=>{const id=cameraTargetItemId;closeItemCameraMode();if(id)takeItemPhoto(id)};
+$("cameraModeScan").onclick=()=>{
+ const id=cameraTargetItemId;closeItemCameraMode();
+ if(id){const input=document.querySelector(`[data-qty-for="${CSS.escape(id)}"]`);if(input&&input.value.trim()==="")input.value="0";}
+ startCamera("item");
+};
+$("cameraModePhoto").onclick=()=>{
+ const id=cameraTargetItemId;
+ if($("cameraModePhoto").disabled)return;
+ closeItemCameraMode();if(id)takeItemPhoto(id);
+};
 async function toggleTorch(){
  const track=cameraStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();
  if(!track||!caps?.torch)return msg("cameraMsg","Lampu flash tidak didukung kamera HP ini.");
