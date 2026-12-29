@@ -171,17 +171,18 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     expect(result).toContain('Audio');
   });
 
-  it('12 — hasil final Recount harus dipilih dan hasil void tidak sah', () => {
+  it('12 — hasil final yang dibatalkan tetap tidak sah', () => {
     const line = { nama: 'Recount', rounds: [{ v: 3 }, { v: 4, void: true }], final: 1, recount: false };
     const so = { id: 's1', lines: [line] };
     const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
-    expect(result.blocking.some(x => x.includes('hasil final belum sah dipilih'))).toBe(true);
+    expect(result.blocking.some(x => x.includes('hasil final yang dipilih tidak valid'))).toBe(true);
   });
 
-  it('13 — pemeriksaan kelayakan memblokir sesi dengan barang yang belum final', () => {
+  it('13 — pemeriksaan kelayakan mengizinkan barang yang belum diperiksa tetap kosong', () => {
     const so = { id: 's1', lines: [{ nama: 'Belum final', rounds: [], final: null, recount: false }] };
     const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
-    expect(result.blocking.join(' ')).toContain('hasil final belum sah dipilih');
+    expect(result.blocking.join(' ')).not.toContain('hasil final');
+    expect(result.warnings.join(' ')).toContain('belum diperiksa; tetap kosong');
   });
 
   it('14 — jumlah fisik negatif atau bukan angka diblokir', () => {
@@ -193,7 +194,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('15 — putaran final yang dibatalkan tidak dianggap hasil sah', () => {
     const so = { id: 's1', lines: [{ nama: 'Void', rounds: [{ v: 2, void: true }], final: 0 }] };
     const { result } = run(inline, 'soEligibility', { aktif: s => s.lines, S: { sos: [so], items: [], locs: [] }, phys: () => null }, [so]);
-    expect(result.blocking.join(' ')).toContain('hasil final belum sah dipilih');
+    expect(result.blocking.join(' ')).toContain('hasil final yang dipilih tidak valid');
   });
 
   it('16 — nomor seri dibandingkan dengan sesi SO lain', () => {
