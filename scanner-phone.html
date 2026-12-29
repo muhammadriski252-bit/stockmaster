@@ -209,10 +209,10 @@ function savePhysicalCount(itemId,quantity,locationId){
 function takeItemPhoto(itemId){
  const item=ctx?.items?.find(x=>String(x.id)===String(itemId)),locationId=$("location").value;
  if(!item||!locationId)return msg("saveMsg","Scan lokasi dan catat jumlah fisik terlebih dahulu.");
- const entry=stagedFor(itemId,locationId);
- if(!entry||pendingFor(itemId,locationId))return msg("saveMsg","Tunggu jumlah fisik tersimpan sebelum mengambil foto.");
+ const entry=stagedFor(itemId,locationId),pending=pendingFor(itemId,locationId);
+ if(!entry&&!pending)return msg("saveMsg","Catat jumlah fisik terlebih dahulu sebelum mengambil foto.");
  if(photoDrafts.length&&(lastSavedItemId!==item.id||lastSavedLocationId!==locationId))return msg("photoMsg","Kirim atau hapus draf foto sebelumnya sebelum memilih barang lain.");
- selected=item;lastSavedItemKey=entry.itemKey||("item:"+item.id);lastSavedLocationId=locationId;lastSavedItemId=item.id;
+ selected=item;lastSavedItemKey=entry?.itemKey||pending?.itemKey||("item:"+item.id);lastSavedLocationId=locationId;lastSavedItemId=item.id;
  $("photoDetails").open=true;$("photoBox").classList.remove("hidden");$("choosePhoto").click();
 }
 function renderItems(){
@@ -251,7 +251,7 @@ async function preparePhoto(file){
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Foto gagal dibaca."));reader.readAsDataURL(blob)});
  }finally{URL.revokeObjectURL(url)}
 }
-function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocationId&&lastSavedItemId===selected.id&&lastSavedLocationId===$("location").value)}
+function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocationId&&lastSavedItemId===selected.id&&lastSavedLocationId===$("location").value&&(stagedFor(selected.id,lastSavedLocationId)||pendingFor(selected.id,lastSavedLocationId)))}
 function renderPhotoDrafts(){
  const box=$("photoDraftList");if(!box)return;
  box.innerHTML=photoDrafts.map((p,i)=>'<div class="review-row"><img src="'+p.dataUrl+'" alt="Pratinjau foto '+(i+1)+'" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px"><div class="meta">Foto '+(i+1)+' · belum dikirim</div><button type="button" class="secondary" data-photo-remove="'+i+'">Hapus foto ini</button></div>').join("");
@@ -350,10 +350,10 @@ let cameraTargetItemId="";
 function openItemCameraMode(itemId){
  cameraTargetItemId=String(itemId||"");
  const locationId=$("location").value;
- const saved=!!(locationId&&stagedFor(cameraTargetItemId,locationId)&&!pendingFor(cameraTargetItemId,locationId));
+ const counted=!!(locationId&&(stagedFor(cameraTargetItemId,locationId)||pendingFor(cameraTargetItemId,locationId)));
  const photoButton=$("cameraModePhoto");
- photoButton.disabled=!saved||scannerFinished;
- photoButton.textContent=saved?"📷 Foto Bukti Barang":"📷 Foto Bukti (aktif setelah jumlah tersimpan)";
+ photoButton.disabled=!counted||scannerFinished;
+ photoButton.textContent=counted?"📷 Foto Bukti Barang":"📷 Foto Bukti (aktif setelah jumlah dicatat)";
  $("cameraModeScan").disabled=!locationId||scannerFinished;
  $("itemCameraMode").classList.remove("hidden");
 }
