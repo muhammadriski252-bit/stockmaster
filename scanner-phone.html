@@ -251,7 +251,7 @@ async function preparePhoto(file){
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Foto gagal dibaca."));reader.readAsDataURL(blob)});
  }finally{URL.revokeObjectURL(url)}
 }
-function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocationId&&lastSavedItemId===selected.id&&lastSavedLocationId===$("location").value&&(stagedFor(selected.id,lastSavedLocationId)||pendingFor(selected.id,lastSavedLocationId)))}
+function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocationId&&lastSavedItemId===selected.id&&lastSavedLocationId===$("location").value)}
 function renderPhotoDrafts(){
  const box=$("photoDraftList");if(!box)return;
  box.innerHTML=photoDrafts.map((p,i)=>'<div class="review-row"><img src="'+p.dataUrl+'" alt="Pratinjau foto '+(i+1)+'" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px"><div class="meta">Foto '+(i+1)+' · belum dikirim</div><button type="button" class="secondary" data-photo-remove="'+i+'">Hapus foto ini</button></div>').join("");
