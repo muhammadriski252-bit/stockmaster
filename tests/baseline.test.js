@@ -41,6 +41,19 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     dom.window.close();
   });
 
+
+  it('efek antarmuka menghormati reduced motion dan menyediakan navigasi aksesibel', () => {
+    const html = read('index.html');
+    expect(html).toContain('id="stockmaster-motion-effects"');
+    expect(html).toContain('scroll-behavior:smooth');
+    expect(html).toContain('::selection');
+    expect(html).toContain(':focus-visible');
+    expect(html).toContain('document.startViewTransition');
+    expect(html).toContain('prefers-reduced-motion: reduce');
+    expect(html).toContain('id="stockmaster-smart-back-top"');
+    expect(html).toContain('y>420&&movingUp');
+  });
+
   it('service worker valid secara sintaks dan melewati request Supabase', () => {
     const worker = read('sw.js');
     expect(() => new Script(worker, { filename: 'sw.js' })).not.toThrow();
