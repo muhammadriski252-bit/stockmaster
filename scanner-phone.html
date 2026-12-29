@@ -286,7 +286,7 @@ function scanLocationCode(raw){
  if(!loc){msg("cameraMsg","Kode lokasi tidak ditemukan pada daftar lokasi SO: "+raw);return false}
  $("location").value=loc.id;cameraScanMode="item";stopCamera();updateActiveLocation();
  $("locationScanQuick").textContent="📍 Scan Lokasi";$("locationScanQuick").setAttribute("aria-pressed","false");
- msg("cameraMsg","Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"")+". Jumlah barang tidak berubah.");return true;
+ msg("cameraMsg","Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"")+". Hitungan barang tidak berubah.");return true;
 }
 function setLocationScanMode(enabled){if(!enabled){cameraScanMode="manual";$("locationScanQuick").setAttribute("aria-pressed","false");stopCamera();return}cameraScanMode="location";$("locationScanQuick").setAttribute("aria-pressed","true");$("locationScanQuick").textContent="Arahkan kamera ke QR Lokasi…";updateActiveLocation();startCamera("location")}
 function handleCameraResult(raw){
