@@ -58,6 +58,15 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
     expect(html).not.toContain('open().then(load).then(()=>{nav();render()});');
   });
 
+  it('sinkronisasi utama menampilkan tahap dan progres data/foto tanpa menghapus pemeriksaan master', () => {
+    const html = read('index.html');
+    for (const token of ['function syncProgress(stage,detail="")', 'Mengambil data dari server', 'Memeriksa master barang & supplier', 'Mengirim perubahan ke server', 'Menyinkronkan foto', 'data tertunda']) expect(html).toContain(token);
+    expect(html).toContain('async function reconcileMaster()');
+    expect(html).toContain('const M=local(),server=new Set();let from=0,changed=false;');
+    expect(html).toContain('syncStartedAt=Date.now()');
+    expect(html).toContain('syncStartedAt=0;syShow()');
+  });
+
   it('cache legacy tidak dimuat ke sesi guest dan tidak dimigrasikan ke Pendamping', () => {
     const html = read('index.html');
     expect(html).toContain('storageScope="guest";');
