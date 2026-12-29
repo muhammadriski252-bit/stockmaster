@@ -23,6 +23,19 @@ async function phone() {
 }
 
 describe('Scanner HP — perilaku input dan kamera', () => {
+  it('menyimpan snapshot sesi dan dapat membuka Scanner kembali dari cache saat offline', async () => {
+    const dom = await phone(), w = dom.window, d = w.document;
+    const sessionKey = 'stockmaster_offline_v2:session:0123456789ABCDEF';
+    expect(w.localStorage.getItem(sessionKey)).not.toBeNull();
+    Object.defineProperty(w.navigator,'onLine',{configurable:true,value:false});
+    w.fetch = async () => { throw new w.TypeError('offline'); };
+    await d.querySelector('#connect').onclick();
+    expect(d.querySelector('#work').classList.contains('hidden')).toBe(false);
+    expect(d.querySelector('#saveMsg').textContent).toContain('MODE OFFLINE AKTIF');
+    expect(d.querySelectorAll('#items .item')).toHaveLength(2);
+    w.close();
+  });
+
   it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.pick('A');
