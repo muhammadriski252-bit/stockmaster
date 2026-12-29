@@ -263,12 +263,25 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(clean))return fail("Format foto tidak valid");
    const binary=atob(clean),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
    if(bytes.length<100||bytes.length>2*1024*1024)return fail("Ukuran foto harus di bawah 2 MB");
-   const photoId=crypto.randomUUID(),path="scanner/"+so.id+"/"+locationId+"/"+photoId+".jpg";
-   const {error:uploadError}=await db.storage.from("photos").upload(path,bytes,{contentType:"image/jpeg",upsert:false,cacheControl:"3600"});
+   const requestedPhotoId=String(b.clientPhotoId||"");
+   if(requestedPhotoId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedPhotoId))return fail("ID foto tidak valid");
+   const photoId=requestedPhotoId||crypto.randomUUID(),path="scanner/"+so.id+"/"+locationId+"/"+photoId+".jpg";
+   const scanId="scan_"+so.id+"_"+locationId;
+   const {data:scanData,error:scanError}=await db.from("records").select("data").eq("kind","scans").eq("id",scanId).maybeSingle();
+   if(scanError)throw scanError;
+   const existing=(scanData?.data?.entries||[]).find((entry:any)=>entry?.itemKey===itemKey&&!(entry?.deletedAt)&&Array.isArray(entry?.photos)&&entry.photos.some((photo:any)=>photo?.id===photoId));
+   if(existing){
+    const existingPhoto=existing.photos.find((photo:any)=>photo?.id===photoId);
+    const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(existingPhoto.path||path,3600);
+    if(signedError)throw signedError;
+    await db.from("scanner_access").update({last_used_at:new Date().toISOString()}).eq("id",a.id);
+    return json({ok:true,photo:existingPhoto,previewUrl:signed.signedUrl,alreadySaved:true});
+   }
+   const {error:uploadError}=await db.storage.from("photos").upload(path,bytes,{contentType:"image/jpeg",upsert:true,cacheControl:"3600"});
    if(uploadError)throw uploadError;
    const photo={id:photoId,path,mime:"image/jpeg",size:bytes.length,kind:String(b.kind||"Bukti kondisi").slice(0,40),name:String(b.name||"").slice(0,120),at:new Date().toISOString(),by:"Scanner HP"};
    const {error:attachError}=await db.rpc("scanner_attach_photo",{p_so_id:so.id,p_location_id:locationId,p_item_key:itemKey,p_photo:photo});
-   if(attachError){await db.storage.from("photos").remove([path]);throw attachError;}
+   if(attachError)throw attachError;
    const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,3600);
    if(signedError)throw signedError;
    await db.from("scanner_access").update({last_used_at:new Date().toISOString()}).eq("id",a.id);
