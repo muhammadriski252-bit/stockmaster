@@ -2017,6 +2017,12 @@ async function auditMasterAlignment(){
  finally{if(btn){btn.disabled=false;btn.textContent="Audit Kecocokan Semua Data"}}
 }
 async function reconcileMaster(){
+ const hasMasterConf=Object.keys(SY.conf).some(k=>k.startsWith("items|")||k.startsWith("suppliers|"));
+ if(SY.cur&&!hasMasterConf){
+  const count=(S.items||[]).length+(S.suppliers||[]).length;
+  syncProgress("Pemeriksaan master selesai",count.toLocaleString("id-ID")+" master lokal · perubahan sudah diperiksa saat pengambilan data");
+  return false;
+ }
  const M=local(),server=new Set();let from=0,changed=false;
  for(;;){
   const rows=await(await api(`/rest/v1/records?select=kind,id,data,rev,updated_at&kind=in.(items,suppliers)&order=kind,id&limit=500&offset=${from}`)).json();
