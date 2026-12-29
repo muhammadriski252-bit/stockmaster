@@ -577,6 +577,12 @@ async function scannerAdminCreateCode(soId){
   if(!so)return alert("Pilih sesi Stock Opname aktif.");
   try{
     const d=await scannerAdminAccessCall({action:"create",soId:so.id});
+    if(d.existingActive){
+      const expiry=d.expiresAt?new Date(d.expiresAt).toLocaleString("id-ID"):"belum diketahui";
+      alert("Sesi "+(so.no||so.id)+" masih memiliki kode Scanner yang aktif sampai "+expiry+". Kode lama tetap dipertahankan dan tidak dibuat ulang. Gunakan tautan yang sebelumnya sudah dibagikan. Jika tautannya tidak ditemukan, periksa Riwayat / Cabut Kode sebelum mengambil tindakan.");
+      scannerAdminListCodes();
+      return;
+    }
     const url=new URL("scanner-phone.html",location.href);url.searchParams.set("code",d.code);
     const box=document.getElementById("scanner-so-share-result");
     if(box){
