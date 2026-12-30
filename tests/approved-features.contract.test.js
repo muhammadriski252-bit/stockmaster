@@ -37,7 +37,7 @@ const invoke = (name, bindings = {}) => {
 describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
   it('seluruh JavaScript inline tetap valid', () => {
     expect(scripts.length).toBeGreaterThan(0);
-    scripts.forEach((script, i) => { try { new Script(script, { filename: 'index.html:inline-' + i }); } catch (e) { throw new Error('INLINE_SCRIPT_' + i + ': ' + e.stack); } });
+    scripts.forEach((script, i) => expect(() => new Script(script, { filename: 'index.html:inline-' + i })).not.toThrow());
   });
   it('alur SO mempertahankan filter supplier dan kategori serta pencarian barang', () => {
     const body = fn('soPage');
