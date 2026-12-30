@@ -42,6 +42,8 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
      const entries=Array.isArray(scan.data.entries)?scan.data.entries:[],target=entries.find((e:any)=>String(e.id||"")===entryId&&!e.deletedAt);
      if(!target)return fail("Baris hitungan tidak ditemukan.",404);
      const finalizedIds=Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[];
+     const ownerAccess=(accessRows||[]).find((x:any)=>x.id===target.accessId);
+     if(target.accessId&&(!ownerAccess||!ownerAccess.sync_confirmed||Number(ownerAccess.pending_count)>0))return fail("Koreksi hanya dapat dilakukan setelah perangkat tersebut selesai sinkronisasi.",409);
      if((target.accessId&&finalizedIds.includes(target.accessId))||(!target.accessId&&finalizedIds.length))return fail("Hasil dari perangkat ini sudah diterapkan dan tidak dapat dikoreksi.",409);
      const now=new Date().toISOString(),correction={at:now,by:uid,from:Number(target.quantity)||0,to:qty,note};
      const next={...target,quantity:qty,status:qty===0?"Tidak ditemukan":target.partial?"Belum selesai dihitung":"Dihitung",updatedAt:now,corrections:[...(Array.isArray(target.corrections)?target.corrections:[]),correction]};
