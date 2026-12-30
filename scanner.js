@@ -625,15 +625,24 @@ async function scannerAdminApplySOReview(soId){
     const status=await scannerAdminAccessCall({action:"sync_status",soId});
     const sessions=status.sessions||[];
     if(!sessions.length)return alert("Belum ada kode Scanner untuk sesi ini.");
-    if(sessions.some(x=>!x.sync_confirmed||Number(x.pending_count)>0))return alert("Masih ada petugas yang belum menyelesaikan sinkronisasi. Penerapan ditahan.");
     const d=await scannerAdminAccessCall({action:"admin_review",soId});
-    if(d.finalized)return alert("Hasil Scanner sudah diterapkan ke SO.");
-    const access=sessions.find(x=>x.sync_confirmed&&Number(x.pending_count)===0);
-    if(!access)return alert("Konfirmasi sinkronisasi tidak ditemukan.");
-    if(!confirm("Terapkan hasil Scanner yang sudah dikoreksi ke daftar pemeriksaan SO? Stok toko belum berubah sampai SO ditetapkan."))return;
-    const result=await scannerAdminAccessCall({action:"admin_finalize",soId,accessId:access.id});
-    toast("Hasil Scanner masuk ke SO Utama. "+Number(result.itemsApplied||0)+" barang diproses. Stok belum berubah.");
+    const finalized=new Set(d.finalizedAccessIds||[]);
+    const ready=sessions.filter(x=>x.sync_confirmed&&Number(x.pending_count)===0&&!finalized.has(x.id));
+    if(!ready.length){
+      const waiting=sessions.filter(x=>!x.sync_confirmed||Number(x.pending_count)>0).length;
+      return alert(waiting?"Belum ada perangkat baru yang selesai sinkronisasi. Hasil perangkat yang sudah selesai tetap aman.":"Semua hasil perangkat yang selesai sinkronisasi sudah diterapkan.");
+    }
+    if(!confirm("Terapkan hasil dari "+ready.length+" perangkat yang sudah selesai sinkronisasi? Perangkat yang masih mengirim data akan menyusul setelah selesai. Stok toko belum berubah sampai SO ditetapkan."))return;
+    let applied=0,items=0,failed=[];
+    for(const access of ready){
+      try{
+        const result=await scannerAdminAccessCall({action:"admin_finalize",soId,accessId:access.id});
+        applied++;items=Math.max(items,Number(result.itemsApplied)||0);
+      }catch(err){failed.push(err.message||"Gagal menerapkan satu perangkat");}
+    }
     await scannerAdminLoadSOReview(soId);
+    if(failed.length)alert("Berhasil menerapkan "+applied+" perangkat. "+failed.length+" perangkat gagal dan bisa dicoba lagi.\n"+failed.join("\n"));
+    else toast("Hasil "+applied+" perangkat diterapkan ke SO Utama. "+items+" barang terproses. Perangkat lain dapat menyusul setelah sinkron.");
   }catch(e){alert(e.message||"Hasil Scanner gagal diterapkan.");}
 }
 function scannerAdminSOCard(so){
