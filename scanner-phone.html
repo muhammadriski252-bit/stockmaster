@@ -9,7 +9,7 @@
 .location-row button{width:auto;margin:0;white-space:nowrap;padding:10px 12px}
 .item-list{display:grid;gap:7px;margin-top:10px}
 .item-row{display:grid;grid-template-columns:minmax(0,1fr) 76px 38px;gap:8px;align-items:center;border:1px solid var(--edge);border-radius:12px;padding:9px 10px;background:#0b1529}
-.item-info{min-width:0}.item-info b{display:block;line-height:1.25}.item-info .muted{font-size:11px;overflow-wrap:anywhere}
+.item-info{min-width:0}.item-info b{display:block;line-height:1.2;font-size:13px}.item-info .muted{font-size:10px;line-height:1.2;overflow-wrap:anywhere}.item-row{padding:6px 8px;gap:7px;border-radius:10px}.item-list{gap:5px;margin-top:7px}.system-stock{display:inline-block;margin:3px 5px 0 0;padding:0;border:0;background:transparent;border-radius:0;color:var(--muted);font-size:10px;line-height:1.2}.system-stock strong{font-size:12px;margin-left:3px;color:var(--cyan)}.item-status{display:inline-block;font-size:9px;margin-top:2px}.physical-input{padding:7px 2px;font-size:17px;border-radius:9px}.photo-mini{height:35px;font-size:15px;border-radius:9px}
 .item-status{display:block;font-size:10px;color:var(--muted);margin-top:3px}
 .physical-input{width:100%;min-width:0;margin:0;padding:9px 3px;text-align:center;font-size:19px;font-weight:700}
 .photo-mini{width:38px;height:40px;padding:0;margin:0;font-size:18px}.camera-mode-panel{position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}.camera-mode-card{width:min(100%,360px);background:#101d34;border:1px solid var(--edge);border-radius:16px;padding:16px;box-shadow:0 18px 50px #0008}.camera-mode-card button{width:100%;margin:8px 0 0}.camera-mode-card p{font-size:12px;color:var(--muted);line-height:1.45}
@@ -27,7 +27,7 @@
 .uncounted-list{border:1px dashed var(--edge);border-radius:12px;padding:10px;margin-top:12px}
 @media(max-width:380px){.item-row{grid-template-columns:minmax(0,1fr) 68px 34px;padding:8px}.photo-mini{width:34px}.scanner-tools{grid-template-columns:1fr 1fr 58px}}
 </style></head><body><main class="wrap">
-<header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Scan lokasi, pilih kategori, lalu isi jumlah fisik langsung pada daftar. Barcode hanya opsional.</p></header>
+<header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih rak, lalu isi jumlah fisik. Hitungan tersimpan otomatis, termasuk saat offline.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
 
 <section id="work" class="hidden">
@@ -221,7 +221,7 @@ function renderItems(){
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dicatat":"Scan lokasi dahulu";
-  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Stok Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'">'+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'>📷</button></div>';
+  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'">· '+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'>📷</button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
 }
 
