@@ -6,7 +6,7 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
  if(req.method!=="POST")return fail("Method tidak diizinkan",405);
  const b=await req.json().catch(()=>({})),db=ctx.supabaseAdmin as any;
  try{
-  if(["create","list","revoke","photos","sync_status"].includes(b.action)){
+  if(["create","list","revoke","photos","sync_status","admin_review","admin_correct","admin_finalize"].includes(b.action)){
    const uid=ctx.userClaims?.id;if(!uid)return fail("Masuk sebagai Admin",401);
    const {data:p,error:pe}=await db.from("profiles").select("role").eq("id",uid).maybeSingle();if(pe)throw pe;if(p?.role!=="admin")return fail("Khusus Admin",403);
    if(b.action==="create"){
