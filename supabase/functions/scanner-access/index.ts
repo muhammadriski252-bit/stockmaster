@@ -23,7 +23,6 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     const {data:so,error:soError}=await db.from("records").select("id,data").eq("kind","sos").eq("id",soId).maybeSingle();if(soError)throw soError;
     if(!so||so.data?.done||so.data?.del)return fail("Sesi SO tidak aktif atau sudah selesai.",409);
     const {data:accessRows,error:accessError}=await db.from("scanner_access").select("id,is_active,sync_confirmed,pending_count,created_at").eq("so_id",soId).order("created_at",{ascending:true});if(accessError)throw accessError;
-    if((accessRows||[]).some((x:any)=>!x.sync_confirmed||Number(x.pending_count)>0))return fail("Masih ada perangkat yang belum mengonfirmasi sinkronisasi. Koreksi dan penerapan ditahan.",409);
     if(b.action==="admin_review"){
      const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").eq("data->>soId",soId).limit(5000);if(scanError)throw scanError;
      const entries:any[]=[];
@@ -32,17 +31,18 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
       for(const photo of Array.isArray(entry.photos)?entry.photos:[]){const path=String(photo.path||"");if(!path.startsWith("scanner/"+soId+"/"+String(rec.locationId||"")+"/")||path.split("/").length!==4||!path.endsWith(".jpg"))continue;const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,900);if(signedError)throw signedError;photos.push({...photo,previewUrl:signed.signedUrl});}
       entries.push({...entry,locationId:rec.locationId||"",locationCode:rec.locationCode||"",locationName:rec.locationName||"",photos});
      }}
-     return json({ok:true,entries,access:accessRows||[],finalized:(Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[]).length>0});
+     return json({ok:true,entries,access:accessRows||[],finalizedAccessIds:Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[]});
     }
     if(b.action==="admin_correct"){
      const locationId=String(b.locationId||""),entryId=String(b.entryId||""),qty=Number(b.quantity),note=String(b.note||"").trim().slice(0,500);
      if(!locationId||!entryId||!Number.isSafeInteger(qty)||qty<0)return fail("Lokasi, baris, dan jumlah koreksi harus valid.");
-     if((Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[]).length)return fail("Hasil Scanner sudah diterapkan ke SO. Koreksi tidak dapat dilakukan.",409);
      const scanId="scan_"+soId+"_"+locationId;
      const {data:scan,error:scanError}=await db.from("records").select("id,data,rev").eq("kind","scans").eq("id",scanId).maybeSingle();if(scanError)throw scanError;
      if(!scan||scan.data?.soId!==soId||scan.data?.locationId!==locationId)return fail("Data hitungan lokasi tidak ditemukan.",404);
      const entries=Array.isArray(scan.data.entries)?scan.data.entries:[],target=entries.find((e:any)=>String(e.id||"")===entryId&&!e.deletedAt);
      if(!target)return fail("Baris hitungan tidak ditemukan.",404);
+     const finalizedIds=Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[];
+     if((target.accessId&&finalizedIds.includes(target.accessId))||(!target.accessId&&finalizedIds.length))return fail("Hasil dari perangkat ini sudah diterapkan dan tidak dapat dikoreksi.",409);
      const now=new Date().toISOString(),correction={at:now,by:uid,from:Number(target.quantity)||0,to:qty,note};
      const next={...target,quantity:qty,status:qty===0?"Tidak ditemukan":target.partial?"Belum selesai dihitung":"Dihitung",updatedAt:now,corrections:[...(Array.isArray(target.corrections)?target.corrections:[]),correction]};
      if(note)next.adminCorrectionNote=note;
@@ -286,7 +286,7 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     name=item.data.nama||"";itemKey="item:"+itemId;
     brand=item.data.merek||"";
    }
-   const now=new Date().toISOString(),entry={id:crypto.randomUUID(),itemKey,itemId,additional,code:additional?code:(itemData.data.barcode||itemData.data.sku||itemData.data.kode||""),sku:additional?code:(itemData.data.sku||itemData.data.kode||""),name,supplierId,supplierName,categoryId,categoryName,brand,quantity:qty,serviceQty,outsideWarehouse,condition,note:note.slice(0,500),status:qty===0?"Tidak ditemukan":partial?"Belum selesai dihitung":"Dihitung",partial,source:additional?"Barang temuan tambahan · Scanner HP":"Mode Scanner HP",updatedAt:now,locationId,by:String(b.device||"Petugas Scanner").slice(0,60)};
+   const now=new Date().toISOString(),entry={id:crypto.randomUUID(),accessId:a.id,itemKey,itemId,additional,code:additional?code:(itemData.data.barcode||itemData.data.sku||itemData.data.kode||""),sku:additional?code:(itemData.data.sku||itemData.data.kode||""),name,supplierId,supplierName,categoryId,categoryName,brand,quantity:qty,serviceQty,outsideWarehouse,condition,note:note.slice(0,500),status:qty===0?"Tidak ditemukan":partial?"Belum selesai dihitung":"Dihitung",partial,source:additional?"Barang temuan tambahan · Scanner HP":"Mode Scanner HP",updatedAt:now,locationId,by:String(b.device||"Petugas Scanner").slice(0,60)};
    const {data:written,error:we}=await db.rpc("scanner_upsert_entry",{p_so_id:so.id,p_location_id:locationId,p_location_code:loc.data.kode||"",p_location_name:loc.data.nama||"",p_so_no:so.data.no||"",p_entry:entry});if(we)throw we;
    await db.from("scanner_access").update({last_used_at:now}).eq("id",a.id);return json({ok:true,message:"Hitungan tersimpan",quantity:qty,location:loc.data.kode||loc.data.nama,updatedAt:now,entryId:written.entryId,additional,itemKey});
   }
