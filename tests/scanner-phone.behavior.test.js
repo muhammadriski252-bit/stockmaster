@@ -36,6 +36,18 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     w.close();
   });
 
+
+  it('menampilkan daftar barang Scanner dalam baris ringkas agar gulir HP lebih pendek', async () => {
+    const dom = await phone(), d = dom.window.document;
+    const row = d.querySelector('#items .item-row');
+    expect(row).not.toBeNull();
+    expect(row.querySelector('.system-stock').textContent).toContain('Sistem');
+    expect(d.querySelector('.system-stock').textContent).not.toContain('Stok Sistem');
+    expect(html).toContain('.item-row{padding:6px 8px');
+    expect(html).toContain('.system-stock{display:inline-block');
+    dom.window.close();
+  });
+
   it('mereset jumlah dan catatan ketika barang berganti, tetapi tidak saat barang sama dipilih ulang', async () => {
     const dom = await phone(), w = dom.window, d = w.document;
     w.pick('A');
