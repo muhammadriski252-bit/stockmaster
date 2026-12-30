@@ -5655,3 +5655,11 @@ tr:hover td{background:rgba(65,145,220,.055)}
 @media(max-width:760px){#app{padding:8px 8px 88px;display:block}main{padding:4px 2px 24px}.top{gap:8px;margin-bottom:15px}.dash-hero{gap:12px}.dash-section{margin-top:18px}.card{padding:15px!important}.dash-stats>.tile:not(:first-child){min-height:116px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+
+<style id="mobile-drawer-layer-fix">
+/* Fix stacking context: mobile drawer must sit above dim backdrop */
+#app{z-index:auto!important}
+#main,#content,main{position:relative;z-index:1}
+@media(max-width:760px){body.dr #nav{z-index:21!important}body.dr #drb{z-index:20!important}}
+</style>
