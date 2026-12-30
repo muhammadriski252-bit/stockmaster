@@ -5663,3 +5663,25 @@ tr:hover td{background:rgba(65,145,220,.055)}
 #main,#content,main{position:relative;z-index:1}
 @media(max-width:760px){body.dr #nav{z-index:21!important}body.dr #drb{z-index:20!important}}
 </style>
+
+<style id="sm-typography-collision-fix">
+/* Stabilize text metrics after the visual redesign */
+#app, #app *{
+  text-rendering:auto;
+  font-kerning:normal;
+}
+#app :is(h1,h2,h3,h4,h5,h6,p,span,a,button,label,small,strong,b,em,th,td,li,summary){
+  line-height:1.45!important;
+  letter-spacing:normal!important;
+  word-spacing:normal;
+  overflow-wrap:break-word;
+}
+#app :is(h1,h2,h3,h4,h5,h6){line-height:1.2!important;letter-spacing:-.015em!important}
+#app :is(button,a,label,summary){white-space:normal}
+#app :is(p,span,small,label,td,th,li){min-width:0}
+#app :is(.tile,.card,.dash-panel,.dash-shortcut,#nav a){min-width:0}
+@media(max-width:760px){
+  #app :is(h1,h2,h3,h4){line-height:1.25!important}
+  #nav a{gap:8px!important}
+}
+</style>
