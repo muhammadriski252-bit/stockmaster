@@ -113,6 +113,30 @@ dialog::backdrop{background:rgba(2,8,20,.64);backdrop-filter:blur(4px)}
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#111f39!important
  }
 }
+
+/* Scanner HP: hierarki panel pemeriksaan, lokasi, kamera, dan koreksi */
+.scanner-head,.location-row,.scanner-tools,.camera-mode-panel,.camera-mode-card,
+.correction-panel,.review-stats,.review-row,.uncounted-list,.item-row,.item-info,
+.photo-mini,.meta,.pill,.status{
+ border:1px solid var(--sm-border)!important;border-radius:15px!important;
+ background:linear-gradient(145deg,rgba(20,40,69,.82),rgba(9,22,44,.82))!important;
+ box-shadow:0 10px 24px rgba(1,7,20,.16)!important;
+ color:#edf4ff!important
+}
+.scanner-head{padding:15px!important}
+.location-row,.scanner-tools{padding:11px!important}
+.item-row{display:flex;align-items:center;gap:10px;padding:12px!important}
+.item-row:focus-within,.review-row:focus-within{border-color:rgba(101,199,255,.58)!important}
+.item-info{min-width:0}
+.system-stock,.item-status{color:#c5d6ed!important}
+.physical-input{min-width:76px}
+.camera-mode-card{overflow:hidden}
+.photo-mini{padding:5px!important}
+@media(max-width:760px){
+ .scanner-head,.location-row,.scanner-tools,.correction-panel,.review-stats{padding:11px!important}
+ .item-row{align-items:flex-start;flex-wrap:wrap}
+ .physical-input{width:100%;max-width:100%}
+}
 </style></head><body><main class="wrap">
 <header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih rak, lalu isi jumlah fisik. Hitungan tersimpan otomatis, termasuk saat offline.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
