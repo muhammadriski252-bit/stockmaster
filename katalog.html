@@ -88,6 +88,20 @@ dialog::backdrop{background:rgba(2,8,20,.64);backdrop-filter:blur(4px)}
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:#111f39!important
  }
 }
+
+/* Katalog: komponen pencarian supplier, ringkasan, dan tabel responsif */
+.pb-supplier-picker,.pb-supplier-suggest,.pb-share-summary,.meta,.menu{
+ background:linear-gradient(145deg,rgba(19,38,67,.86),rgba(9,22,44,.84))!important;
+ border:1px solid var(--sm-border)!important;border-radius:16px!important;
+ box-shadow:var(--sm-shadow)!important;color:#edf4ff!important;
+ backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%)
+}
+.pb-supplier-option{background:rgba(20,41,70,.82)!important;color:#edf4ff!important;border-bottom:1px solid rgba(159,187,225,.12)!important}
+.pb-supplier-option:hover,.pb-supplier-option:focus{background:rgba(46,105,165,.45)!important}
+.pb-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--sm-border);border-radius:16px}
+.pb-share-table{min-width:620px}
+.pb-filter-field{min-width:0}
+@media(max-width:760px){.pb-filter-field,.pb-supplier-picker{width:100%;max-width:100%}.pb-share-summary{padding:12px!important}.pb-table-wrap{margin-inline:-2px}}
 </style></head><body><main>
 <header><button id="home" type="button"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b9cff" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span><h1 id="ttl">Pusat Berbagi</h1><small>STOCKMASTER PRO · Pusat Berbagi</small></span></button><button id="reload" type="button" hidden>Muat ulang</button></header><div id="watermark" hidden></div>
 <form id="gate" hidden><input id="pin" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN" maxlength="20"> <button class="on">Buka</button></form>
