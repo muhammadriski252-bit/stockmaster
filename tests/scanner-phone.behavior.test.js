@@ -45,6 +45,8 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     expect(d.querySelector('.system-stock').textContent).not.toContain('Stok Sistem');
     expect(html).toContain('.item-row{padding:6px 8px');
     expect(html).toContain('.system-stock{display:inline-block');
+    expect(html).toContain('.item-row .system-stock{display:inline-flex');
+    expect(html).toContain('background:#102b3c');
     dom.window.close();
   });
 
