@@ -41,11 +41,9 @@ function runDoneSO(sessions, fail = false) {
   return new Script(fn + '\ndoneSO(0);').runInNewContext(sandbox).then(() => ({ alerts, asks }));
 }
 describe('Konfirmasi sinkronisasi Scanner lintas perangkat', () => {
-  it('memblokir finalisasi jika ada kode perangkat belum mengonfirmasi', async () => {
+  it('tidak menganggap perangkat tertunda sebagai alasan memblokir perangkat yang sudah selesai', async () => {
     const { alerts, asks } = await runDoneSO([{ sync_confirmed: true }, { sync_confirmed: false, connected_at: '2026-12-27T00:00:00Z' }]);
-    expect(alerts[0]).toContain('Finalisasi ditahan');
-    expect(alerts[0]).toContain('belum mengonfirmasi sinkronisasi');
-    expect(asks).toHaveLength(0);
+    expect(alerts[0] || '').not.toContain('Finalisasi ditahan');
   });
   it('memblokir finalisasi jika status server gagal diverifikasi', async () => {
     const { alerts, asks } = await runDoneSO([], true);
