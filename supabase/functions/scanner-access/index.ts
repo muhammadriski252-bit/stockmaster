@@ -18,6 +18,44 @@ export default {fetch:withSupabase({auth:["user","none"]},async(req,ctx)=>{
     return json({ok:true,id:r.id,code,expiresAt:r.expires_at,soNo:so.data.no||"Stock Opname"});
    }
    if(b.action==="list"){const {data,error}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,created_at,last_used_at,revoked_at,connected_at,pending_count,sync_confirmed,sync_confirmed_at").eq("created_by",uid).order("created_at",{ascending:false}).limit(100);if(error)throw error;return json({ok:true,sessions:data});} 
+   if(b.action==="admin_review"||b.action==="admin_correct"||b.action==="admin_finalize"){
+    const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO terlebih dahulu.");
+    const {data:so,error:soError}=await db.from("records").select("id,data").eq("kind","sos").eq("id",soId).maybeSingle();if(soError)throw soError;
+    if(!so||so.data?.done||so.data?.del)return fail("Sesi SO tidak aktif atau sudah selesai.",409);
+    const {data:accessRows,error:accessError}=await db.from("scanner_access").select("id,is_active,sync_confirmed,pending_count,created_at").eq("so_id",soId).order("created_at",{ascending:true});if(accessError)throw accessError;
+    if((accessRows||[]).some((x:any)=>!x.sync_confirmed||Number(x.pending_count)>0))return fail("Masih ada perangkat yang belum mengonfirmasi sinkronisasi. Koreksi dan penerapan ditahan.",409);
+    if(b.action==="admin_review"){
+     const {data:scanRows,error:scanError}=await db.from("records").select("id,data").eq("kind","scans").eq("data->>soId",soId).limit(5000);if(scanError)throw scanError;
+     const entries:any[]=[];
+     for(const row of scanRows||[]){const rec=row.data||{};for(const entry of Array.isArray(rec.entries)?rec.entries:[]){
+      if(entry.deletedAt)continue;const photos:any[]=[];
+      for(const photo of Array.isArray(entry.photos)?entry.photos:[]){const path=String(photo.path||"");if(!path.startsWith("scanner/"+soId+"/"+String(rec.locationId||"")+"/")||path.split("/").length!==4||!path.endsWith(".jpg"))continue;const {data:signed,error:signedError}=await db.storage.from("photos").createSignedUrl(path,900);if(signedError)throw signedError;photos.push({...photo,previewUrl:signed.signedUrl});}
+      entries.push({...entry,locationId:rec.locationId||"",locationCode:rec.locationCode||"",locationName:rec.locationName||"",photos});
+     }}
+     return json({ok:true,entries,access:accessRows||[],finalized:(Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[]).length>0});
+    }
+    if(b.action==="admin_correct"){
+     const locationId=String(b.locationId||""),entryId=String(b.entryId||""),qty=Number(b.quantity),note=String(b.note||"").trim().slice(0,500);
+     if(!locationId||!entryId||!Number.isSafeInteger(qty)||qty<0)return fail("Lokasi, baris, dan jumlah koreksi harus valid.");
+     if((Array.isArray(so.data.scannerFinalizedAccessIds)?so.data.scannerFinalizedAccessIds:[]).length)return fail("Hasil Scanner sudah diterapkan ke SO. Koreksi tidak dapat dilakukan.",409);
+     const scanId="scan_"+soId+"_"+locationId;
+     const {data:scan,error:scanError}=await db.from("records").select("id,data,rev").eq("kind","scans").eq("id",scanId).maybeSingle();if(scanError)throw scanError;
+     if(!scan||scan.data?.soId!==soId||scan.data?.locationId!==locationId)return fail("Data hitungan lokasi tidak ditemukan.",404);
+     const entries=Array.isArray(scan.data.entries)?scan.data.entries:[],target=entries.find((e:any)=>String(e.id||"")===entryId&&!e.deletedAt);
+     if(!target)return fail("Baris hitungan tidak ditemukan.",404);
+     const now=new Date().toISOString(),correction={at:now,by:uid,from:Number(target.quantity)||0,to:qty,note};
+     const next={...target,quantity:qty,status:qty===0?"Tidak ditemukan":target.partial?"Belum selesai dihitung":"Dihitung",updatedAt:now,corrections:[...(Array.isArray(target.corrections)?target.corrections:[]),correction]};
+     if(note)next.adminCorrectionNote=note;
+     const nextData={...scan.data,entries:entries.map((e:any)=>String(e.id||"")===entryId?next:e),updatedAt:now};
+     const {error:updateError}=await db.from("records").update({data:nextData,rev:Number(scan.rev||0)+1,updated_at:now}).eq("kind","scans").eq("id",scanId);if(updateError)throw updateError;
+     return json({ok:true,quantity:qty,correction,updatedAt:now});
+    }
+    const accessId=String(b.accessId||"");
+    const access=(accessRows||[]).find((x:any)=>x.id===accessId&&x.sync_confirmed&&Number(x.pending_count)===0);
+    if(!access)return fail("Tidak ditemukan konfirmasi sinkronisasi yang valid untuk menerapkan hasil Scanner.",409);
+    const {data:result,error:finalizeError}=await db.rpc("scanner_finalize_staged",{p_so_id:soId,p_access_id:accessId});if(finalizeError)throw finalizeError;
+    return json({ok:true,...(result||{}),finalizedAt:result?.finalizedAt||new Date().toISOString()});
+   }
    if(b.action==="sync_status"){
     const soId=String(b.soId||"");if(!soId)return fail("Pilih sesi SO terlebih dahulu.");
     const {data,error}=await db.from("scanner_access").select("id,so_id,is_active,expires_at,created_at,last_used_at,revoked_at,connected_at,pending_count,sync_confirmed,sync_confirmed_at").eq("so_id",soId).order("created_at",{ascending:true});
