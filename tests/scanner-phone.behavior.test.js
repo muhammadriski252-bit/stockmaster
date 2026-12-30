@@ -37,6 +37,11 @@ describe('Scanner HP — perilaku input dan kamera', () => {
   });
 
 
+  it('menggunakan tema putih terang dengan kontras stok sistem yang jelas', async () => {
+    expect(html).toContain(':root{color-scheme:light;--bg:#f4f7fb');
+    expect(html).toContain('.item-row .system-stock{background:#e4f5fb');
+    expect(html).toContain('content="#ffffff"');
+  });
   it('menampilkan daftar barang Scanner dalam baris ringkas agar gulir HP lebih pendek', async () => {
     const dom = await phone(), d = dom.window.document;
     const row = d.querySelector('#items .item-row');
