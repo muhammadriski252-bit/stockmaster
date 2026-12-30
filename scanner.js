@@ -604,9 +604,41 @@ async function scannerCopySOShareLink(){
   catch(e){input.focus();input.select();document.execCommand("copy");toast("Tautan Scanner disalin.");}
 }
 function scannerAdminCreateCodeFromSO(button){scannerAdminCreateCode(button?.getAttribute("data-so-id")||"");}
+async function scannerAdminLoadSOReview(soId){
+  const target=document.getElementById("scanner-so-review-results");if(!target)return;
+  target.innerHTML='<p class="mu">Memuat hasil kiriman petugas...</p>';
+  try{
+    const d=await scannerAdminAccessCall({action:"admin_review",soId}),entries=Array.isArray(d.entries)?d.entries:[];
+    if(!entries.length){target.innerHTML='<p class="mu">Belum ada hasil Scanner HP yang terkirim.</p>';return;}
+    target.innerHTML='<div class="row"><span class="tg ok">'+entries.length+' catatan diterima</span><span class="mu">Koreksi hanya mengubah hasil pemeriksaan, belum mengubah stok.</span></div>'+
+      entries.map(e=>'<div style="border-top:1px solid var(--edge);padding:10px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(e.name||"Barang temuan")+'</b><div class="mu" style="font-size:12px">'+esc(e.sku||e.code||"-")+' · '+esc(e.locationCode||e.locationName||"Lokasi")+' · '+esc(e.supplierName||"Supplier tidak tercatat")+'</div></div><span class="tg">'+esc(e.status||"Dihitung")+'</span></div><div class="row"><label>Fisik petugas<input type="number" value="'+Number(e.quantity||0)+'" disabled style="max-width:110px"></label><label>Koreksi Admin<input type="number" min="0" step="1" id="scan-admin-qty-'+esc(e.id)+'" value="'+Number(e.quantity||0)+'" style="max-width:110px"></label><input id="scan-admin-note-'+esc(e.id)+'" placeholder="Alasan koreksi (opsional)" style="flex:1"><button type="button" class="g" data-scan-correct="'+esc(e.id)+'" data-location-id="'+esc(e.locationId||"")+'">Simpan koreksi</button></div><div class="mu" style="font-size:11px">Petugas: '+esc(e.by||"Tidak tercatat")+' · '+esc(e.condition||"Normal")+(e.corrections?.length?' · '+e.corrections.length+' riwayat koreksi':'')+'</div>'+(e.photos||[]).map(p=>'<a href="'+esc(p.previewUrl||"")+'" target="_blank" rel="noopener"><img src="'+esc(p.previewUrl||"")+'" alt="Foto bukti" style="width:58px;height:58px;object-fit:cover;border-radius:8px;margin:5px 5px 0 0"></a>').join("")+'</div>').join("");
+    target.querySelectorAll("[data-scan-correct]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const id=btn.getAttribute("data-scan-correct"),locationId=btn.getAttribute("data-location-id"),qty=Number(document.getElementById("scan-admin-qty-"+id)?.value),note=document.getElementById("scan-admin-note-"+id)?.value||"";
+      if(!Number.isSafeInteger(qty)||qty<0)return alert("Jumlah koreksi harus angka bulat 0 atau lebih.");
+      if(!confirm("Simpan koreksi Admin? Jumlah asli petugas tetap tercatat di riwayat koreksi."))return;
+      btn.disabled=true;try{await scannerAdminAccessCall({action:"admin_correct",soId,locationId,entryId:id,quantity:qty,note});toast("Koreksi Admin tersimpan. Stok belum berubah.");await scannerAdminLoadSOReview(soId);}catch(err){btn.disabled=false;alert(err.message||"Koreksi gagal.");}
+    }));
+  }catch(e){target.innerHTML='<p class="mu">'+esc(e.message||"Hasil Scanner gagal dimuat.")+'</p>';}
+}
+async function scannerAdminApplySOReview(soId){
+  try{
+    const status=await scannerAdminAccessCall({action:"sync_status",soId});
+    const sessions=status.sessions||[];
+    if(!sessions.length)return alert("Belum ada kode Scanner untuk sesi ini.");
+    if(sessions.some(x=>!x.sync_confirmed||Number(x.pending_count)>0))return alert("Masih ada petugas yang belum menyelesaikan sinkronisasi. Penerapan ditahan.");
+    const d=await scannerAdminAccessCall({action:"admin_review",soId});
+    if(d.finalized)return alert("Hasil Scanner sudah diterapkan ke SO.");
+    const access=sessions.find(x=>x.sync_confirmed&&Number(x.pending_count)===0);
+    if(!access)return alert("Konfirmasi sinkronisasi tidak ditemukan.");
+    if(!confirm("Terapkan hasil Scanner yang sudah dikoreksi ke daftar pemeriksaan SO? Stok toko belum berubah sampai SO ditetapkan."))return;
+    const result=await scannerAdminAccessCall({action:"admin_finalize",soId,accessId:access.id});
+    toast("Hasil Scanner masuk ke SO Utama. "+Number(result.itemsApplied||0)+" barang diproses. Stok belum berubah.");
+    await scannerAdminLoadSOReview(soId);
+  }catch(e){alert(e.message||"Hasil Scanner gagal diterapkan.");}
+}
 function scannerAdminSOCard(so){
   if(!so||so.done||so.del||pendamping())return "";
-  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Mode Scanner langsung · Sesi SO ini</b><div class="mu" style="font-size:12px">Buat tautan khusus untuk petugas. Hasil scan langsung masuk ke sesi Stock Opname ini.</div></div><span class="tg ok">SO AKTIF</span></div><button type="button" data-so-id="'+esc(so.id)+'" onclick="scannerAdminCreateCodeFromSO(this)">Buat & Bagikan Link Scanner</button><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><p class="mu" style="font-size:11px;margin-bottom:0">Tautan berlaku 12 jam. Bagikan hanya kepada petugas yang melakukan pemeriksaan sesi ini.</p></section>';
+  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Scanner HP · Pemeriksaan SO Utama</b><div class="mu" style="font-size:12px">Petugas mengirim hasil. Admin memeriksa dan mengoreksi di sini.</div></div><span class="tg ok">SO AKTIF</span></div><div class="row"><button type="button" data-so-id="'+esc(so.id)+'" onclick="scannerAdminCreateCodeFromSO(this)">Buat & Bagikan Link Scanner</button><button type="button" class="g" onclick="scannerAdminLoadSOReview(\''+esc(so.id)+'\')">Muat hasil petugas</button><button type="button" onclick="scannerAdminApplySOReview(\''+esc(so.id)+'\')">Terapkan ke SO Utama</button></div><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><div id="scanner-so-review-results" aria-live="polite"><p class="mu">Tekan Muat hasil petugas untuk memeriksa kiriman Scanner HP.</p></div><p class="mu" style="font-size:11px;margin-bottom:0">Hasil baru memengaruhi daftar pemeriksaan SO setelah diterapkan Admin. Stok toko baru berubah saat SO ditetapkan.</p></section>';
 }
 
 async function scannerAdminListCodes(){
