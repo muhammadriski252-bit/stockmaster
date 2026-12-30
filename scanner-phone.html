@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0f24"><title>Scanner Petugas · STOCKMASTER PRO</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><title>Scanner Petugas · STOCKMASTER PRO</title>
 <style>
 :root{color-scheme:dark;--bg:#070d1c;--card:#0f1930;--edge:#263957;--text:#eaf0fb;--muted:#9db0cc;--blue:#2f7fe0;--cyan:#22d3ee}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif;padding:16px}.wrap{max-width:720px;margin:auto}.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:16px;margin:12px 0}h1{font-size:23px;margin:4px 0}p,.muted{color:var(--muted);font-size:13px}label{display:block;font-size:13px;margin:12px 0 6px}input,select,button{width:100%;padding:13px;border-radius:11px;border:1px solid var(--edge);background:#0a1326;color:var(--text);font:inherit}button{background:var(--blue);border:0;font-weight:700;margin-top:12px}button.secondary{background:#172640;border:1px solid var(--edge)}video{width:100%;max-height:360px;object-fit:cover;background:#000;border-radius:12px;margin-top:10px}.camera-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{border:1px solid var(--edge);border-radius:12px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:center}.item button{width:auto;margin:0;white-space:nowrap}.hidden{display:none!important}details.extra{margin:12px 0;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;background:#0b1529}details.extra summary{cursor:pointer;color:var(--cyan);font-weight:700;font-size:14px;padding:3px 0}details.extra[open] summary{margin-bottom:8px}.status{padding:10px;border-radius:10px;background:#172640;margin-top:10px;font-size:13px}.qty{font-size:22px;text-align:center}.system-stock{margin:8px 0 12px;padding:10px 12px;border:1px solid #28708a;background:#0b2030;border-radius:10px;color:#d8f7ff;font-size:14px}.system-stock strong{font-size:20px;color:#22d3ee;margin-left:6px}
 .item-row .system-stock{display:inline-flex;align-items:center;gap:5px;margin:4px 6px 0 0;padding:2px 7px;border:1px solid #287f9a;background:#102b3c;border-radius:6px;color:#bdefff;font-size:10px;font-weight:700;letter-spacing:.2px;line-height:1.5}.item-row .system-stock strong{font-size:13px;color:#67e8f9;margin:0}.pill{display:inline-block;border:1px solid var(--edge);border-radius:30px;padding:4px 9px;color:var(--cyan);font-size:11px}@media(max-width:480px){.grid{grid-template-columns:1fr}body{padding:10px}}
@@ -27,6 +27,37 @@
 .review-row .correction-panel textarea{width:100%;min-height:60px;padding:10px;border-radius:10px;border:1px solid var(--edge);background:#0a1326;color:var(--text);font:inherit}
 .uncounted-list{border:1px dashed var(--edge);border-radius:12px;padding:10px;margin-top:12px}
 @media(max-width:380px){.item-row{grid-template-columns:minmax(0,1fr) 68px 34px;padding:8px}.photo-mini{width:34px}.scanner-tools{grid-template-columns:1fr 1fr 58px}}
+
+/* Tema terang putih Scanner HP */
+:root{color-scheme:light;--bg:#f4f7fb;--card:#ffffff;--edge:#d5deea;--text:#172235;--muted:#526174;--blue:#1769c2;--cyan:#087eaa}
+body{background:var(--bg);color:var(--text)}
+.card{background:#fff;border-color:#d5deea;box-shadow:0 2px 8px #1722350a}
+p,.muted{color:#526174}
+input,select,button{background:#fff;color:#172235;border-color:#c5d0df}
+input::placeholder{color:#77869a}
+button{background:#1769c2;color:#fff}
+button.secondary{background:#edf3fa;color:#17324f;border:1px solid #c5d0df}
+details.extra{background:#f8fafd;border-color:#d5deea}
+details.extra summary{color:#075985}
+.status{background:#edf4fb;color:#23364c;border:1px solid #d5e1ee}
+.location-row{background:#f5f8fc;border-color:#d5deea}
+.item-row{background:#fff;border-color:#d5deea;box-shadow:0 1px 3px #1722350a}
+.item-info .muted{color:#526174}
+.item-row .system-stock{background:#e4f5fb;border:1px solid #78bdd2;color:#07536d}
+.item-row .system-stock strong{color:#075985}
+.item-status{color:#526174}
+.physical-input{background:#fff;color:#172235;border:1px solid #aebed0}
+.pill{color:#075985;border-color:#9abbd3;background:#eef7fc}
+.review-row{background:#fff;border-color:#d5deea}
+.review-stats>div,.review-row .correction-panel{background:#f3f7fb;border-color:#d5deea;color:#172235}
+.review-row .correction-panel textarea{background:#fff;color:#172235;border-color:#c5d0df}
+.uncounted-list{border-color:#b8c7d8}
+.camera-mode-panel{background:#17223599}
+.camera-mode-card{background:#fff;color:#172235;border-color:#c5d0df}
+.camera-mode-card p{color:#526174}
+.camera-mode-card button.secondary{background:#edf3fa;color:#17324f}
+video{background:#dbe3ed}
+
 </style></head><body><main class="wrap">
 <header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih rak, lalu isi jumlah fisik. Hitungan tersimpan otomatis, termasuk saat offline.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
