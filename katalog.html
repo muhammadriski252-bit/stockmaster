@@ -232,7 +232,26 @@ async function exportExcel(){
  const keys=[...new Set(data.flatMap(Object.keys))].filter(k=>!["foto","id","buka","baris","changedSinceShare"].includes(k));
  const esc=v=>{const x=String(v??"");return E(typeof v==="string"&&/^[=+@-]/.test(x)?"'"+x:v)};
  const table='<table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join("")+'</tr></thead><tbody>'+data.map(r=>'<tr>'+keys.map(k=>'<td>'+esc(r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
- const doc='<html><head><meta charset="utf-8"></head><body><h2>STOCKMASTER PRO</h2><p>'+E(meta.title)+' · '+E(meta.reference)+' · '+E(meta.date)+'</p>'+table+'</body></html>';
+ const doc='<html><head><meta charset="utf-8"></head><body><h2>STOCKMASTER PRO</h2><p>'+E(meta.title)+' · '+E(meta.reference)+' · '+E(meta.date)+'</p>'+table+'
+<style id="sm-design-system-katalog">
+:root{--sm-cyan:#22d3ee;--sm-border:rgba(148,190,238,.25)}
+body{background-image:radial-gradient(ellipse at 5% 0%,rgba(40,116,208,.2),transparent 38%),radial-gradient(ellipse at 95% 12%,rgba(115,75,190,.13),transparent 34%),linear-gradient(145deg,#070d1b,#0b1830 58%,#081222)!important;background-attachment:fixed}
+main{max-width:1240px;padding:18px}
+header{padding:12px 14px;border:1px solid var(--sm-border);border-radius:18px;background:rgba(16,31,56,.72);backdrop-filter:blur(18px)}
+nav{gap:7px;margin:12px 0}
+nav button{border-radius:12px;min-height:42px}
+main>section,main>.card,.pb-share-summary,.pb-supplier-picker,.pb-table-wrap{border-radius:18px}
+input,select,button{min-height:43px;border-radius:12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--sm-cyan);outline-offset:2px}
+table{border-collapse:separate;border-spacing:0}
+th{position:sticky;top:0;background:#10213a;color:#c7d8ed}
+td,th{padding:10px 12px}
+tr:hover td{background:rgba(59,130,246,.07)}
+@media(max-width:760px){main{padding:10px}header{align-items:flex-start;flex-wrap:wrap}nav{padding-bottom:8px}.pb-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+
+</body></html>';
  saveBlob(new Blob(["\ufeff",doc],{type:"application/vnd.ms-excel;charset=utf-8"}),section+"-"+meta.reference+".xls");
 }
 async function exportSummary(){
