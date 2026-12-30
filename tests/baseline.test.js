@@ -138,7 +138,11 @@ describe('Stock Opname insight dashboard', () => {
       'Ekspor laporan CSV',
       'Peta progres lokasi'
     ]) expect(module).toContain(feature);
-    expect(html).toContain('${soInsightPanel(i,s)}${so100Panel(i,s)}${addBox(i)}${typeof scannerAdminSOCard==="function"?scannerAdminSOCard(s):""}${soBar(s)}${soLocationProgress(i,s)}');
+    expect(html).toContain('<details class="so-fold"><summary>Analisis & fitur lanjutan</summary>');
+    expect(html).toContain('${soInsightPanel(i,s)}${so100Panel(i,s)}');
+    expect(html).toContain('${addBox(i)}${typeof scannerAdminSOCard==="function"?scannerAdminSOCard(s):""}');
+    expect(html).toContain('${soBar(s)}');
+    expect(html).toContain('${soLocationProgress(i,s)}');
     expect(html).toContain('./so-insights.js');
     expect(() => new Script(module, { filename: 'so-insights.js' })).not.toThrow();
   });
