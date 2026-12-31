@@ -822,4 +822,96 @@ body button:not([disabled]){cursor:pointer}
  body :is(.row>button,.toolbar>button,.actions>button){flex:0 1 auto!important}
 }
 @media(prefers-reduced-motion:reduce){body *,body *::before,body *::after{animation:none!important;transition:none!important}}
-</style></body></html>
+</style>
+
+<style id="scanner-phone-final-white-override">
+/* Final isolation layer for Scanner HP: keep the phone workflow bright and readable. */
+:root{
+ color-scheme:light!important;
+ --bg:#f4f7fb!important;--card:#fff!important;--edge:#d5deea!important;
+ --text:#172235!important;--muted:#526174!important;--blue:#1769c2!important;--cyan:#087eaa!important;
+}
+html,body{
+ background:#f4f7fb!important;background-image:none!important;
+ color:#172235!important;
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+ font-style:normal!important;
+}
+body::before,body::after{display:none!important;content:none!important}
+body *{
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;
+ font-style:normal!important;letter-spacing:normal;
+}
+.wrap{width:100%;max-width:720px;margin-inline:auto}
+.card,.scanner-main,.scanner-head,.location-row,.item-row,.review-row,
+details.extra,.status,.uncounted-list,.correction-panel,.review-stats>div{
+ background:#fff!important;color:#172235!important;
+ border:1px solid #d5deea!important;
+ box-shadow:0 2px 8px rgba(23,34,53,.06)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.scanner-head,.location-row{border-radius:14px!important}
+p,.muted,.item-info .muted,.item-status,label{color:#526174!important}
+h1,h2,h3,h4,b,strong,.item-info b{color:#172235!important}
+input,select,textarea{
+ background:#fff!important;color:#172235!important;
+ border:1px solid #c5d0df!important;border-radius:10px!important;
+ box-shadow:none!important;
+}
+input::placeholder,textarea::placeholder{color:#77869a!important}
+button{font-family:inherit!important}
+button:not(.secondary){
+ background:#1769c2!important;color:#fff!important;border:1px solid #1769c2!important;
+}
+button.secondary{
+ background:#edf3fa!important;color:#17324f!important;border:1px solid #c5d0df!important;
+}
+details.extra{background:#fff!important}
+details.extra summary{color:#075985!important}
+.item-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.item-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 68px 40px!important;
+ align-items:center!important;gap:8px!important;padding:10px!important;margin:0!important;
+ border-radius:12px!important;
+}
+.item-info{min-width:0!important;padding:0!important;margin:0!important;border:0!important;
+ background:transparent!important;box-shadow:none!important}
+.item-info b{font-size:14px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+.item-info .muted{font-size:11px!important;line-height:1.35!important}
+.item-row .physical-input{width:100%!important;min-width:0!important;min-height:42px!important;
+ padding:7px 3px!important;background:#fff!important;color:#172235!important;
+ border:1px solid #aebed0!important;text-align:center!important}
+.item-row .photo-mini{width:40px!important;height:42px!important;margin:0!important;padding:0!important;
+ background:#edf3fa!important;color:#17324f!important;border:1px solid #c5d0df!important}
+.item-row .system-stock{background:#eaf7fb!important;color:#07536d!important;
+ border:1px solid #b9dce8!important}
+.item-row .system-stock strong{color:#075985!important}
+.scanner-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;
+ padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.scanner-tools button{min-height:48px!important;margin:0!important;border-radius:12px!important}
+#cameraView{display:none!important;width:100%!important;height:auto!important;
+ max-height:200px!important;aspect-ratio:16/9!important;object-fit:contain!important;
+ background:#e8edf4!important;border:1px solid #c5d0df!important;border-radius:12px!important}
+.scanner-main.camera-active #cameraView:not(.hidden){display:block!important}
+.camera-mode-card{background:#fff!important;color:#172235!important;border:1px solid #c5d0df!important;
+ box-shadow:0 12px 32px rgba(23,34,53,.18)!important}
+.camera-mode-card p{color:#526174!important}
+#finishScanner{min-height:52px!important;border-radius:13px!important}
+#disconnect{min-height:48px!important;border-radius:13px!important}
+@media(max-width:480px){
+ body{padding:10px!important}
+ .wrap{max-width:none!important}
+ .scanner-main{padding:12px!important}
+ .item-row{grid-template-columns:minmax(0,1fr) 64px 38px!important;gap:7px!important;padding:9px!important}
+ .item-info b{font-size:13px!important}
+ .item-row .photo-mini{width:38px!important;height:40px!important}
+ #cameraView{max-height:180px!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ .card,.scanner-main,.scanner-head,.location-row,.item-row,.review-row,details.extra{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#fff!important
+ }
+}
+</style>
+
+</body></html>
