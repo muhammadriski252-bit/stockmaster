@@ -608,20 +608,38 @@ async function startCamera(mode="item"){
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)return msg("cameraMsg","Kamera perlu HTTPS dan izin kamera browser. Buka aplikasi melalui Chrome.");
  cameraScanMode=mode;if(cameraStream)return;
  $("startCamera").disabled=true;
+ const v=$("cameraView");v.classList.remove("hidden");v.setAttribute("playsinline","");v.muted=true;v.autoplay=true;
  try{
-  const v=$("cameraView");v.classList.remove("hidden");v.setAttribute("playsinline","");v.muted=true;v.autoplay=true;
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:540}}});
-  v.srcObject=cameraStream;await v.play();document.querySelector(".scanner-main")?.classList.add("camera-active");$("stopCamera").disabled=false;
-  const track=cameraStream.getVideoTracks()[0],caps=track?.getCapabilities?.();$("torchToggle").disabled=!caps?.torch;
-  msg("cameraMsg",mode==="location"?"Arahkan kamera ke QR lokasi rak.":"Arahkan kamera ke barcode barang.");
+  let lastError=null;
+  const requests=[
+   {audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:540}}},
+   {audio:false,video:{facingMode:{ideal:"environment"}}},
+   {audio:false,video:true}
+  ];
+  for(const constraints of requests){
+   try{cameraStream=await navigator.mediaDevices.getUserMedia(constraints);break}
+   catch(e){lastError=e;if(!["NotFoundError","OverconstrainedError","ConstraintNotSatisfiedError"].includes(e?.name))throw e}
+  }
+  if(!cameraStream)throw lastError||new Error("Browser tidak menyediakan kamera.");
+  v.srcObject=cameraStream;await v.play();
+  document.querySelector(".scanner-main")?.classList.add("camera-active");
+  $("stopCamera").disabled=false;
+  const track=cameraStream.getVideoTracks()[0],caps=track?.getCapabilities?.();
+  $("torchToggle").disabled=!caps?.torch;
+  msg("cameraMsg",mode==="location"?"Kamera aktif. Arahkan ke QR lokasi rak.":"Kamera aktif. Arahkan ke barcode barang.");
   if("BarcodeDetector" in window){
    let detector=null;
-   try{const supported=await BarcodeDetector.getSupportedFormats(),wanted=["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","codabar","data_matrix"],formats=wanted.filter(x=>supported.includes(x));detector=new BarcodeDetector(formats.length?{formats}:undefined)}catch{}
+   try{
+    const supported=await BarcodeDetector.getSupportedFormats();
+    const wanted=["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","codabar","data_matrix"];
+    const formats=wanted.filter(x=>supported.includes(x));
+    detector=new BarcodeDetector(formats.length?{formats}:undefined);
+   }catch{}
    if(detector){
     let busy=false,last=0,raf=0;
     const tick=async now=>{
      if(!cameraStream)return;
-     if(!busy&&now-last>260&&v.readyState>=2){
+     if(!busy&&now-last>360&&v.readyState>=2){
       last=now;busy=true;
       try{const codes=await detector.detect(v);if(codes.length)handleCameraResult(codes[0].rawValue);else handleCameraMiss()}catch{}
       finally{busy=false}
@@ -640,7 +658,12 @@ async function startCamera(mode="item"){
   }
  }catch(e){
   await stopCamera();
-  const reason=e?.name==="NotAllowedError"?"Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan Chrome.":e?.name==="NotFoundError"?"Kamera tidak ditemukan.":e?.name==="NotReadableError"?"Kamera sedang dipakai aplikasi lain.":e?.message||"akses kamera gagal";
+  let reason=e?.name==="NotAllowedError"?"Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan Chrome.":
+   e?.name==="NotReadableError"?"Kamera sedang digunakan aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.":
+   e?.name==="NotFoundError"?"Browser tidak menemukan kamera. Periksa izin perangkat dan coba lewat Chrome.":
+   e?.message||"akses kamera gagal";
+  try{const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");if(!devices.length&&e?.name==="NotFoundError")reason="Browser tidak mendeteksi kamera HP. Pastikan izin kamera untuk Chrome aktif.";
+  }catch{}
   msg("cameraMsg","Kamera tidak dapat dibuka: "+reason);
  }finally{$("startCamera").disabled=false}
 }
@@ -768,7 +791,61 @@ video{border:1px solid var(--sm-border)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 
-</body></html>
+<style id="sm-scanner-final-visual-repair">
+/* Final override: phone scanner must remain readable and responsive */
+:root{color-scheme:light!important;--bg:#f4f7fb!important;--card:#fff!important;--edge:#d5deea!important;--text:#172235!important;--muted:#526174!important;--blue:#1769c2!important;--cyan:#087eaa!important}
+html{background:#f4f7fb!important;scroll-behavior:auto!important;overflow-x:hidden!important}
+body{margin:0!important;padding:12px!important;background:#f4f7fb!important;background-image:none!important;background-attachment:scroll!important;color:#172235!important;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;overflow-x:hidden!important}
+body:before,body:after{display:none!important;content:none!important}
+.wrap{width:min(100%,760px)!important;max-width:760px!important;margin:0 auto!important;min-width:0!important}
+header{padding:4px 2px 10px!important}
+header h1{color:#172235!important;line-height:1.2!important;font-size:clamp(21px,4vw,27px)!important}
+header p,body p,body .muted{color:#526174!important}
+.card,.item,.review-row,.status,details.extra,.location-row{background:#fff!important;color:#172235!important;border:1px solid #d5deea!important;box-shadow:0 2px 7px rgba(23,34,53,.06)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+.card{padding:14px!important;border-radius:15px!important;margin:10px 0!important}
+.scanner-main{width:100%!important;min-width:0!important}
+.scanner-head{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px!important}
+label{color:#334155!important}
+input,select,textarea{width:100%!important;max-width:100%!important;min-width:0!important;background:#fff!important;color:#172235!important;border:1px solid #bdcadd!important;border-radius:10px!important;font:inherit!important;min-height:44px!important}
+input::placeholder{color:#718096!important;opacity:1!important}
+button{min-height:44px!important;border-radius:10px!important;font:inherit!important}
+button.secondary{background:#edf3fa!important;color:#17324f!important;border:1px solid #c5d0df!important}
+button:disabled{opacity:.55!important}
+.status{line-height:1.45!important;overflow-wrap:anywhere!important}
+details.extra{padding:11px 13px!important;border-radius:12px!important;margin:10px 0!important}
+details.extra summary{color:#075985!important;font-weight:700!important;line-height:1.4!important}
+details.extra[open] summary{margin-bottom:10px!important}
+.item-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important}
+.item-row{display:grid!important;grid-template-columns:minmax(0,1fr) 72px 40px!important;align-items:center!important;gap:8px!important;padding:9px!important;border-radius:11px!important;background:#fff!important;min-width:0!important}
+.item-info{min-width:0!important}
+.item-info b{color:#172235!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+.item-info .muted,.item-status{color:#526174!important}
+.system-stock{color:#526174!important}
+.system-stock strong{color:#075985!important}
+.physical-input{min-height:42px!important;text-align:center!important;font-size:16px!important;padding:7px 3px!important}
+.photo-mini{width:40px!important;height:42px!important;min-height:42px!important;padding:0!important}
+.scanner-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.scanner-main.camera-active .scanner-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 76px!important}
+#cameraView{width:100%!important;max-height:300px!important;object-fit:contain!important;background:#111827!important}
+.camera-mode-panel{background:rgba(15,23,42,.58)!important}
+.camera-mode-card{background:#fff!important;color:#172235!important;border:1px solid #c5d0df!important}
+.camera-mode-card p{color:#526174!important}
+.camera-mode-card button.secondary{background:#edf3fa!important;color:#17324f!important}
+.review-stats>div,.review-row .correction-panel{background:#f3f7fb!important;color:#172235!important;border-color:#d5deea!important}
+.review-row .correction-panel textarea{background:#fff!important;color:#172235!important}
+#finishScanner{width:100%!important;margin-top:12px!important}
+@media(max-width:600px){
+ body{padding:8px!important}
+ .wrap{width:100%!important}
+ .card{padding:11px!important;margin:8px 0!important}
+ .location-row{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ .location-row button{width:100%!important}
+ .item-row{grid-template-columns:minmax(0,1fr) 64px 38px!important;gap:6px!important}
+ .scanner-main.camera-active .scanner-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ .scanner-main.camera-active .scanner-tools #torchToggle{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></body></html>
 
 
 
