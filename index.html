@@ -1585,8 +1585,9 @@ function cetakArsipSO(){
  const root=document.getElementById("arc-print-root");if(root)root.remove();
  const el=document.createElement("section");el.id="arc-print-root";
  const suppliers=[...new Set(rows.map(r=>r.supplier).filter(Boolean))];
- const period=(f.from||f.to)?(f.from||"Awal")+" — "+(f.to||"Sekarang"):"Semua tanggal";
- const filters=[["Supplier",f.sup||"Semua supplier"],["Periode",period],["Nomor SO",f.no||"Semua"],["Barang",f.qi||"Semua barang"],["Status",f.st||"Semua status"],["Cari supplier",f.qs||"—"]];
+ const soDates=[...new Set(sessions.map(s=>day(ended(s))).filter(Boolean))].sort();
+ const period=soDates.length===0?"Tanggal tidak tersedia":soDates.length===1?soDates[0]:soDates[0]+" — "+soDates[soDates.length-1];
+ const filters=[["Supplier",f.sup||"Semua supplier"],["Tanggal SO dikerjakan",period],["Nomor SO",f.no||"Semua"],["Barang",f.qi||"Semua barang"],["Status",f.st||"Semua status"],["Cari supplier",f.qs||"—"]];
  const filterHtml=filters.map(x=>'<div class="arc-filter"><span>'+escP(x[0])+'</span><b>'+escP(x[1])+'</b></div>').join("");
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
  const bodyHtml=rows.length?rows.map(r=>'<tr>'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
