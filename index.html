@@ -1600,7 +1600,7 @@ function cetakArsipSO(){
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
  const bodyHtml=rows.length?rows.map(r=>'<tr class="'+(/^\+/.test(r.selisih)?"r-lebih":/^-\d/.test(r.selisih)?"r-kurang":"")+'">'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
  el.innerHTML='<div class="arc-print-tools"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="secondary" onclick="document.getElementById(\'arc-print-root\').remove();document.getElementById(\'arc-print-style\')?.remove()">Kembali</button><span>'+rows.length.toLocaleString("id-ID")+' baris laporan</span></div>'+
- '<header class="arc-report-head"><div class="arc-brand"><img src="./assets/grand-toserba-logo.svg?v=2" alt="Grand Toserba — Jl. Soekarno Hatta Km. 7, Balikpapan — Telp / WA 0821-6070-2874"></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
+ '<header class="arc-report-head"><div class="arc-brand"><img src="./assets/grand-toserba-logo.png" alt="Logo Grand Toserba Balikpapan"><div><strong>GRAND TOSERBA</strong><span>Jl. Soekarno Hatta Km. 7, Balikpapan</span><span>Telp / WA : 0821-6070-2874</span></div></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
  '<section class="arc-summary"><div><span>Total baris barang</span><b>'+rows.length.toLocaleString("id-ID")+'</b></div><div><span>Sesi Stock Opname</span><b>'+sessions.length.toLocaleString("id-ID")+'</b></div><div><span>Supplier tercakup</span><b>'+suppliers.length.toLocaleString("id-ID")+'</b></div><div><span>Kolom ditampilkan</span><b>'+selected.length.toLocaleString("id-ID")+'</b></div></section>'+
  '<section class="arc-filter-wrap"><div class="arc-section-title">RINGKASAN FILTER</div><div class="arc-filter-grid">'+filterHtml+'</div></section>'+
  '<section class="arc-table-wrap"><div class="arc-section-title">DETAIL HASIL STOCK OPNAME</div><table><thead><tr>'+headHtml+'</tr></thead><tbody>'+bodyHtml+'</tbody></table></section>'+
@@ -1616,7 +1616,11 @@ function cetakArsipSO(){
  html:not(#_):not(#__) #arc-print-root .arc-report-head{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:22px;align-items:center;padding:24px 26px 20px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px rgba(20,33,61,.08)}
  html:not(#_):not(#__) #arc-print-root .arc-report-head::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#c1121f 0 62%,#f0ae2e 62% 74%,#14213d 74%)}
  html:not(#_):not(#__) #arc-print-root .arc-brand{min-width:0}
- html:not(#_):not(#__) #arc-print-root .arc-brand img{display:block;width:100%;max-width:390px;height:auto}
+ html:not(#_):not(#__) #arc-print-root .arc-brand{display:flex;align-items:center;gap:14px}
+ html:not(#_):not(#__) #arc-print-root .arc-brand img{display:block;flex:none;width:96px;height:96px}
+ html:not(#_):not(#__) #arc-print-root .arc-brand div{min-width:0}
+ html:not(#_):not(#__) #arc-print-root .arc-brand strong{display:block;margin-bottom:3px;font-size:19px;line-height:1.2;font-weight:800;color:#c1121f!important}
+ html:not(#_):not(#__) #arc-print-root .arc-brand span{display:block;font-size:11px;color:#3d4a63!important}
  html:not(#_):not(#__) #arc-print-root .arc-report-type{border-left:2px solid #eef0f6;padding-left:22px}
  html:not(#_):not(#__) #arc-print-root .arc-report-type>span,html:not(#_):not(#__) #arc-print-root .arc-report-date>span{display:block;font-size:9px;font-weight:800;letter-spacing:2.2px;color:#c1121f!important}
  html:not(#_):not(#__) #arc-print-root .arc-report-type h1{margin:4px 0 2px;font-size:23px;line-height:1.2;letter-spacing:-.4px;color:#14213d!important}
@@ -1675,7 +1679,7 @@ function cetakArsipSO(){
   html:not(#_):not(#__) #arc-print-root .arc-summary>div:first-child{border-left-color:#f0ae2e}
   html:not(#_):not(#__) #arc-print-root .arc-report-head,html:not(#_):not(#__) #arc-print-root .arc-summary,html:not(#_):not(#__) #arc-print-root .arc-filter-wrap{break-inside:avoid;page-break-inside:avoid}
   html:not(#_):not(#__) #arc-print-root .arc-report-head{padding:16px 18px 12px}
-  html:not(#_):not(#__) #arc-print-root .arc-brand img{max-width:310px}
+  html:not(#_):not(#__) #arc-print-root .arc-brand img{width:84px;height:84px}
   html:not(#_):not(#__) #arc-print-root .arc-summary b{font-size:18px}
   html:not(#_):not(#__) #arc-print-root .arc-summary,html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{margin-top:8px}
   html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{padding:10px}
