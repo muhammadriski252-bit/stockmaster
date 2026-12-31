@@ -1,0 +1,100 @@
+/* Bento grid, glassmorphism, dan grain untuk STOCKMASTER PRO (dipakai ketiga halaman).
+   Hanya tampilan layar; cetakan dan PDF tidak diubah. */
+@media screen{
+/* 1. GRAIN: menjadi bagian latar belakang, jadi tidak menutupi teks dan tidak menghalangi klik */
+html:not(#_):not(#__){
+ background-color:#e8edf9!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+  radial-gradient(60vmax 50vmax at 8% 6%,rgba(63,116,216,.30),transparent 62%),
+  radial-gradient(55vmax 48vmax at 96% 18%,rgba(139,108,220,.24),transparent 62%),
+  radial-gradient(60vmax 50vmax at 60% 104%,rgba(31,181,207,.28),transparent 62%),
+  linear-gradient(150deg,#e7eefa,#eeeaf8)!important;
+ background-attachment:fixed!important;min-height:100%}
+html:not(#_):not(#__) body{background:transparent!important}
+html:not(#_):not(#__) :is(.sub,.mu,.muted,small,label,.tile .k,.dash-session-meta){color:#4a5875!important}
+
+/* 2. KACA: panel semi transparan + latar blur; teks tetap solid */
+html:not(#_):not(#__) :is(#nav,#bn,.card,.tile,.dash-panel,.tw,.so-fold,.so-active-head,.so-items-card,.dash-shortcut,.pb-share-summary,.pb-table-wrap,.c,header#top,body>main>header,.kat-stats>*),
+html:not(#_):not(#__) .neon :is(.dash-panel,.tile,.dash-shortcut),
+html:not(#_):not(#__) .dash-layout>.dash-panel:nth-child(n),html:not(#_):not(#__) .dash-stats>.tile:nth-child(n),html:not(#_):not(#__) #main>.grid>.tile:nth-child(n){
+ background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.52))!important;
+ border:1px solid rgba(255,255,255,.85)!important;
+ box-shadow:0 8px 28px rgba(46,66,120,.12),inset 0 1px 0 rgba(255,255,255,.7)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(150%)!important;backdrop-filter:blur(16px) saturate(150%)!important}
+html:not(#_):not(#__) .card.wa{background:rgba(255,247,226,.78)!important;border-color:#f0d59a!important}
+/* Daftar panjang dan kartu di dalam kartu: tetap tembus, tanpa blur bertumpuk agar HP tidak berat */
+html:not(#_):not(#__) :is(.card,.dash-panel,.so-fold) :is(.card,.tile,.tw,.so-fold,.kat-stats>*),
+html:not(#_):not(#__) :is(.kat-card,.kat-list .card,.gal>.c,.item,.review-row){
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.66)!important}
+/* Dropdown di dalam panel kaca harus tampil di atas panel berikutnya */
+html:not(#_):not(#__) :is(.card,.tile,.so-fold):focus-within{position:relative;z-index:6}
+/* Kartu utama navy berkaca */
+html:not(#_):not(#__) :is(.dash-hero,.hero),html:not(#_):not(#__) .neon .dash-hero{
+ background:linear-gradient(150deg,rgba(39,54,94,.93),rgba(26,36,66,.94) 62%,rgba(29,74,107,.9))!important;
+ border:1px solid rgba(255,255,255,.28)!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+/* Tabel dan isian dibuat lebih pekat supaya angka mudah dibaca */
+html:not(#_):not(#__) table{background:rgba(255,255,255,.82)!important}
+html:not(#_):not(#__) th{background:rgba(226,235,252,.92)!important}
+html:not(#_):not(#__) tr:nth-child(even) td{background:rgba(248,250,254,.7)!important}
+html:not(#_):not(#__) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){background-color:rgba(255,255,255,.88)!important}
+/* Popup, dialog, notifikasi */
+html:not(#_):not(#__) :is(#pal){background:rgba(30,42,74,.34)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html:not(#_):not(#__) :is(#pal .pb,.toast,dialog,.camera-mode-card){background:rgba(255,255,255,.88)!important;border:1px solid #fff!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important}
+html:not(#_):not(#__) dialog::backdrop{background:rgba(30,42,74,.34);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html:not(#_):not(#__) #fc{background:rgba(236,241,251,.9)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+
+/* 3. BENTO: kotak pertama (fitur utama) lebih besar, sisanya mengisi rapi tanpa celah */
+html:not(#_):not(#__) .bento{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row dense;gap:12px!important;align-items:stretch}
+html:not(#_):not(#__) .bento>[data-d]{grid-column:span 1!important;grid-row:span 1!important;margin:0!important;min-width:0;min-height:0!important}
+html:not(#_):not(#__) .bento>[data-d="2"]{grid-column:span 2!important}
+html:not(#_):not(#__) .bento>[data-d="4"]{grid-column:span 4!important}
+html:not(#_):not(#__) .bento>[data-d="big"]{grid-column:span 2!important;grid-row:span 2!important;display:flex;flex-direction:column;justify-content:center}
+html:not(#_):not(#__) .bento>[data-d="tall"]{grid-column:span 2!important;grid-row:span 1!important}
+html:not(#_):not(#__) .dash-stats.bento>.tile[data-d="big"] :is(.v,b){font-size:clamp(40px,5vw,60px)!important;line-height:1.1}
+@media(min-width:1100px){
+ html:not(#_):not(#__) .neon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+ html:not(#_):not(#__) .neon>*{grid-column:1/-1;margin:0!important;min-width:0}
+ html:not(#_):not(#__) .neon>.dash-hero{grid-column:span 8;min-height:300px}
+ html:not(#_):not(#__) .neon>.nr{grid-column:span 4;flex-direction:column;align-items:stretch;justify-content:center}
+ html:not(#_):not(#__) .neon>.dash-layout:nth-of-type(even){grid-template-columns:minmax(280px,.85fr) minmax(0,1.35fr)}
+}
+@media(max-width:760px){
+ html:not(#_):not(#__) .bento{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html:not(#_):not(#__) .bento>[data-m]{grid-column:span 1!important;grid-row:span 1!important}
+ html:not(#_):not(#__) .bento>[data-m="2"]{grid-column:span 2!important}
+ /* Menu HP: Dashboard sebagai kotak utama */
+ html:not(#_):not(#__) body.dr #nav .who+.sec+a{grid-column:1/-1;min-height:128px}
+ html:not(#_):not(#__) body.dr #nav .who+.sec+a+a{grid-column:1/-1}
+ html:not(#_):not(#__) #bn{background:rgba(255,255,255,.86)!important}
+}
+}
+/* Cadangan bila perangkat meminta transparansi dikurangi atau tidak mendukung blur */
+@media screen and (prefers-reduced-transparency:reduce){
+ html:not(#_):not(#__) :is(#nav,#bn,.card,.tile,.dash-panel,.tw,.so-fold,.so-active-head,.so-items-card,.dash-shortcut,.c,#pal .pb,dialog){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ @media screen{html:not(#_):not(#__) :is(#nav,#bn,.card,.tile,.dash-panel,.so-fold,.c,#pal .pb,dialog){background:rgba(255,255,255,.95)!important}}
+}
+/* Teks tebal, isi popup, dan bagian yang tadinya masih gelap */
+@media screen{
+html:not(#_):not(#__) body :is(b,strong):not(.ok,.wa,.er,button *,.dash-hero *,.hero *,.on *){color:#1f2a44!important}
+html:not(#_):not(#__) #pal .pb p:not(.ok,.wa,.er){color:#3c4a68!important}
+html:not(#_):not(#__):not(#___) :is(#pal,#fc,#main) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){background-color:rgba(255,255,255,.9)!important;color:#1f2a44!important;border-color:#cdd8ec!important}
+html:not(#_):not(#__):not(#___) #pal .pb div[style*="#070d1c"]{background:rgba(232,238,250,.85)!important}
+html:not(#_):not(#__) label.fc-file.utama{background:#3f74d8!important;color:#fff!important}
+}
+@media screen{
+/* Panel kamera Scanner harus menutupi seluruh layar: kartu pembungkusnya tidak boleh memakai blur */
+html:not(#_):not(#__):not(#___) :is(.scanner-main,.card:has(.camera-mode-panel)){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not(#_):not(#__) body>main>header{border-radius:18px;padding:12px 14px}
+html:not(#_):not(#__):not(#___) header #home{background:transparent!important;border:0!important;box-shadow:none!important}
+html:not(#_):not(#__):not(#___) nav#nav:not(:has(a)) button:not(.on){background:rgba(255,255,255,.8)!important;color:#31426b!important;border:1px solid #cdd8ec!important}
+html:not(#_):not(#__):not(#___) nav#nav:not(:has(a)) button.on{background:#1e2a4a!important;border-color:#1e2a4a!important;color:#fff!important}
+html:not(#_):not(#__):not(#___) nav#nav:empty{display:none!important}
+html:not(#_):not(#__):not(#___) nav#nav:not(:has(a)){padding:8px}
+}
+@media screen{
+html:not(#_):not(#__):not(#___) :is(input[type=checkbox],input[type=radio]){background:#fff!important;accent-color:#3f74d8;box-shadow:none!important}
+html:not(#_):not(#__) body.dr #nav a svg{flex:none}
+}
