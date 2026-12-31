@@ -1572,22 +1572,23 @@ function arcPrintToggle(k,on){const a=arcPrintCols();ui.arcPrintCols=on?[...new 
 function arcPrintAll(on){ui.arcPrintCols=on?ARC_PRINT_FIELDS.map(x=>x[0]):[];document.querySelectorAll('#al input[type="checkbox"][onchange^="arcPrintToggle"]').forEach(e=>{const m=e.getAttribute("onchange").match(/arcPrintToggle\('([^']+)'/);if(m)e.checked=on})}
 function cetakArsipSO(){
  const f=af(),no=String(f.no||"").trim().toLowerCase();
- const sessions=live("sos").filter(s=>s.done&&(!no||String(s.no||"").toLowerCase().includes(no))&&(!f.from||day(ended(s))>=f.from)&&(!f.to||day(ended(s))<=f.to)&&(!(f.sup||f.qs.trim()||f.st)||s.lines.some(l=>arcLine(s,l)))).reverse().slice(0,100);
+ const soExecutionAt=s=>{const stamps=(s.lines||[]).flatMap(l=>(l.rounds||[]).map(r=>r.at).filter(Boolean)).sort();return stamps[0]||s.at||s.tanggal||s.tgl||s.date||s.doneAt||null};
+ const sessions=live("sos").filter(s=>{const d=soExecutionAt(s)?day(soExecutionAt(s)):"";return s.done&&(!no||String(s.no||"").toLowerCase().includes(no))&&(!f.from||d>=f.from)&&(!f.to||d<=f.to)&&(!(f.sup||f.qs.trim()||f.st)||s.lines.some(l=>arcLine(s,l)))}).reverse().slice(0,100);
  if(!sessions.length)return alert("Tidak ada arsip SO yang sesuai filter untuk dicetak.");
  const escP=x=>String(x??"-").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const rows=[];
  sessions.forEach(s=>aktif(s).filter(l=>arcLine(s,l)).forEach(l=>{
   const v=phys(l),d=v==null||l.sys==null?null:rnd(v-l.sys),ka=keputusanAdminTerakhir(l),st=stat(l)[0];
-  rows.push({no:s.no,tanggal:day(ended(s)),supplier:supOf(s,l)||s.sup||"-",kode:l.kode||l.sku||"",nama:l.nama,sistem:l.sys??"-",fisik:l.auto?"0 (otomatis)":v??"-",selisih:d==null?"-":(d>0?"+":"")+d,status:st,keputusan:ka?.status||"Belum diperiksa",koreksi:lastRev(l)?"Sudah dikoreksi":"Belum dikoreksi",riwayat:(l.revisi||[]).map(x=>new Date(x.at).toLocaleString("id-ID")+" · "+x.dari+" → "+x.ke+" · "+x.alasan).join(" | ")||"-",lokasi:l.lokasi||"-",temuan:l.temuNama||"-"});
+  rows.push({no:s.no,tanggal:soExecutionAt(s)?day(soExecutionAt(s)):"Tanggal tidak tersedia",supplier:supOf(s,l)||s.sup||"-",kode:l.kode||l.sku||"",nama:l.nama,sistem:l.sys??"-",fisik:l.auto?"0 (otomatis)":v??"-",selisih:d==null?"-":(d>0?"+":"")+d,status:st,keputusan:ka?.status||"Belum diperiksa",koreksi:lastRev(l)?"Sudah dikoreksi":"Belum dikoreksi",riwayat:(l.revisi||[]).map(x=>new Date(x.at).toLocaleString("id-ID")+" · "+x.dari+" → "+x.ke+" · "+x.alasan).join(" | ")||"-",lokasi:l.lokasi||"-",temuan:l.temuNama||"-"});
  }));
  const selected=ARC_PRINT_FIELDS.filter(x=>arcPrintCols().includes(x[0]));
  if(!selected.length)return alert("Pilih minimal satu kolom yang ingin dicetak.");
  const root=document.getElementById("arc-print-root");if(root)root.remove();
  const el=document.createElement("section");el.id="arc-print-root";
  const suppliers=[...new Set(rows.map(r=>r.supplier).filter(Boolean))];
- const soDates=[...new Set(sessions.map(s=>day(ended(s))).filter(Boolean))].sort();
+ const soDates=[...new Set(sessions.map(s=>soExecutionAt(s)?day(soExecutionAt(s)):"").filter(Boolean))].sort();
  const period=soDates.length===0?"Tanggal tidak tersedia":soDates.length===1?soDates[0]:soDates[0]+" — "+soDates[soDates.length-1];
- const filters=[["Supplier",f.sup||"Semua supplier"],["Tanggal SO dikerjakan",period],["Nomor SO",f.no||"Semua"],["Barang",f.qi||"Semua barang"],["Status",f.st||"Semua status"],["Cari supplier",f.qs||"—"]];
+ const filters=[["Supplier",f.sup||"Semua supplier"],["Tanggal SO dijalankan",period],["Nomor SO",f.no||"Semua"],["Barang",f.qi||"Semua barang"],["Status",f.st||"Semua status"],["Cari supplier",f.qs||"—"]];
  const filterHtml=filters.map(x=>'<div class="arc-filter"><span>'+escP(x[0])+'</span><b>'+escP(x[1])+'</b></div>').join("");
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
  const bodyHtml=rows.length?rows.map(r=>'<tr>'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
