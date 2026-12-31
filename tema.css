@@ -98,3 +98,21 @@ html:not(#_):not(#__):not(#___) nav#nav:not(:has(a)){padding:8px}
 html:not(#_):not(#__):not(#___) :is(input[type=checkbox],input[type=radio]){background:#fff!important;accent-color:#3f74d8;box-shadow:none!important}
 html:not(#_):not(#__) body.dr #nav a svg{flex:none}
 }
+@media screen{
+/* Penanganan Barang: baris rata, ikon di samping judul */
+html:not(#_):not(#__) #main .grid:is(.pn-angka,.pn-menu){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:12px!important}
+html:not(#_):not(#__) #main :is(.pn-angka,.pn-menu)>.tile{grid-column:auto!important;grid-row:auto!important;margin:0!important;min-height:0!important;padding:16px 18px!important}
+html:not(#_):not(#__) #main .pn-angka>.tile b{margin:2px 0;font-size:28px!important;line-height:1.2}
+html:not(#_):not(#__) #main .pn-menu>.tile{display:grid!important;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:14px;row-gap:2px;min-height:84px!important}
+html:not(#_):not(#__) #main .pn-menu>.tile>.ic{grid-row:1/3;align-self:center;display:grid!important;place-items:center;width:44px;height:44px;margin:0!important;border-radius:13px}
+html:not(#_):not(#__) #main .pn-menu>.tile>b{align-self:end;font-size:14px!important;line-height:1.35;margin:0}
+html:not(#_):not(#__) #main .pn-menu>.tile>small{align-self:start}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile:first-child{background:linear-gradient(150deg,#27365e,#1a2442 62%,#1d4a6b)!important;border-color:rgba(255,255,255,.28)!important}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile:first-child :is(b,small){color:#fff!important}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile:first-child>.ic{background:rgba(255,255,255,.14)!important;color:#fff!important}
+@media(max-width:760px){
+ html:not(#_):not(#__) #main .grid.pn-angka{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto}
+ html:not(#_):not(#__) #main .pn-angka>.tile:first-child{grid-column:1/-1!important}
+ html:not(#_):not(#__) #main .grid.pn-menu{grid-template-columns:minmax(0,1fr)!important}
+}
+}
