@@ -193,7 +193,15 @@ body,body *{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-ser
  .item-row .photo-mini{width:38px!important;height:40px!important;min-height:40px!important}
 }
 </style>
-</head><body><main class="wrap">
+<style id="sm-mobile-performance-and-layout-fix">
+body::after{display:none!important;content:none!important}
+body{background-attachment:scroll!important}
+body,body :is(h1,h2,h3,h4,h5,h6,p,span,a,button,label,small,strong,b,em,th,td,li,summary,input,select,textarea){font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;font-style:normal!important;font-kerning:normal}
+body :is(.card,.tile,.hero,.panel,.sheet,.dialog,.modal,.drawer,.popover,.dropdown,.menu-panel,.tab-panel,.accordion,.tw,.item,.status,.summary,.summary-card,.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,dialog,[role="dialog"],[aria-modal="true"]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;box-shadow:0 4px 14px rgba(0,0,0,.14)!important}
+body button{transform:none!important;transition:none!important}
+@media(max-width:760px){body{padding:8px!important}body .card{padding:12px!important;border-radius:14px!important}}
+@media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{animation:none!important;transition:none!important}}
+</style></head><body><main class="wrap">
 <header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih rak, lalu isi jumlah fisik. Hitungan tersimpan otomatis, termasuk saat offline.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
 
