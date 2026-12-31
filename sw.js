@@ -31,7 +31,8 @@ self.addEventListener("fetch", e => {
  if(r.method!=="GET")return;
  const u=new URL(r.url);
  /* Jangan cache API, autentikasi, database, atau respons pribadi Supabase. */
- if(u.hostname.endsWith("supabase.co")||u.pathname.includes("/auth/")||u.pathname.includes("/rest/")||u.pathname.includes("/storage/"))return;
+ if(u.hostname.endsWith("supabase.co"))return;
+ if(u.pathname.includes("/auth/")||u.pathname.includes("/rest/")||u.pathname.includes("/storage/"))return;
  const localAsset=u.origin===location.origin&&(r.mode==="navigate"||/\.(?:html|js|css)$/.test(u.pathname));
  if(localAsset){
   const key=(r.mode==="navigate"&&u.pathname.endsWith("/"))?new URL("./index.html",location.href).href:r.url;
