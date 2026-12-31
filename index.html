@@ -1641,7 +1641,10 @@ function cetakArsipSO(){
   #arc-print-root{position:static;inset:auto;overflow:visible;background:#fff;padding:0;color:#172334}
   #arc-print-root .arc-print-tools{display:none!important}
   #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:none}
-  #arc-print-root .arc-report-head,#arc-print-root .arc-summary>div,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  #arc-print-root .arc-report-head,#arc-print-root .arc-summary>div,#arc-print-root .arc-filter-wrap{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  #arc-print-root .arc-table-wrap{box-shadow:none;break-inside:auto;page-break-inside:auto}
+  #arc-print-root thead{display:table-header-group}
+  #arc-print-root tfoot{display:table-footer-group}
   #arc-print-root .arc-report-head{padding:12px 14px}
   #arc-print-root .arc-report-type h1{font-size:19px}
   #arc-print-root .arc-summary{gap:6px;margin-top:8px}
