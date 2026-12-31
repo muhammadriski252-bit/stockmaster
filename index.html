@@ -1558,7 +1558,7 @@ function periksaSelesaikanBox(i,j){
  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
  ${(diff!==null||ka)?action("Keputusan",`keputusanAdminBox(${i},${j})`,!admin||locked):""}
  ${diff!==null?action("Rekonsiliasi",`rekonsiliasiBox(${i},${j})`,!admin):""}
- ${needsReview?action("Koreksi / Verifikasi",`revBox(${i},${j})`,!admin):""}
+ ${action("Koreksi / Verifikasi",`revBox(${i},${j})`,!admin)}
  ${diff!==null?action("Pasangkan Selisih",`pairFrom(${i},${j})`,!admin):""}
  </div>
  ${locked?'<p class="mu" style="margin-top:10px">SO sudah disahkan final. Koreksi resmi hanya dapat dilakukan melalui prosedur koreksi resmi Admin.</p>':!admin&&needsReview?'<p class="mu" style="margin-top:10px">Tindakan koreksi dan penyelesaian hanya tersedia untuk Admin.</p>':""}
