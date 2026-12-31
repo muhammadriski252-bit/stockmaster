@@ -1,41 +1,60 @@
-/* STOCKMASTER PRO: offline shell dan aset aplikasi. Data Supabase tidak pernah masuk cache. */
-const V = "stockmaster-v51"; // Tampilan Scanner HP lebih ringkas
-const SHELL = ["./", "./index.html", "./scanner.js", "./advanced-features.js", "./lokasi-rak.js", "./scanner-phone.html"];
+/* STOCKMASTER PRO: cache shell lokal agar perpindahan menu tetap cepat saat offline.
+   Data Supabase/API tidak pernah masuk cache. */
+const V = "stockmaster-v52";
+const SHELL = [
+ "./","./index.html","./katalog.html","./scanner-phone.html",
+ "./scanner.js","./advanced-features.js","./lokasi-rak.js","./lokasi-rak-suite.js",
+ "./so-insights.js","./so-opname-100.js","./pusat-berbagi-pro.js",
+ "./pusat-berbagi-batch02.js","./pusat-berbagi-batch03.js","./pusat-berbagi-batch04.js",
+ "./pusat-berbagi-batch05.js","./pusat-berbagi-batch09.js","./pusat-berbagi-batch10.js"
+];
 const LIBS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 const PRE = [
-  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
-  "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"
+ "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+ "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+ "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+ "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"
 ];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(V).then(async c => {
-    await c.addAll(SHELL);
-    await Promise.all(PRE.map(u => c.add(u).catch(() => {})));
-  }).then(() => self.skipWaiting()));
+ e.waitUntil((async()=>{
+  const c=await caches.open(V);
+  await c.addAll(SHELL);
+  await Promise.all(PRE.map(u=>c.add(u).catch(()=>null)));
+  await self.skipWaiting();
+ })());
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
-  const r=e.request;
-  if(r.method!=="GET")return;
-  const u=new URL(r.url);
-  if(u.hostname.endsWith("supabase.co"))return;
-  /* Halaman dan skrip sendiri: ambil terbaru dari jaringan, cache hanya untuk offline. */
-  const isShell=u.origin===location.origin && SHELL.some(p=>p!=="./" && u.pathname.endsWith(p.slice(1)));
-  if(r.mode==="navigate"||isShell){
-    const key=r.mode==="navigate"&&u.pathname.endsWith("/")?"./index.html":u.origin+u.pathname;
-    e.respondWith(fetch(r).then(res=>{
-      if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(key,cp));}
-      return res;
-    }).catch(()=>caches.match(key,{ignoreSearch:true}).then(x=>x||(r.mode==="navigate"?caches.match("./index.html"):Response.error()))));
-    return;
-  }
-  if(LIBS.test(r.url)){
-    e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{
-      if(res.ok||res.type==="opaque"){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));}
-      return res;
-    })));
-  }
+ const r=e.request;
+ if(r.method!=="GET")return;
+ const u=new URL(r.url);
+ /* Jangan cache API, autentikasi, database, atau respons pribadi Supabase. */
+ if(u.hostname.endsWith("supabase.co")||u.pathname.includes("/auth/")||u.pathname.includes("/rest/")||u.pathname.includes("/storage/"))return;
+ const localAsset=u.origin===location.origin&&(r.mode==="navigate"||/\.(?:html|js|css)$/.test(u.pathname));
+ if(localAsset){
+  const key=(r.mode==="navigate"&&u.pathname.endsWith("/"))?new URL("./index.html",location.href).href:r.url;
+  e.respondWith((async()=>{
+   const cache=await caches.open(V);
+   const hit=await cache.match(key,{ignoreSearch:true});
+   const update=fetch(r).then(res=>{
+    if(res&&res.ok)cache.put(key,res.clone()).catch(()=>{});
+    return res;
+   });
+   /* Cache-first memberi respons langsung; jaringan memperbarui cache di belakang. */
+   if(hit){e.waitUntil(update.catch(()=>null));return hit;}
+   try{return await update;}catch(err){return r.mode==="navigate"?(await cache.match("./index.html")||Response.error()):Response.error();}
+  })());
+  return;
+ }
+ if(LIBS.test(r.url)){
+  e.respondWith((async()=>{
+   const hit=await caches.match(r);
+   if(hit)return hit;
+   const res=await fetch(r);
+   if(res.ok||res.type==="opaque"){const c=await caches.open(V);c.put(r,res.clone()).catch(()=>{});}
+   return res;
+  })());
+ }
 });
