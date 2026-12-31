@@ -102,14 +102,6 @@ dialog::backdrop{background:rgba(2,8,20,.64);backdrop-filter:blur(4px)}
 .pb-share-table{min-width:620px}
 .pb-filter-field{min-width:0}
 @media(max-width:760px){.pb-filter-field,.pb-supplier-picker{width:100%;max-width:100%}.pb-share-summary{padding:12px!important}.pb-table-wrap{margin-inline:-2px}}
-</style><style id="sm-mobile-performance-and-layout-fix">
-body::after{display:none!important;content:none!important}
-body{background-attachment:scroll!important}
-body,body :is(h1,h2,h3,h4,h5,h6,p,span,a,button,label,small,strong,b,em,th,td,li,summary,input,select,textarea){font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;font-style:normal!important;font-kerning:normal}
-body :is(.card,.tile,.hero,.panel,.sheet,.dialog,.modal,.drawer,.popover,.dropdown,.menu-panel,.tab-panel,.accordion,.tw,.item,.status,.summary,.summary-card,.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,dialog,[role="dialog"],[aria-modal="true"]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;box-shadow:0 4px 14px rgba(0,0,0,.14)!important}
-body button{transform:none!important;transition:none!important}
-@media(max-width:760px){body{padding:8px!important}body .card{padding:12px!important;border-radius:14px!important}}
-@media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <header><button id="home" type="button"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b9cff" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span><h1 id="ttl">Pusat Berbagi</h1><small>STOCKMASTER PRO · Pusat Berbagi</small></span></button><button id="reload" type="button" hidden>Muat ulang</button></header><div id="watermark" hidden></div>
 <form id="gate" hidden><input id="pin" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN" maxlength="20"> <button class="on">Buka</button></form>
@@ -285,30 +277,3 @@ tr:hover td{background:rgba(59,130,246,.07)}
 </style>
 
 
-<style id="sm-force-white-final-20261231">
-/* Final authoritative light theme. Loaded after every legacy theme block. */
-:root{color-scheme:light!important;--sm-page:#f4f7fb!important;--sm-surface:#fff!important;--sm-text:#172235!important;--sm-muted:#526174!important;--sm-line:#d5deea!important}
-html,body{background:#f4f7fb!important;background-color:#f4f7fb!important;background-image:none!important;background-attachment:scroll!important;color:#172235!important;color-scheme:light!important}
-body::before,body::after{background:none!important;opacity:0!important;pointer-events:none!important}
-#app,#nav,#main,#content,main,.wrap,.scanner-main{background:#f4f7fb!important;background-color:#f4f7fb!important;background-image:none!important;color:#172235!important}
-#nav{border:1px solid #d5deea!important;box-shadow:0 2px 12px rgba(23,34,53,.06)!important}
-#nav a{color:#26384d!important;background:transparent!important}
-#nav a.on{background:#e7f0fa!important;color:#14558f!important}
-body :is(header,nav,aside,section.card,article.card,.card,.tile,.dash-panel,.dash-shortcut,.hero,.panel,.sheet,.dialog,.modal,.drawer,.popover,.dropdown,.dropdown-menu,.menu-panel,.tab-panel,.accordion,.so-fold,.so-active-head,.so-items-card,.tw,.item,.item-row,.status,.summary,.summary-card,.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,.share-card,.audit-card,.filter-card,.form-card,.review-row,.location-row,details.extra,dialog,[role="dialog"],[aria-modal="true"]){
- background:#fff!important;background-color:#fff!important;background-image:none!important;color:#172235!important;border-color:#d5deea!important;
- box-shadow:0 2px 8px rgba(23,34,53,.06)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important
-}
-body :is(h1,h2,h3,h4,h5,h6,p,span,label,small,strong,b,em,th,td,li,summary,.muted,.sub,.hint,.secondary-text){color:#172235!important}
-body :is(.muted,.sub,.hint,small,.secondary-text,.item-status){color:#526174!important}
-body :is(input,select,textarea){background:#fff!important;background-color:#fff!important;color:#172235!important;border:1px solid #bdcadd!important}
-body :is(input,textarea)::placeholder{color:#718096!important;opacity:1!important}
-body :is(button,.btn){color:#fff!important}
-body :is(button.secondary,.btn.secondary){background:#edf3fa!important;color:#17324f!important;border:1px solid #c5d0df!important}
-body table{background:#fff!important;color:#172235!important}
-body th{background:#edf3fa!important;color:#26384d!important}
-body td{color:#172235!important}
-body :is(.camera-mode-panel,#scanner-camera){background:#f4f7fb!important;color:#172235!important}
-body .camera-mode-card{background:#fff!important;color:#172235!important}
-@media(prefers-color-scheme:dark){:root,html,body{color-scheme:light!important;background:#f4f7fb!important;color:#172235!important}}
-@media(max-width:760px){body,#app{background:#f4f7fb!important}body :is(.card,.tile,.so-fold,.so-active-head,.so-items-card){border-radius:13px!important}}
-</style>
