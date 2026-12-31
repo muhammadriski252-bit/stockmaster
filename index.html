@@ -1598,89 +1598,95 @@ function cetakArsipSO(){
  const filters=[["Supplier",f.sup||"Semua supplier"],["Tanggal SO dijalankan",period],["Nomor SO",noLabel],["Barang",itemLabel],["Status",statusLabel],["Cari supplier",f.qs||"—"]];
  const filterHtml=filters.map(x=>'<div class="arc-filter"><span>'+escP(x[0])+'</span><b>'+escP(x[1])+'</b></div>').join("");
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
- const bodyHtml=rows.length?rows.map(r=>'<tr>'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
+ const bodyHtml=rows.length?rows.map(r=>'<tr class="'+(/^\+/.test(r.selisih)?"r-lebih":/^-\d/.test(r.selisih)?"r-kurang":"")+'">'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
  el.innerHTML='<div class="arc-print-tools"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="secondary" onclick="document.getElementById(\'arc-print-root\').remove();document.getElementById(\'arc-print-style\')?.remove()">Kembali</button><span>'+rows.length.toLocaleString("id-ID")+' baris laporan</span></div>'+
- '<header class="arc-report-head"><div class="arc-brand"><img src="./assets/grand-toserba-logo.svg" alt="Grand Toserba — Jl. Soekarno Hatta Km. 7, Balikpapan — Telp / WA 0821-6070-2874"></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
+ '<header class="arc-report-head"><div class="arc-brand"><img src="./assets/grand-toserba-logo.svg?v=2" alt="Grand Toserba — Jl. Soekarno Hatta Km. 7, Balikpapan — Telp / WA 0821-6070-2874"></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
  '<section class="arc-summary"><div><span>Total baris barang</span><b>'+rows.length.toLocaleString("id-ID")+'</b></div><div><span>Sesi Stock Opname</span><b>'+sessions.length.toLocaleString("id-ID")+'</b></div><div><span>Supplier tercakup</span><b>'+suppliers.length.toLocaleString("id-ID")+'</b></div><div><span>Kolom ditampilkan</span><b>'+selected.length.toLocaleString("id-ID")+'</b></div></section>'+
  '<section class="arc-filter-wrap"><div class="arc-section-title">RINGKASAN FILTER</div><div class="arc-filter-grid">'+filterHtml+'</div></section>'+
  '<section class="arc-table-wrap"><div class="arc-section-title">DETAIL HASIL STOCK OPNAME</div><table><thead><tr>'+headHtml+'</tr></thead><tbody>'+bodyHtml+'</tbody></table></section>'+
  '<footer class="arc-report-foot"><span>STOCKMASTER PRO · Arsip Stock Opname</span><span>Dokumen dibuat otomatis dari data arsip yang tersimpan</span></footer>';
  const style=document.createElement("style");style.id="arc-print-style";style.textContent=`
- #arc-print-root{position:fixed;inset:0;z-index:999999;overflow:auto;background:#eef2f7;color:#172334;padding:26px;font:12px/1.45 Inter,Arial,sans-serif}
- #arc-print-root *{box-sizing:border-box}
- #arc-print-root .arc-print-tools{position:sticky;top:0;z-index:2;background:#172b45;color:#fff;padding:11px 14px;border-radius:10px;display:flex;gap:10px;align-items:center;margin:0 auto 18px;max-width:1500px;box-shadow:0 4px 14px #172b4526}
- #arc-print-root .arc-print-tools button{border:0;border-radius:7px;background:#16a6b8;color:#fff;padding:9px 15px;font-weight:700;cursor:pointer}
- #arc-print-root .arc-print-tools button.secondary{background:#fff;color:#172b45}
- #arc-print-root .arc-print-tools span{margin-left:auto;font-weight:700}
- #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:1500px;margin-left:auto;margin-right:auto}
- #arc-print-root .arc-report-head{background:#fff;border:1px solid #dce4ee;border-radius:10px;padding:13px 17px;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:12px}
- #arc-print-root .arc-brand{display:flex;align-items:center;min-width:0}
- #arc-print-root .arc-brand img{display:block;width:100%;max-width:300px;height:auto;object-fit:contain}
- #arc-print-root .arc-report-type{text-align:center;border-left:1px solid #e4eaf1;border-right:1px solid #e4eaf1;padding:2px 12px}
- #arc-print-root .arc-report-type>span,#arc-print-root .arc-report-date>span{font-size:8px;letter-spacing:1.2px;color:#07899a;font-weight:800}
- #arc-print-root .arc-report-type h1{font-size:19px;line-height:1.2;margin:3px 0;color:#172b45}
- #arc-print-root .arc-report-type p{margin:0;color:#718096;font-size:10px}
- #arc-print-root .arc-report-date{text-align:right}
- #arc-print-root .arc-report-date b,#arc-print-root .arc-report-date small{display:block}
- #arc-print-root .arc-report-date b{margin-top:3px;font-size:11px;color:#26384e}
- #arc-print-root .arc-report-date small{color:#718096;margin-top:1px;font-size:9px}
- #arc-print-root .arc-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}
- #arc-print-root .arc-summary>div{background:#fff;border:1px solid #dce4ee;border-radius:8px;padding:7px 10px}
- #arc-print-root .arc-summary span{display:block;color:#718096;font-size:9px}
- #arc-print-root .arc-summary b{display:block;color:#173650;font-size:16px;margin-top:1px}
- #arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{background:#fff;border:1px solid #dce4ee;border-radius:9px;padding:10px;margin-top:8px}
- #arc-print-root .arc-section-title{font-size:8px;letter-spacing:1.1px;font-weight:900;color:#07899a;margin-bottom:6px}
- #arc-print-root .arc-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #arc-print-root .arc-filter{background:#f5f8fb;border:1px solid #e7edf3;border-radius:6px;padding:5px 8px;min-width:0}
- #arc-print-root .arc-filter span{display:block;color:#718096;font-size:8px}
- #arc-print-root .arc-filter b{display:block;color:#26384e;font-size:10px;line-height:1.3;overflow-wrap:anywhere;margin-top:1px}
- @media screen and (max-width:700px){
+ #arc-print-root{position:fixed;inset:0;z-index:999999;overflow:auto;background:linear-gradient(160deg,#eef2fb,#f6f1f7);color:#14213d;padding:22px;font:12px/1.5 "Plus Jakarta Sans",Inter,Arial,sans-serif}
+ #arc-print-root *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #arc-print-root>*{max-width:1180px;margin-left:auto;margin-right:auto}
+ html:not(#_):not(#__) #arc-print-root .arc-print-tools{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:14px;border-radius:999px;background:rgba(20,33,61,.92)!important;color:#fff;box-shadow:0 10px 30px rgba(20,33,61,.22)}
+ html:not(#_):not(#__) #arc-print-root .arc-print-tools button{border:0!important;border-radius:999px!important;background:#c1121f!important;color:#fff!important;padding:9px 18px;min-height:38px;font-weight:700;cursor:pointer}
+ html:not(#_):not(#__) #arc-print-root .arc-print-tools button.secondary{background:#fff!important;color:#14213d!important}
+ html:not(#_):not(#__) #arc-print-root .arc-print-tools span{margin-left:auto;padding-right:10px;font-weight:700;color:#fff!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-head{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:22px;align-items:center;padding:24px 26px 20px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px rgba(20,33,61,.08)}
+ html:not(#_):not(#__) #arc-print-root .arc-report-head::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#c1121f 0 62%,#f0ae2e 62% 74%,#14213d 74%)}
+ html:not(#_):not(#__) #arc-print-root .arc-brand{min-width:0}
+ html:not(#_):not(#__) #arc-print-root .arc-brand img{display:block;width:100%;max-width:390px;height:auto}
+ html:not(#_):not(#__) #arc-print-root .arc-report-type{border-left:2px solid #eef0f6;padding-left:22px}
+ html:not(#_):not(#__) #arc-print-root .arc-report-type>span,html:not(#_):not(#__) #arc-print-root .arc-report-date>span{display:block;font-size:9px;font-weight:800;letter-spacing:2.2px;color:#c1121f!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-type h1{margin:4px 0 2px;font-size:23px;line-height:1.2;letter-spacing:-.4px;color:#14213d!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-type p{margin:0;font-size:11px;color:#66728c!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-date{text-align:right;padding:10px 14px;border-radius:14px;background:#f6f7fb!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-date b{display:block;margin-top:3px;font-size:13px;color:#14213d!important;white-space:nowrap}
+ html:not(#_):not(#__) #arc-print-root .arc-report-date small{display:block;font-size:10px;color:#66728c!important}
+ html:not(#_):not(#__) #arc-print-root .arc-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+ html:not(#_):not(#__) #arc-print-root .arc-summary>div{padding:13px 16px;border-radius:16px;background:#fff!important;box-shadow:0 5px 18px rgba(20,33,61,.06);border-left:4px solid #c9d2e6}
+ html:not(#_):not(#__) #arc-print-root .arc-summary>div:first-child{background:linear-gradient(135deg,#1b2b4f,#14213d)!important;border-left-color:#f0ae2e}
+ html:not(#_):not(#__) #arc-print-root .arc-summary span{display:block;font-size:10px;font-weight:600;color:#66728c!important}
+ html:not(#_):not(#__) #arc-print-root .arc-summary b{display:block;margin-top:2px;font-size:26px;line-height:1.15;color:#14213d!important;font-variant-numeric:tabular-nums}
+ html:not(#_):not(#__) #arc-print-root .arc-summary>div:first-child span{color:#c9d3ea!important}
+ html:not(#_):not(#__) #arc-print-root .arc-summary>div:first-child b{color:#fff!important}
+ html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{margin-top:12px;padding:16px;border-radius:18px;background:#fff!important;box-shadow:0 5px 18px rgba(20,33,61,.06)}
+ html:not(#_):not(#__) #arc-print-root .arc-section-title{display:flex;align-items:center;gap:8px;margin-bottom:11px;font-size:10px;font-weight:800;letter-spacing:1.8px;color:#14213d!important}
+ html:not(#_):not(#__) #arc-print-root .arc-section-title::before{content:"";width:4px;height:14px;border-radius:4px;background:#c1121f}
+ html:not(#_):not(#__) #arc-print-root .arc-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ html:not(#_):not(#__) #arc-print-root .arc-filter{min-width:0;padding:8px 12px;border-radius:12px;background:#f6f7fb!important}
+ html:not(#_):not(#__) #arc-print-root .arc-filter span{display:block;font-size:9px;color:#66728c!important}
+ html:not(#_):not(#__) #arc-print-root .arc-filter b{display:block;font-size:11px;color:#14213d!important;overflow-wrap:anywhere}
+ html:not(#_):not(#__) #arc-print-root .arc-table-wrap{overflow-x:auto}
+ html:not(#_):not(#__) #arc-print-root table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;background:#fff!important}
+ html:not(#_):not(#__) #arc-print-root th{background:#14213d!important;color:#fff!important;text-align:left;font-size:9px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;padding:11px 10px;border:0!important}
+ html:not(#_):not(#__) #arc-print-root th:first-child{border-radius:10px 0 0 10px}R th:last-child{border-radius:0 10px 10px 0}
+ html:not(#_):not(#__) #arc-print-root td{padding:8px 10px;border:0!important;border-bottom:1px solid #edf0f6!important;vertical-align:middle;text-align:left;color:#26344f!important;background:#fff!important;overflow-wrap:anywhere}
+ html:not(#_):not(#__) #arc-print-root tbody tr:nth-child(even) td{background:#f9fafd!important}
+ html:not(#_):not(#__) #arc-print-root td.c-nama{font-weight:700;color:#14213d!important}
+ html:not(#_):not(#__) #arc-print-root .c-sistem,html:not(#_):not(#__) #arc-print-root .c-fisik,html:not(#_):not(#__) #arc-print-root .c-selisih{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+ html:not(#_):not(#__) #arc-print-root .c-no,html:not(#_):not(#__) #arc-print-root .c-tanggal,html:not(#_):not(#__) #arc-print-root .c-kode{white-space:nowrap}
+ html:not(#_):not(#__) #arc-print-root .c-riwayat{min-width:190px;font-size:10px}
+ html:not(#_):not(#__) #arc-print-root tr.r-kurang td{background:#fff1f2!important}
+ html:not(#_):not(#__) #arc-print-root tr.r-kurang .c-fisik,html:not(#_):not(#__) #arc-print-root tr.r-kurang .c-selisih{color:#b4101d!important;font-weight:800}
+ html:not(#_):not(#__) #arc-print-root tr.r-lebih td{background:#eefaf4!important}
+ html:not(#_):not(#__) #arc-print-root tr.r-lebih .c-fisik,html:not(#_):not(#__) #arc-print-root tr.r-lebih .c-selisih{color:#0b7351!important;font-weight:800}
+ html:not(#_):not(#__) #arc-print-root .arc-empty{text-align:center;padding:26px;color:#66728c!important}
+ html:not(#_):not(#__) #arc-print-root .arc-report-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 6px;font-size:9px;color:#66728c}
+ @media screen and (max-width:760px){
   #arc-print-root{padding:10px}
-  #arc-print-root .arc-report-head{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
-  #arc-print-root .arc-brand img{max-width:220px}
-  #arc-print-root .arc-report-type{border-left:0;border-right:0;border-top:1px solid #e4eaf1;border-bottom:1px solid #e4eaf1;grid-column:1/-1;grid-row:2;padding:7px 4px}
-  #arc-print-root .arc-report-date{grid-column:2;grid-row:1}
-  #arc-print-root .arc-report-type h1{font-size:17px}
-  #arc-print-root .arc-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
-  #arc-print-root .arc-summary>div{padding:7px 9px}
-  #arc-print-root .arc-summary b{font-size:15px}
-  #arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{padding:8px;margin-top:7px}
-  #arc-print-root .arc-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  #arc-print-root .arc-filter{padding:5px 7px}
-  #arc-print-root .arc-filter b{font-size:9px}
+  html:not(#_):not(#__) #arc-print-root .arc-report-head{grid-template-columns:1fr;gap:12px;padding:20px 16px 16px}
+  html:not(#_):not(#__) #arc-print-root .arc-report-type{border-left:0;padding-left:0;border-top:1px solid #eef0f6;padding-top:12px}
+  html:not(#_):not(#__) #arc-print-root .arc-report-date{text-align:left}
+  html:not(#_):not(#__) #arc-print-root .arc-summary,html:not(#_):not(#__) #arc-print-root .arc-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{padding:10px}
+  html:not(#_):not(#__) #arc-print-root .arc-print-tools button{padding:8px 12px;font-size:12px}
  }
- #arc-print-root table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:10px}
- #arc-print-root th{background:#173650;color:#fff;text-align:left;font-size:9px;letter-spacing:.2px;padding:9px 7px;border-right:1px solid #ffffff24}
- #arc-print-root td{padding:7px;border-bottom:1px solid #e5ebf1;vertical-align:top;text-align:left;overflow-wrap:anywhere;max-width:260px}
- #arc-print-root tbody tr:nth-child(even){background:#f5f8fb}
- #arc-print-root tbody tr:hover{background:#eaf6f8}
- #arc-print-root .c-no,#arc-print-root .c-tanggal,#arc-print-root .c-kode,#arc-print-root .c-sistem,#arc-print-root .c-fisik,#arc-print-root .c-selisih{white-space:nowrap}
- #arc-print-root .c-riwayat{min-width:190px}
- #arc-print-root .arc-empty{text-align:center;padding:24px;color:#718096}
- #arc-print-root .arc-report-foot{display:flex;justify-content:space-between;gap:12px;color:#718096;font-size:9px;padding:12px 3px}
  @page{size:landscape;margin:10mm}
  @media print{
-  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  html:not(#_):not(#__),html:not(#_):not(#__) body{background:#fff!important;color-scheme:light!important;margin:0!important;padding:0!important}
   body>*:not(#arc-print-root){display:none!important}
-  #arc-print-root{position:static;inset:auto;overflow:visible;background:#fff;padding:0;color:#172334}
-  #arc-print-root .arc-print-tools{display:none!important}
-  #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:none}
-  #arc-print-root .arc-report-head,#arc-print-root .arc-summary>div,#arc-print-root .arc-filter-wrap{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
-  #arc-print-root .arc-table-wrap{box-shadow:none;break-inside:auto;page-break-inside:auto}
-  #arc-print-root thead{display:table-header-group}
-  #arc-print-root tfoot{display:table-footer-group}
-  #arc-print-root .arc-report-head{padding:12px 14px}
-  #arc-print-root .arc-report-type h1{font-size:19px}
-  #arc-print-root .arc-summary{gap:6px;margin-top:8px}
-  #arc-print-root .arc-summary>div{padding:7px 9px}
-  #arc-print-root .arc-summary b{font-size:15px}
-  #arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{margin-top:8px;padding:9px}
-  #arc-print-root table{font-size:8.5px}
-  #arc-print-root th{background:#173650!important;color:#fff!important;padding:6px 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #arc-print-root td{padding:5px;max-width:none}
-  #arc-print-root tbody tr{break-inside:avoid;page-break-inside:avoid}
-  #arc-print-root tbody tr:nth-child(even){background:#f5f8fb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #arc-print-root .arc-report-foot{padding:7px 2px}
+  #arc-print-root{position:static;inset:auto;overflow:visible;background:#fff!important;padding:0}
+  #arc-print-root>*{max-width:none}
+  html:not(#_):not(#__) #arc-print-root .arc-print-tools{display:none!important}
+  html:not(#_):not(#__) #arc-print-root .arc-report-head,html:not(#_):not(#__) #arc-print-root .arc-summary>div,html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{box-shadow:none;border:1px solid #e3e7f0}
+  html:not(#_):not(#__) #arc-print-root .arc-summary>div{border-left:4px solid #c9d2e6;padding:8px 12px}
+  html:not(#_):not(#__) #arc-print-root .arc-summary>div:first-child{border-left-color:#f0ae2e}
+  html:not(#_):not(#__) #arc-print-root .arc-report-head,html:not(#_):not(#__) #arc-print-root .arc-summary,html:not(#_):not(#__) #arc-print-root .arc-filter-wrap{break-inside:avoid;page-break-inside:avoid}
+  html:not(#_):not(#__) #arc-print-root .arc-report-head{padding:16px 18px 12px}
+  html:not(#_):not(#__) #arc-print-root .arc-brand img{max-width:310px}
+  html:not(#_):not(#__) #arc-print-root .arc-summary b{font-size:18px}
+  html:not(#_):not(#__) #arc-print-root .arc-summary,html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{margin-top:8px}
+  html:not(#_):not(#__) #arc-print-root .arc-filter-wrap,html:not(#_):not(#__) #arc-print-root .arc-table-wrap{padding:10px}
+  html:not(#_):not(#__) #arc-print-root .arc-table-wrap{overflow:visible;break-inside:auto}
+  html:not(#_):not(#__) #arc-print-root thead{display:table-header-group}
+  html:not(#_):not(#__) #arc-print-root tbody tr{break-inside:avoid;page-break-inside:avoid}
+  html:not(#_):not(#__) #arc-print-root table{font-size:8.5px}
+  html:not(#_):not(#__) #arc-print-root th{padding:6px 5px;letter-spacing:.3px}
+  html:not(#_):not(#__) #arc-print-root td{padding:4px 5px}
+  html:not(#_):not(#__) #arc-print-root .c-riwayat{font-size:8px;min-width:0}
+  html:not(#_):not(#__) #arc-print-root .arc-report-foot{padding:7px 2px}
  }`;
  document.getElementById("arc-print-style")?.remove();document.head.appendChild(style);document.body.appendChild(el);
 }
