@@ -116,3 +116,54 @@ html:not(#_):not(#__):not(#___) #main .pn-menu>.tile:first-child>.ic{background:
  html:not(#_):not(#__) #main .grid.pn-menu{grid-template-columns:minmax(0,1fr)!important}
 }
 }
+/* Tulisan mengikuti ukuran kotak (satuan cqi = persen lebar kotak itu sendiri) */
+@media screen{
+html:not(#_):not(#__) :is(.bento>[data-d],.pn-angka>.tile,.pn-menu>.tile){container-type:inline-size}
+/* kotak biasa */
+html:not(#_):not(#__):not(#___) :is(.bento>.tile,.bento>.kat-stats>*,.kat-stats.bento>*,.review-stats.bento>*,.pn-angka>.tile)>:is(span:not(.ic,.tg),small,.k,.mu){font-size:clamp(13px,5.5cqi,18px)!important;line-height:1.4!important}
+html:not(#_):not(#__):not(#___) :is(.bento>.tile,.kat-stats.bento>*,.review-stats.bento>*,.pn-angka>.tile)>:is(b,strong,.v){font-size:clamp(30px,13cqi,52px)!important;line-height:1.15!important}
+/* kotak besar */
+html:not(#_):not(#__):not(#___) .bento>[data-d="big"]:is(.tile,div)>:is(span:not(.ic,.tg),small,.k,.mu){font-size:clamp(16px,4.6cqi,30px)!important}
+html:not(#_):not(#__):not(#___) .bento>[data-d="big"]:is(.tile,div)>:is(b,strong,.v){font-size:clamp(52px,17cqi,128px)!important;line-height:1.05!important}
+html:not(#_):not(#__) .bento>[data-d="big"].tile>.ic{width:clamp(44px,11cqi,84px)!important;height:clamp(44px,11cqi,84px)!important}
+html:not(#_):not(#__) .bento>[data-d="big"].tile>.ic svg{width:55%;height:55%}
+/* kartu menu dan pintasan */
+html:not(#_):not(#__) .bento>.menu strong{font-size:clamp(16px,6cqi,30px)}
+html:not(#_):not(#__) .bento>.menu small{font-size:clamp(13px,4cqi,20px)}
+html:not(#_):not(#__) .bento>.menu button{font-size:clamp(14px,3.6cqi,19px)}
+html:not(#_):not(#__) .bento>.menu svg{width:clamp(36px,11cqi,72px);height:auto}
+html:not(#_):not(#__):not(#___) .bento>.dash-shortcut span:last-child{font-size:clamp(13px,5cqi,24px)!important}
+/* menu Penanganan Barang */
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile{grid-template-columns:clamp(44px,13cqi,64px) minmax(0,1fr)!important;min-height:100px!important}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile>.ic{width:clamp(44px,13cqi,64px)!important;height:clamp(44px,13cqi,64px)!important}
+html:not(#_):not(#__) #main .pn-menu>.tile>.ic svg{width:52%;height:52%}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile>b{font-size:clamp(15px,5cqi,26px)!important}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.tile>small{font-size:clamp(13px,3.8cqi,19px)!important}
+/* Dashboard: kartu sambutan dan progres */
+@media(min-width:1100px){
+ html:not(#_):not(#__) .neon>.dash-hero{container-type:inline-size}
+ html:not(#_):not(#__):not(#___) .neon>.dash-hero h3{font-size:clamp(30px,5.2cqi,60px)!important;line-height:1.15}
+ html:not(#_):not(#__):not(#___) .neon>.dash-hero p{font-size:clamp(15px,2.1cqi,22px)!important;max-width:34em}
+ html:not(#_):not(#__) .neon>.dash-hero .dash-kicker{font-size:clamp(11px,1.5cqi,15px)}
+ html:not(#_):not(#__) .neon>.dash-hero button{font-size:clamp(14px,1.9cqi,19px)}
+ html:not(#_):not(#__) .neon>.nr{font-size:16px}
+}
+}
+@media screen and (min-width:1200px){
+/* Panel lebar: judul, isi, dan angka ikut diperbesar */
+html:not(#_):not(#__):not(#___) :is(.dash-panel-head b,.card>b:first-child,.card>.row>div>b:first-child,.dash-section h3){font-size:18px!important}
+html:not(#_):not(#__):not(#___) :is(.dash-panel-head small,.dash-section p,.card>.row>div>.mu){font-size:14px!important}
+html:not(#_):not(#__):not(#___) :is(.dash-session-top strong,.dash-alert b){font-size:15px!important}
+html:not(#_):not(#__):not(#___) :is(.dash-session-meta,.dash-alert small,.dash-footnote,.dash-empty){font-size:13px!important}
+html:not(#_):not(#__):not(#___) .dash-mini b{font-size:28px!important}
+html:not(#_):not(#__):not(#___) .dash-mini span{font-size:13px!important}
+html:not(#_):not(#__) .neon>.nr li{font-size:17px}
+html:not(#_):not(#__) .neon>.nr-info b,html:not(#_):not(#__):not(#___) .neon>.nr b{font-size:19px}
+html:not(#_):not(#__) .neon>.nr .nr-ring{width:210px;height:210px}
+html:not(#_):not(#__) .neon>.nr .nr-ring>div{width:164px;height:164px}
+html:not(#_):not(#__) .neon>.nr .nr-ring strong{font-size:44px}
+}
+@media screen{
+html:not(#_):not(#__) input[type=file]{max-width:100%;min-width:0}
+@media(max-width:360px){html:not(#_):not(#__) #main .card .row>*{max-width:100%;min-width:0}}
+}
