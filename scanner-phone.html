@@ -589,25 +589,60 @@ async function stopCamera(){
  const v=$("cameraView");v.pause();v.srcObject=null;v.classList.add("hidden");
  $("startCamera").disabled=false;$("stopCamera").disabled=true;$("torchToggle").disabled=true;$("torchToggle").textContent="Lampu";msg("cameraMsg","Kamera dimatikan.");
 }
+function loadZX(){
+ if(window.ZXing?.BrowserMultiFormatReader)return Promise.resolve(window.ZXing);
+ if(window.__stockmasterPhoneZX)return window.__stockmasterPhoneZX;
+ window.__stockmasterPhoneZX=new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-stockmaster-zxing]');
+  if(existing){existing.addEventListener("load",()=>window.ZXing?resolve(window.ZXing):reject(Error("ZXing tidak tersedia")),{once:true});existing.addEventListener("error",()=>reject(Error("ZXing gagal dimuat")),{once:true});return}
+  const script=document.createElement("script");script.dataset.stockmasterZxing="1";script.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";script.async=true;
+  script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve(window.ZXing):reject(Error("ZXing tidak tersedia"));
+  script.onerror=()=>reject(Error("Library barcode belum tersimpan di cache offline"));
+  document.head.appendChild(script);
+ });
+ return window.__stockmasterPhoneZX;
+}
 async function startCamera(mode="item"){
  if(!ctx)return msg("cameraMsg","Hubungkan kode Scanner terlebih dahulu.");
  if(mode==="item"&&!$("location").value)return msg("cameraMsg","Scan QR lokasi terlebih dahulu.");
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)return msg("cameraMsg","Kamera perlu HTTPS dan izin kamera browser. Buka aplikasi melalui Chrome.");
  cameraScanMode=mode;if(cameraStream)return;
  $("startCamera").disabled=true;
  try{
-  const v=$("cameraView");v.classList.remove("hidden");
-  if(!navigator.mediaDevices?.getUserMedia)throw Error("Browser tidak mengizinkan akses kamera. Gunakan HTTPS dan izinkan kamera.");
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});v.srcObject=cameraStream;await v.play();document.querySelector(".scanner-main")?.classList.add("camera-active");$("stopCamera").disabled=false;
+  const v=$("cameraView");v.classList.remove("hidden");v.setAttribute("playsinline","");v.muted=true;v.autoplay=true;
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:540}}});
+  v.srcObject=cameraStream;await v.play();document.querySelector(".scanner-main")?.classList.add("camera-active");$("stopCamera").disabled=false;
   const track=cameraStream.getVideoTracks()[0],caps=track?.getCapabilities?.();$("torchToggle").disabled=!caps?.torch;
   msg("cameraMsg",mode==="location"?"Arahkan kamera ke QR lokasi rak.":"Arahkan kamera ke barcode barang.");
   if("BarcodeDetector" in window){
-   let detector;try{detector=new BarcodeDetector({formats:["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","codabar","data_matrix"]})}catch{detector=new BarcodeDetector()}
-   const tick=async()=>{if(!cameraStream)return;try{const codes=await detector.detect(v);if(codes.length)handleCameraResult(codes[0].rawValue);else handleCameraMiss()}catch{}if(cameraStream)requestAnimationFrame(tick)};requestAnimationFrame(tick);
-  }else if(window.ZXing?.BrowserMultiFormatReader){
-   const reader=new ZXing.BrowserMultiFormatReader();cameraControls=await reader.decodeFromVideoDevice(undefined,v,(result,error)=>{if(result)handleCameraResult(result.getText());else if(error&&(error.name==="NotFoundException"||error.constructor?.name==="NotFoundException"))handleCameraMiss()});
-  }else{await stopCamera();throw Error("Pemindai kamera tidak didukung browser ini. Perbarui Chrome atau gunakan scanner fisik.")}
- }catch(e){await stopCamera();msg("cameraMsg","Kamera tidak dapat dibuka: "+e.message)}
- finally{$("startCamera").disabled=false}
+   let detector=null;
+   try{const supported=await BarcodeDetector.getSupportedFormats(),wanted=["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","codabar","data_matrix"],formats=wanted.filter(x=>supported.includes(x));detector=new BarcodeDetector(formats.length?{formats}:undefined)}catch{}
+   if(detector){
+    let busy=false,last=0,raf=0;
+    const tick=async now=>{
+     if(!cameraStream)return;
+     if(!busy&&now-last>260&&v.readyState>=2){
+      last=now;busy=true;
+      try{const codes=await detector.detect(v);if(codes.length)handleCameraResult(codes[0].rawValue);else handleCameraMiss()}catch{}
+      finally{busy=false}
+     }
+     if(cameraStream)raf=requestAnimationFrame(tick);
+    };
+    cameraControls={stop:()=>{if(raf)cancelAnimationFrame(raf)}};
+    raf=requestAnimationFrame(tick);
+   }else{
+    const z=await loadZX(),reader=new z.BrowserMultiFormatReader();
+    cameraControls=await reader.decodeFromVideoDevice(undefined,v,(result,error)=>{if(result)handleCameraResult(result.getText());else if(error?.name==="NotFoundException")handleCameraMiss()});
+   }
+  }else{
+   const z=await loadZX(),reader=new z.BrowserMultiFormatReader();
+   cameraControls=await reader.decodeFromVideoDevice(undefined,v,(result,error)=>{if(result)handleCameraResult(result.getText());else if(error?.name==="NotFoundException")handleCameraMiss()});
+  }
+ }catch(e){
+  await stopCamera();
+  const reason=e?.name==="NotAllowedError"?"Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan Chrome.":e?.name==="NotFoundError"?"Kamera tidak ditemukan.":e?.name==="NotReadableError"?"Kamera sedang dipakai aplikasi lain.":e?.message||"akses kamera gagal";
+  msg("cameraMsg","Kamera tidak dapat dibuka: "+reason);
+ }finally{$("startCamera").disabled=false}
 }
 
 $("connect").onclick=async()=>{
@@ -641,7 +676,7 @@ if(sharedScannerCode){
   $("connect").click();
 }
 
-$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("search").oninput=renderItems;
+$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
 $("items").addEventListener("input",e=>{const input=e.target.closest("[data-qty-for]");if(input)schedulePhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("change",e=>{const input=e.target.closest("[data-qty-for]");if(input)commitPhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("click",e=>{const btn=e.target.closest("[data-photo-for]");if(btn&&!btn.disabled)openItemCameraMode(btn.dataset.photoFor)});$("barcodeScan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(cameraScanMode==="location")scanLocationCode(e.currentTarget.value);else scanUnit(e.currentTarget.value)}});
