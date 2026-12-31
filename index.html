@@ -5781,91 +5781,114 @@ dialog::backdrop{background:rgba(2,8,20,.64);backdrop-filter:blur(4px)}
 
 
 <style id="stockmaster-bright-clean-theme">
-/* Tema cerah Clean Corporate berdasarkan referensi GRAND TOSERBA */
-:root{
- color-scheme:light!important;
- --bg1:#f4f6fa;--bg2:#eef2f7;--glass:#ffffff;--glass2:#f7f9fc;
- --edge:#dce3ec;--side1:#20263d;--side2:#1b2238;
- --tx:#263449;--mu:#66758a;--sidetx:#d5deec;
- --pr:#2584e8;--pr2:#176bc5;
- --ok:#16845b;--wa:#a86b08;--er:#c53d4b;
- --clay:0 2px 9px rgba(24,39,62,.07);--clay-sm:0 1px 4px rgba(24,39,62,.06);
- --sm-glass:#fff;--sm-glass-strong:#fff;--sm-border:#dce3ec;--sm-shadow:0 2px 10px rgba(24,39,62,.07)
-}
-html,body{background:#f3f5f9!important;color:#263449!important}
-body{background-image:none!important;background-attachment:scroll!important}
-body::after{display:none!important}
-#app{background:transparent!important;gap:14px;padding:12px}
-#nav{
- background:#20263d!important;color:#d5deec!important;border:0!important;
- border-radius:8px!important;box-shadow:0 2px 10px rgba(20,31,52,.12)!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important
-}
-#nav .who b,#nav .ft b{color:#fff!important}
-#nav .who small,#nav .sec,#nav .ft span{color:#aebbd0!important}
-#nav a{color:#d5deec!important}
-#nav a:hover:not(.on){background:#303b59!important;color:#fff!important}
-#nav a.on{background:#3287df!important;color:#fff!important}
-#nav a.on svg{color:#fff!important}
-#bn{background:#fff!important;border:1px solid #dce3ec!important;box-shadow:0 5px 20px rgba(24,39,62,.14)!important}
-#bn a{color:#53647b!important}
-#bn a.on{background:#e8f2ff!important;color:#176bc5!important}
-main{color:#263449!important}
-h1,h2,h3,h4,.card>b:first-child,.so-active-line>b,.so-active-line b,.so-items-heading b{color:#263449!important}
-h2{font-size:27px!important}
-p,small,label,.muted,.mu,.sub,.k,.tile small{color:#66758a!important}
-.card,.tile,.hero,.panel,.sheet,.dialog,.modal,.drawer,.popover,.dropdown-menu,
-.tw,.so-fold,.so-active-head,.so-items-card,.item,.status,.summary,.summary-card,
-.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,
-.share-card,.audit-card,.filter-card,.form-card,.so-fold-body>.card{
- background:#fff!important;color:#263449!important;border:1px solid #dce3ec!important;
- box-shadow:0 2px 9px rgba(24,39,62,.06)!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important
-}
-.card{border-radius:10px!important}
-.tile{border-radius:10px!important}
-.tile .v{color:#263449!important}
-.tile .k,.tile small{color:#66758a!important}
-.hero{background:#eaf3ff!important;color:#263449!important}
-.hero h3,.hero p{color:#263449!important}
-.hero button.g{background:#fff!important;color:#176bc5!important;border-color:#cbd9eb!important}
-.so-fold>summary{color:#34445c!important}
-.so-fold>summary:after{color:#2584e8!important}
-button,.btn,[role="button"]{
- background:#2584e8!important;color:#fff!important;border:1px solid #2584e8!important;
- box-shadow:none!important;text-shadow:none!important
-}
-button.g,.g,.secondary,.btn-secondary{background:#fff!important;color:#34445c!important;border:1px solid #cbd5e1!important}
-button:disabled{opacity:.55!important}
-input,select,textarea,[contenteditable="true"],.sb{
- color:#263449!important;background:#fff!important;border:1px solid #cbd5e1!important;
- box-shadow:none!important
-}
-input::placeholder,textarea::placeholder{color:#8996a8!important}
-table{background:#fff!important;color:#34445c!important;border-color:#e0e6ee!important}
-th{background:#edf2f7!important;color:#34445c!important;border-color:#dce3ec!important}
-td{color:#34445c!important;border-color:#e5eaf0!important}
-tr:nth-child(even) td{background:#fafbfd!important}
-tr:hover td{background:#edf5ff!important}
-hr{border-color:#e0e6ee!important}
-.bd,.tg{border:1px solid #dce3ec}
-.ok{color:#16845b!important}.wa{color:#a86b08!important}.er{color:#c53d4b!important}
-#pal{background:rgba(22,34,54,.42)!important}
-#pal .pb{background:#fff!important;color:#263449!important;border:1px solid #dce3ec!important;box-shadow:0 18px 55px rgba(20,35,58,.2)!important}
-#pal .pb b,#pal .pb strong,#pal .pb h3{color:#263449!important}
-kbd{background:#f2f5f9!important;color:#53647b!important;border-color:#dce3ec!important}
-dialog,[role="dialog"],[aria-modal="true"]{background:#fff!important;color:#263449!important;border-color:#dce3ec!important;box-shadow:0 20px 60px rgba(20,35,58,.2)!important}
-dialog::backdrop{background:rgba(22,34,54,.42)!important}
-#sm-back-top{background:#2584e8!important;color:#fff!important;border-color:#2584e8!important;box-shadow:0 5px 16px rgba(37,132,232,.24)!important}
-::selection{background:#cfe5ff!important;color:#183657!important}
-:focus-visible{outline-color:#2584e8!important;box-shadow:0 0 0 3px rgba(37,132,232,.15)!important}
+/* Tema cerah berdasarkan referensi "Personal Finance" (versi terang): latar biru-lavender,
+   kartu putih membulat, kartu utama navy, aksen biru dan teal. Hanya tampilan layar. */
+@media screen{
+:root{color-scheme:light!important;
+ --bg1:#e9eef9;--bg2:#eeeaf8;--glass:#fff;--glass2:#f5f8fd;--edge:#e1e8f4;--side1:#fff;--side2:#fff;
+ --tx:#1f2a44;--mu:#5f6d89;--sidetx:#46557a;--pr:#3f74d8;--pr2:#2f5fbd;--ok:#0f7a68;--wa:#96600a;--er:#c23a52;
+ --navy:#1e2a4a;--teal:#1fb5cf;--soft:#eaf1fd;
+ --sm-glass:#fff;--sm-glass-strong:#fff;--sm-border:#e1e8f4;--sm-line:#e1e8f4;--sm-shadow:0 6px 18px rgba(46,66,120,.09)}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:linear-gradient(150deg,#e7eefa,#eeeaf8) fixed!important;color:var(--tx)!important}
+html:not(#_):not(#__) body::before,html:not(#_):not(#__) body::after{display:none!important}
+html:not(#_):not(#__) #app{background:transparent!important}
+html:not(#_):not(#__) :is(h1,h2,h3,h4,h5,strong,main){color:var(--tx)!important}
+html:not(#_):not(#__) :is(.sub,.mu,.muted,small,label,.tile .k,.dash-session-meta){color:var(--mu)!important}
+
+/* Navigasi: putih, menu aktif berbentuk pil */
+html:not(#_):not(#__) :is(#nav,#bn){background:#fff!important;color:var(--sidetx)!important;border:1px solid var(--edge)!important;box-shadow:var(--sm-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__) #nav{border-radius:20px!important}
+html:not(#_):not(#__) #nav .who b,html:not(#_):not(#__) #nav .ft b{color:var(--tx)!important}
+html:not(#_):not(#__) #nav .ft b.ok{color:var(--ok)!important}html:not(#_):not(#__) #nav .ft b.er{color:var(--er)!important}
+html:not(#_):not(#__) #nav :is(.who small,.sec,.ft span){color:#7a87a3!important}
+html:not(#_):not(#__) #nav a,html:not(#_):not(#__) #bn a{color:var(--sidetx)!important;border-radius:999px;background:transparent;box-shadow:none!important}
+html:not(#_):not(#__) #nav a svg{color:#5b7bc0!important}
+html:not(#_):not(#__) #nav a:hover:not(.on){background:var(--soft)!important}
+html:not(#_):not(#__) #nav a.on,html:not(#_):not(#__) #bn a.on{background:linear-gradient(135deg,#dbe8ff,#e7f6fb)!important;color:#24508f!important;border:1px solid #9fbdf0!important;font-weight:700}
+html:not(#_):not(#__) #bn a{border-radius:14px}
+
+/* Kartu */
+html:not(#_):not(#__) :is(.card,.tile,.panel,.sheet,.modal,.drawer,.popover,.dropdown-menu,.dash-panel,.tw,.so-fold,.so-active-head,.so-items-card,.dash-shortcut,.kat-card,.item,.summary,.summary-card,.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,.share-card,.audit-card,.filter-card,.form-card,.pb-dash-stat,.supplier-suggest),
+html:not(#_):not(#__) .neon :is(.dash-panel,.tile,.dash-shortcut),
+html:not(#_):not(#__) .dash-layout>.dash-panel:nth-child(n),html:not(#_):not(#__) .dash-stats>.tile:nth-child(n),html:not(#_):not(#__) #main>.grid>.tile:nth-child(n){
+ background:#fff!important;color:var(--tx)!important;border:1px solid var(--edge)!important;border-radius:18px!important;box-shadow:var(--sm-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__) .card.wa{border-color:#f0d59a!important;background:#fff9ec!important}
+html:not(#_):not(#__) :is(.tile .v,.tile b,.dash-panel b,.dash-mini b,.card b:not([class])){color:var(--tx)!important;text-shadow:none!important}
+html:not(#_):not(#__) .dash-section :is(h3){color:var(--tx)!important}
+html:not(#_):not(#__) .tile .ic{background:color-mix(in srgb,var(--ac,#3f74d8) 14%,#fff)!important;color:color-mix(in srgb,var(--ac,#3f74d8) 75%,#1e2a4a)!important;box-shadow:none!important}
+html:not(#_):not(#__) :is(.dash-mini>div,.dash-alert .dash-alert-ic,.dash-shortcut .dash-shortcut-ic,.fc-prev){background:var(--soft)!important;border-color:var(--edge)!important;color:#3562ad!important}
+html:not(#_):not(#__) .dash-shortcut:hover{background:var(--soft)!important}
+html:not(#_):not(#__) .dash-shortcut span{color:var(--tx)!important}
+html:not(#_):not(#__) :is(.dash-session,.dash-alert){border-color:var(--edge)!important}
+html:not(#_):not(#__) .dash-footnote{color:var(--mu)!important}
+html:not(#_):not(#__) :is(.dash-progress,.trk){background:#e3e9f5!important}
+html:not(#_):not(#__) :is(.dash-progress i,.trk i){box-shadow:none!important}
+html:not(#_):not(#__) .dash-progress i{background:linear-gradient(90deg,#1f9fc0,#35c9d6)!important}
+html:not(#_):not(#__) .nr-ring{filter:none!important}
+html:not(#_):not(#__) .nr-ring>div{background:#fff!important}
+html:not(#_):not(#__) .nr-ring :is(strong,small){color:var(--tx)!important}
+
+/* Kartu utama navy seperti kartu "Balance" */
+html:not(#_):not(#__) :is(.dash-hero,.hero),html:not(#_):not(#__) .neon .dash-hero{background:linear-gradient(150deg,#27365e,#1a2442 62%,#1d4a6b)!important;border:0!important;border-radius:22px!important;box-shadow:0 12px 28px rgba(30,42,74,.24)!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(h2,h3,h4,b,strong){color:#fff!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(p,small,label){color:#c9d6f0!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(.dash-kicker,.dash-eyebrow){color:#6fd9ea!important}
+
+/* Tombol */
+html:not(#_):not(#__) :where(button,.btn,[role="button"]){background:var(--pr);color:#fff;border:1px solid var(--pr);border-radius:999px;box-shadow:none;text-shadow:none}
+html:not(#_):not(#__) :is(button,.btn):not(.g,.secondary,.bd,.dash-shortcut,.btn-secondary){background:var(--pr)!important;color:#fff!important;border-color:var(--pr)!important;box-shadow:none!important}
+html:not(#_):not(#__) :is(button.g,a.g,.secondary,.btn-secondary,button.bd){background:#fff!important;color:#31426b!important;border:1px solid #cdd8ec!important;box-shadow:none!important}
+html:not(#_):not(#__) button.bd.ok{color:var(--ok)!important}html:not(#_):not(#__) button.bd.wa{color:var(--wa)!important}html:not(#_):not(#__) button.bd.er{color:var(--er)!important}
+html:not(#_):not(#__) button:disabled{opacity:.55!important}
+html:not(#_):not(#__) .bd{background:#fff;border:1px solid var(--edge)}
+
+/* Form, tabel, dialog */
+html:not(#_):not(#__) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,[contenteditable="true"]){background:#fff!important;color:var(--tx)!important;border:1px solid #cdd8ec!important;box-shadow:none!important}
+html:not(#_):not(#__) ::placeholder{color:#7f8ba6!important}
+html:not(#_):not(#__) .sb{background:#fff!important;color:#31426b!important}
+html:not(#_):not(#__) table{background:#fff!important;color:var(--tx)!important}
+html:not(#_):not(#__) th{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) td{color:var(--tx)!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) tr:nth-child(even) td{background:#f9fbfe!important}
+html:not(#_):not(#__) tr:hover td{background:#eef4ff!important}
+html:not(#_):not(#__) pre,html:not(#_):not(#__) kbd{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) .so-fold>summary{color:var(--tx)!important}
+html:not(#_):not(#__) #pal{background:rgba(30,42,74,.42)!important}
+html:not(#_):not(#__) :is(#pal .pb,.toast,dialog,[role="dialog"],[aria-modal="true"]){background:#fff!important;color:var(--tx)!important;border:1px solid var(--edge)!important;box-shadow:0 20px 60px rgba(30,42,74,.22)!important}
+html:not(#_):not(#__) #pal a{color:var(--tx)!important}
+html:not(#_):not(#__) #pal a.on,html:not(#_):not(#__) .pb a.on{background:var(--soft)!important}
+html:not(#_):not(#__) dialog::backdrop{background:rgba(30,42,74,.42)}
+html:not(#_):not(#__) #fc{background:#eef2fb!important}
+html:not(#_):not(#__) .ok{color:var(--ok)!important}html:not(#_):not(#__) .wa{color:var(--wa)!important}html:not(#_):not(#__) .er{color:var(--er)!important}
+html:not(#_):not(#__) :focus-visible{outline-color:var(--pr)!important}
+
+/* Label status, Katalog Foto, dan sudut tombol */
+html:not(#_):not(#__) .tg{background:var(--soft)!important;color:#31426b!important}
+html:not(#_):not(#__) .tg.ok{background:#e2f5ef!important;color:#0b6656!important}
+html:not(#_):not(#__) .tg.wa{background:#fdf1d8!important;color:#855408!important}
+html:not(#_):not(#__) .tg.er{background:#fde8ec!important;color:#ad2b43!important}
+html:not(#_):not(#__) .card.wa :is(p,span,b){color:#6f4a0c!important}
+html:not(#_):not(#__) .kat-stats>*{background:var(--soft)!important;border-color:var(--edge)!important;color:var(--tx)!important}
+html:not(#_):not(#__) .kat-card [style*="aspect-ratio"],html:not(#_):not(#__) .kat-card [style*="height:190"],html:not(#_):not(#__) .kat-card [style*="linear-gradient"]{background:#eef3fc!important;border-color:var(--edge)!important;color:var(--mu)!important}
+html:not(#_):not(#__) :is(button,.btn){border-radius:999px!important}
+html:not(#_):not(#__) .dash-shortcut{border-radius:18px!important}
+html:not(#_):not(#__) #main .card [style*="color:#"]:not(.tg,a,button):is(div[style*="letter-spacing"]){color:#2f5fbd!important}
+html:not(#_):not(#__) a.fc-g{background:#fff!important;color:#31426b!important;border:1px solid #cdd8ec!important}
+html:not(#_):not(#__) #main .card p{color:var(--mu)!important}
+html:not(#_):not(#__) #main .card.wa p{color:#6f4a0c!important}
+html:not(#_):not(#__) #main .dash-hero p{color:#c9d6f0!important}
+html:not(#_):not(#__) body.dr #drb{background:rgba(30,42,74,.35)!important}
+
+/* Kartu angka ringkasan: label, angka, keterangan tersusun ke bawah */
+html:not(#_):not(#__) #main :is(.dash-stats,.grid)>.tile{grid-row:auto!important;grid-column:auto!important;min-height:0!important}
+html:not(#_):not(#__) .tile>:is(span,b,small){display:block!important}
+html:not(#_):not(#__) .tile>b{font-size:26px!important;line-height:1.25;margin:4px 0}
+
+/* Menu HP (laci) */
 @media(max-width:760px){
- #app{padding:8px}
- #nav{background:#20263d!important}
- .card,.tile,.panel,.sheet,.dialog,.modal,.drawer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html:not(#_):not(#__) body.dr #nav{background:#f3f6fd!important;border-radius:0!important}
+ html:not(#_):not(#__) body.dr #nav a{background:#fff!important;border:1px solid var(--edge)!important;border-radius:18px}
+ html:not(#_):not(#__) body.dr #nav a.on{background:#dbe8ff!important;border-color:#9fbdf0!important}
 }
-@media(prefers-reduced-transparency:reduce){
- #nav,.card,.tile,.hero,.tw,.so-fold,.so-active-head,.so-items-card,dialog,[role="dialog"],[aria-modal="true"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important}
- #nav{background:#20263d!important}
 }
 </style>

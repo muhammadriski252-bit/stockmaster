@@ -102,7 +102,127 @@ dialog::backdrop{background:rgba(2,8,20,.64);backdrop-filter:blur(4px)}
 .pb-share-table{min-width:620px}
 .pb-filter-field{min-width:0}
 @media(max-width:760px){.pb-filter-field,.pb-supplier-picker{width:100%;max-width:100%}.pb-share-summary{padding:12px!important}.pb-table-wrap{margin-inline:-2px}}
-</style></head><body><main>
+</style><style id="sm-design-system-katalog-light">
+/* Tema cerah berdasarkan referensi "Personal Finance" (versi terang): latar biru-lavender,
+   kartu putih membulat, kartu utama navy, aksen biru dan teal. Hanya tampilan layar. */
+@media screen{
+:root{color-scheme:light!important;
+ --bg1:#e9eef9;--bg2:#eeeaf8;--glass:#fff;--glass2:#f5f8fd;--edge:#e1e8f4;--side1:#fff;--side2:#fff;
+ --tx:#1f2a44;--card:#fff;--on:#fff;--tag:#ffd45c;--bg:#e9eef9;--mu:#5f6d89;--sidetx:#46557a;--pr:#3f74d8;--pr2:#2f5fbd;--ok:#0f7a68;--wa:#96600a;--er:#c23a52;
+ --navy:#1e2a4a;--teal:#1fb5cf;--soft:#eaf1fd;
+ --sm-glass:#fff;--sm-glass-strong:#fff;--sm-border:#e1e8f4;--sm-line:#e1e8f4;--sm-shadow:0 6px 18px rgba(46,66,120,.09)}
+html:not(#_):not(#__),html:not(#_):not(#__) body{background:linear-gradient(150deg,#e7eefa,#eeeaf8) fixed!important;color:var(--tx)!important}
+html:not(#_):not(#__) body::before,html:not(#_):not(#__) body::after{display:none!important}
+html:not(#_):not(#__) #app{background:transparent!important}
+html:not(#_):not(#__) :is(h1,h2,h3,h4,h5,strong,main){color:var(--tx)!important}
+html:not(#_):not(#__) :is(.sub,.mu,.muted,small,label,.tile .k,.dash-session-meta){color:var(--mu)!important}
+
+/* Navigasi: putih, menu aktif berbentuk pil */
+html:not(#_):not(#__) :is(#nav,#bn){background:#fff!important;color:var(--sidetx)!important;border:1px solid var(--edge)!important;box-shadow:var(--sm-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__) #nav{border-radius:20px!important}
+html:not(#_):not(#__) #nav .who b,html:not(#_):not(#__) #nav .ft b{color:var(--tx)!important}
+html:not(#_):not(#__) #nav .ft b.ok{color:var(--ok)!important}html:not(#_):not(#__) #nav .ft b.er{color:var(--er)!important}
+html:not(#_):not(#__) #nav :is(.who small,.sec,.ft span){color:#7a87a3!important}
+html:not(#_):not(#__) #nav a,html:not(#_):not(#__) #bn a{color:var(--sidetx)!important;border-radius:999px;background:transparent;box-shadow:none!important}
+html:not(#_):not(#__) #nav a svg{color:#5b7bc0!important}
+html:not(#_):not(#__) #nav a:hover:not(.on){background:var(--soft)!important}
+html:not(#_):not(#__) #nav a.on,html:not(#_):not(#__) #bn a.on{background:linear-gradient(135deg,#dbe8ff,#e7f6fb)!important;color:#24508f!important;border:1px solid #9fbdf0!important;font-weight:700}
+html:not(#_):not(#__) #bn a{border-radius:14px}
+
+/* Kartu */
+html:not(#_):not(#__) :is(.card,.tile,.panel,.sheet,.modal,.drawer,.popover,.dropdown-menu,.dash-panel,.tw,.so-fold,.so-active-head,.so-items-card,.dash-shortcut,.kat-card,.item,.summary,.summary-card,.stat-card,.metric-card,.location-card,.rack-card,.scanner-card,.scan-card,.share-card,.audit-card,.filter-card,.form-card,.pb-dash-stat,.supplier-suggest),
+html:not(#_):not(#__) .neon :is(.dash-panel,.tile,.dash-shortcut),
+html:not(#_):not(#__) .dash-layout>.dash-panel:nth-child(n),html:not(#_):not(#__) .dash-stats>.tile:nth-child(n),html:not(#_):not(#__) #main>.grid>.tile:nth-child(n){
+ background:#fff!important;color:var(--tx)!important;border:1px solid var(--edge)!important;border-radius:18px!important;box-shadow:var(--sm-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__) .card.wa{border-color:#f0d59a!important;background:#fff9ec!important}
+html:not(#_):not(#__) :is(.tile .v,.tile b,.dash-panel b,.dash-mini b,.card b:not([class])){color:var(--tx)!important;text-shadow:none!important}
+html:not(#_):not(#__) .dash-section :is(h3){color:var(--tx)!important}
+html:not(#_):not(#__) .tile .ic{background:color-mix(in srgb,var(--ac,#3f74d8) 14%,#fff)!important;color:color-mix(in srgb,var(--ac,#3f74d8) 75%,#1e2a4a)!important;box-shadow:none!important}
+html:not(#_):not(#__) :is(.dash-mini>div,.dash-alert .dash-alert-ic,.dash-shortcut .dash-shortcut-ic,.fc-prev){background:var(--soft)!important;border-color:var(--edge)!important;color:#3562ad!important}
+html:not(#_):not(#__) .dash-shortcut:hover{background:var(--soft)!important}
+html:not(#_):not(#__) .dash-shortcut span{color:var(--tx)!important}
+html:not(#_):not(#__) :is(.dash-session,.dash-alert){border-color:var(--edge)!important}
+html:not(#_):not(#__) .dash-footnote{color:var(--mu)!important}
+html:not(#_):not(#__) :is(.dash-progress,.trk){background:#e3e9f5!important}
+html:not(#_):not(#__) :is(.dash-progress i,.trk i){box-shadow:none!important}
+html:not(#_):not(#__) .dash-progress i{background:linear-gradient(90deg,#1f9fc0,#35c9d6)!important}
+html:not(#_):not(#__) .nr-ring{filter:none!important}
+html:not(#_):not(#__) .nr-ring>div{background:#fff!important}
+html:not(#_):not(#__) .nr-ring :is(strong,small){color:var(--tx)!important}
+
+/* Kartu utama navy seperti kartu "Balance" */
+html:not(#_):not(#__) :is(.dash-hero,.hero),html:not(#_):not(#__) .neon .dash-hero{background:linear-gradient(150deg,#27365e,#1a2442 62%,#1d4a6b)!important;border:0!important;border-radius:22px!important;box-shadow:0 12px 28px rgba(30,42,74,.24)!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(h2,h3,h4,b,strong){color:#fff!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(p,small,label){color:#c9d6f0!important}
+html:not(#_):not(#__) :is(.dash-hero,.hero) :is(.dash-kicker,.dash-eyebrow){color:#6fd9ea!important}
+
+/* Tombol */
+html:not(#_):not(#__) :where(button,.btn,[role="button"]){background:var(--pr);color:#fff;border:1px solid var(--pr);border-radius:999px;box-shadow:none;text-shadow:none}
+html:not(#_):not(#__) :is(button,.btn):not(.g,.secondary,.bd,.dash-shortcut,.btn-secondary){background:var(--pr)!important;color:#fff!important;border-color:var(--pr)!important;box-shadow:none!important}
+html:not(#_):not(#__) :is(button.g,a.g,.secondary,.btn-secondary,button.bd){background:#fff!important;color:#31426b!important;border:1px solid #cdd8ec!important;box-shadow:none!important}
+html:not(#_):not(#__) button.bd.ok{color:var(--ok)!important}html:not(#_):not(#__) button.bd.wa{color:var(--wa)!important}html:not(#_):not(#__) button.bd.er{color:var(--er)!important}
+html:not(#_):not(#__) button:disabled{opacity:.55!important}
+html:not(#_):not(#__) .bd{background:#fff;border:1px solid var(--edge)}
+
+/* Form, tabel, dialog */
+html:not(#_):not(#__) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,[contenteditable="true"]){background:#fff!important;color:var(--tx)!important;border:1px solid #cdd8ec!important;box-shadow:none!important}
+html:not(#_):not(#__) ::placeholder{color:#7f8ba6!important}
+html:not(#_):not(#__) .sb{background:#fff!important;color:#31426b!important}
+html:not(#_):not(#__) table{background:#fff!important;color:var(--tx)!important}
+html:not(#_):not(#__) th{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) td{color:var(--tx)!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) tr:nth-child(even) td{background:#f9fbfe!important}
+html:not(#_):not(#__) tr:hover td{background:#eef4ff!important}
+html:not(#_):not(#__) pre,html:not(#_):not(#__) kbd{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
+html:not(#_):not(#__) .so-fold>summary{color:var(--tx)!important}
+html:not(#_):not(#__) #pal{background:rgba(30,42,74,.42)!important}
+html:not(#_):not(#__) :is(#pal .pb,.toast,dialog,[role="dialog"],[aria-modal="true"]){background:#fff!important;color:var(--tx)!important;border:1px solid var(--edge)!important;box-shadow:0 20px 60px rgba(30,42,74,.22)!important}
+html:not(#_):not(#__) #pal a{color:var(--tx)!important}
+html:not(#_):not(#__) #pal a.on,html:not(#_):not(#__) .pb a.on{background:var(--soft)!important}
+html:not(#_):not(#__) dialog::backdrop{background:rgba(30,42,74,.42)}
+html:not(#_):not(#__) #fc{background:#eef2fb!important}
+html:not(#_):not(#__) .ok{color:var(--ok)!important}html:not(#_):not(#__) .wa{color:var(--wa)!important}html:not(#_):not(#__) .er{color:var(--er)!important}
+html:not(#_):not(#__) :focus-visible{outline-color:var(--pr)!important}
+
+/* Label status, Katalog Foto, dan sudut tombol */
+html:not(#_):not(#__) .tg{background:var(--soft)!important;color:#31426b!important}
+html:not(#_):not(#__) .tg.ok{background:#e2f5ef!important;color:#0b6656!important}
+html:not(#_):not(#__) .tg.wa{background:#fdf1d8!important;color:#855408!important}
+html:not(#_):not(#__) .tg.er{background:#fde8ec!important;color:#ad2b43!important}
+html:not(#_):not(#__) .card.wa :is(p,span,b){color:#6f4a0c!important}
+html:not(#_):not(#__) .kat-stats>*{background:var(--soft)!important;border-color:var(--edge)!important;color:var(--tx)!important}
+html:not(#_):not(#__) .kat-card [style*="aspect-ratio"],html:not(#_):not(#__) .kat-card [style*="height:190"],html:not(#_):not(#__) .kat-card [style*="linear-gradient"]{background:#eef3fc!important;border-color:var(--edge)!important;color:var(--mu)!important}
+html:not(#_):not(#__) :is(button,.btn){border-radius:999px!important}
+html:not(#_):not(#__) .dash-shortcut{border-radius:18px!important}
+html:not(#_):not(#__) #main .card [style*="color:#"]:not(.tg,a,button):is(div[style*="letter-spacing"]){color:#2f5fbd!important}
+html:not(#_):not(#__) a.fc-g{background:#fff!important;color:#31426b!important;border:1px solid #cdd8ec!important}
+html:not(#_):not(#__) #main .card p{color:var(--mu)!important}
+html:not(#_):not(#__) #main .card.wa p{color:#6f4a0c!important}
+html:not(#_):not(#__) #main .dash-hero p{color:#c9d6f0!important}
+html:not(#_):not(#__) body.dr #drb{background:rgba(30,42,74,.35)!important}
+
+/* Kartu angka ringkasan: label, angka, keterangan tersusun ke bawah */
+html:not(#_):not(#__) #main :is(.dash-stats,.grid)>.tile{grid-row:auto!important;grid-column:auto!important;min-height:0!important}
+html:not(#_):not(#__) .tile>:is(span,b,small){display:block!important}
+html:not(#_):not(#__) .tile>b{font-size:26px!important;line-height:1.25;margin:4px 0}
+
+/* Menu HP (laci) */
+@media(max-width:760px){
+ html:not(#_):not(#__) body.dr #nav{background:#f3f6fd!important;border-radius:0!important}
+ html:not(#_):not(#__) body.dr #nav a{background:#fff!important;border:1px solid var(--edge)!important;border-radius:18px}
+ html:not(#_):not(#__) body.dr #nav a.on{background:#dbe8ff!important;border-color:#9fbdf0!important}
+}
+}
+@media screen{
+html:not(#_):not(#__) :is(header,.c,.menu,.info,.pb-share-summary,.pb-table-wrap){background:#fff!important;color:var(--tx)!important;border:1px solid var(--edge)!important;box-shadow:var(--sm-shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__) header{border-radius:18px;padding:10px 14px}
+html:not(#_):not(#__) .menu{border-top:5px solid var(--k)!important}
+html:not(#_):not(#__) main,html:not(#_):not(#__) nav{background:transparent!important;box-shadow:none!important;border:0!important}
+html:not(#_):not(#__) #home,html:not(#_):not(#__) #home:is(button){background:none!important;border:0!important;color:var(--tx)!important}
+html:not(#_):not(#__) button.on{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important}
+}
+</style>
+</head><body><main>
 <header><button id="home" type="button"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3b9cff" stroke-width="1.8" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span><h1 id="ttl">Pusat Berbagi</h1><small>STOCKMASTER PRO · Pusat Berbagi</small></span></button><button id="reload" type="button" hidden>Muat ulang</button></header><div id="watermark" hidden></div>
 <form id="gate" hidden><input id="pin" type="password" autocomplete="off" placeholder="PIN" aria-label="PIN" maxlength="20"> <button class="on">Buka</button></form>
 <nav id="nav"></nav>
