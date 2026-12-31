@@ -35,17 +35,16 @@ self.addEventListener("fetch", e => {
  const localAsset=u.origin===location.origin&&(r.mode==="navigate"||/\.(?:html|js|css)$/.test(u.pathname));
  if(localAsset){
   const key=(r.mode==="navigate"&&u.pathname.endsWith("/"))?new URL("./index.html",location.href).href:r.url;
-  e.respondWith((async()=>{
-   const cache=await caches.open(V);
-   const hit=await cache.match(key,{ignoreSearch:true});
-   const update=fetch(r).then(res=>{
-    if(res&&res.ok)cache.put(key,res.clone()).catch(()=>{});
-    return res;
-   });
-   /* Cache-first memberi respons langsung; jaringan memperbarui cache di belakang. */
-   if(hit){e.waitUntil(update.catch(()=>null));return hit;}
-   try{return await update;}catch(err){return r.mode==="navigate"?(await cache.match("./index.html")||Response.error()):Response.error();}
-  })());
+  const cachePromise=caches.open(V);
+  const updatePromise=cachePromise.then(cache=>fetch(r).then(res=>{
+   if(res&&res.ok)cache.put(key,res.clone()).catch(()=>{});
+   return res;
+  }));
+  e.waitUntil(updatePromise.catch(()=>null));
+  e.respondWith(cachePromise.then(cache=>cache.match(key,{ignoreSearch:true})).then(hit=>{
+   if(hit)return hit;
+   return updatePromise.catch(()=>Response.error());
+  }));
   return;
  }
  if(LIBS.test(r.url)){
