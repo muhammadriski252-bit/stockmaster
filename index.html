@@ -1593,8 +1593,8 @@ function cetakArsipSO(){
  const itemNames=[...new Set(rows.map(r=>String(r.nama||"").trim()).filter(Boolean))];
  const statusNames=[...new Set(rows.map(r=>String(r.status||"").trim()).filter(Boolean))];
  const compactList=(a,allLabel)=>a.length===0?"Tidak tersedia":a.length<=3?a.join(", "):a.slice(0,3).join(", ")+" +"+(a.length-3)+" lainnya";
- const itemLabel=f.qi?compactList(itemNames,""):"Semua barang · "+itemNames.length+" jenis";
- const statusLabel=f.st?compactList(statusNames,""):(statusNames.length?compactList(statusNames,""):"Tidak ada status");
+ const itemLabel=itemNames.length?compactList(itemNames,""):"Tidak ada barang";
+ const statusLabel=statusNames.length?compactList(statusNames,""):"Tidak ada status";
  const filters=[["Supplier",f.sup||"Semua supplier"],["Tanggal SO dijalankan",period],["Nomor SO",noLabel],["Barang",itemLabel],["Status",statusLabel],["Cari supplier",f.qs||"—"]];
  const filterHtml=filters.map(x=>'<div class="arc-filter"><span>'+escP(x[0])+'</span><b>'+escP(x[1])+'</b></div>').join("");
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
