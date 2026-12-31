@@ -167,3 +167,20 @@ html:not(#_):not(#__) .neon>.nr .nr-ring strong{font-size:44px}
 html:not(#_):not(#__) input[type=file]{max-width:100%;min-width:0}
 @media(max-width:360px){html:not(#_):not(#__) #main .card .row>*{max-width:100%;min-width:0}}
 }
+@media screen{
+/* Ikon menu: garis putih di kotak membulat bergradasi */
+html:not(#_):not(#__) .mi{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:11px;background:linear-gradient(140deg,var(--a),var(--b));box-shadow:0 4px 10px color-mix(in srgb,var(--b) 32%,transparent)}
+html:not(#_):not(#__):not(#___) .mi svg{width:18px!important;height:18px!important;margin:0!important;color:#fff!important;stroke:currentColor}
+html:not(#_):not(#__) :is(#nav a,#pl a){display:flex;align-items:center;gap:11px}
+html:not(#_):not(#__) #nav a{padding-top:5px!important;padding-bottom:5px!important}
+html:not(#_):not(#__) #main .top h2{display:flex;align-items:center;gap:12px}
+html:not(#_):not(#__) #main .top h2>.mi{width:46px;height:46px;border-radius:15px}
+html:not(#_):not(#__):not(#___) #main .top h2>.mi svg{width:25px!important;height:25px!important}
+html:not(#_):not(#__) #bn .mi{width:28px;height:28px;border-radius:10px;margin:0 auto 2px;display:grid}
+html:not(#_):not(#__):not(#___) #bn .mi svg{width:16px!important;height:16px!important}
+@media(max-width:760px){
+ html:not(#_):not(#__) body.dr #nav a{flex-direction:column;justify-content:center;gap:8px;text-align:center}
+ html:not(#_):not(#__) body.dr #nav .mi{width:44px;height:44px;border-radius:15px}
+ html:not(#_):not(#__):not(#___) body.dr #nav .mi svg{width:23px!important;height:23px!important}
+}
+}
