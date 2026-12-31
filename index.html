@@ -1416,13 +1416,13 @@ const all=L.reduce((a,s)=>{const A=aktif(s).filter(l=>arcLine(s,l));a.items+=A.l
 return `<div class="row" style="margin:0 0 10px"><span class="tg">${L.length} sesi</span><span class="tg">${all.items} barang</span><span class="tg wa">${all.diff} selisih</span><span class="tg wa">${all.nf} diverifikasi tidak ditemukan</span><span class="tg ok">${all.rev} pernah dikoreksi</span></div><p class="mu" style="margin:0 0 8px">${L.length} sesi${L.length>100?", tampil 100 terbaru. Persempit filter.":""}</p>`+table(["No","Selesai","Snapshot","Kelompok","Barang","Selisih",""],L.slice(0,100).map(s=>{const A=aktif(s).filter(l=>arcLine(s,l)),d=A.filter(l=>phys(l)!=null&&l.sys!=null&&rnd(phys(l)-l.sys)!==0).length;return `<tr><td>${s.no}${ketTxt(s)}</td><td>${new Date(ended(s)).toLocaleDateString("id-ID")}</td><td>${s.snap}</td><td>${esc(s.sup)}</td><td>${A.length}</td><td>${d}</td><td><button class="g" style="padding:2px 10px" onclick="ui.arc='${s.id}';ui.ap=0;render()">Lihat</button> ${ketActs("sos",s.id)}</td></tr>`}).join(""))}
 function arcSet(k,v){af()[k]=v;$("al").innerHTML=arcRows()}
 /* Keputusan akhir Admin terpisah dari hasil hitung; setiap perubahan menambah riwayat. */
-function keputusanAdminTerakhir(l){const a=Array.isArray(l.keputusanAdmin)?l.keputusanAdmin:[];return a.length?a[a.length-1]:null}
+function keputusanAdminTerakhir(l){const a=Array.isArray(l.keputusanAdmin)?l.keputusanAdmin:[];if(a.length)return a[a.length-1];if(!lastRev(l)&&stat(l)[0]==="Sesuai")return{at:null,status:"Disetujui",catatan:"Otomatis disetujui: hasil fisik sesuai dengan stok sistem dan belum pernah dikoreksi.",who:"Sistem",otomatis:true};return null}
 function keputusanAdminBox(i,j){
  const so=S.sos[i],l=so&&so.lines[j],p=$("pal");
  if(!so||!so.done||!l||l.batal)return;
  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menetapkan keputusan akhir barang.");
  if(soIsLocked(so))return alert("Hasil SO sudah disahkan final. Keputusan Admin tidak dapat diubah setelah penguncian.");
- const last=keputusanAdminTerakhir(l),when=x=>new Date(x).toLocaleString("id-ID");
+ const last=keputusanAdminTerakhir(l),when=x=>x?.otomatis?"Otomatis oleh sistem":new Date(x).toLocaleString("id-ID");
  p.hidden=false;p.onclick=null;
  p.innerHTML=`<div class="pb"><b>Keputusan Akhir Admin</b><p class="mu">${esc(l.nama)} · ${esc(so.no)}. Keputusan ini tidak mengubah jumlah fisik, saldo sistem, Snapshot, atau hasil hitung asli.</p>
  <label style="display:block;margin-bottom:8px">Keputusan<br><select id="ka_status" style="width:100%"><option>Disetujui</option><option>Perlu Tindak Lanjut</option><option>Dikecualikan dengan alasan</option></select></label>
