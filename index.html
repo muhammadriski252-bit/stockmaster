@@ -1591,7 +1591,7 @@ function cetakArsipSO(){
  const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
  const bodyHtml=rows.length?rows.map(r=>'<tr>'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
  el.innerHTML='<div class="arc-print-tools"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="secondary" onclick="document.getElementById(\'arc-print-root\').remove();document.getElementById(\'arc-print-style\')?.remove()">Kembali</button><span>'+rows.length.toLocaleString("id-ID")+' baris laporan</span></div>'+
- '<header class="arc-report-head"><div class="arc-brand"><div class="arc-brand-mark">SM</div><div><b>STOCKMASTER PRO</b><small>LAPORAN INVENTARIS &amp; STOCK OPNAME</small></div></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
+ '<header class="arc-report-head"><div class="arc-brand"><img src="./assets/grand-toserba-logo.svg" alt="Grand Toserba — Jl. Soekarno Hatta Km. 7, Balikpapan — Telp / WA 0821-6070-2874"></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
  '<section class="arc-summary"><div><span>Total baris barang</span><b>'+rows.length.toLocaleString("id-ID")+'</b></div><div><span>Sesi Stock Opname</span><b>'+sessions.length.toLocaleString("id-ID")+'</b></div><div><span>Supplier tercakup</span><b>'+suppliers.length.toLocaleString("id-ID")+'</b></div><div><span>Kolom ditampilkan</span><b>'+selected.length.toLocaleString("id-ID")+'</b></div></section>'+
  '<section class="arc-filter-wrap"><div class="arc-section-title">RINGKASAN FILTER</div><div class="arc-filter-grid">'+filterHtml+'</div></section>'+
  '<section class="arc-table-wrap"><div class="arc-section-title">DETAIL HASIL STOCK OPNAME</div><table><thead><tr>'+headHtml+'</tr></thead><tbody>'+bodyHtml+'</tbody></table></section>'+
@@ -1605,10 +1605,8 @@ function cetakArsipSO(){
  #arc-print-root .arc-print-tools span{margin-left:auto;font-weight:700}
  #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:1500px;margin-left:auto;margin-right:auto}
  #arc-print-root .arc-report-head{background:#fff;border:1px solid #dce4ee;border-radius:12px;padding:22px 24px;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:18px}
- #arc-print-root .arc-brand{display:flex;align-items:center;gap:11px;color:#183653}
- #arc-print-root .arc-brand-mark{width:42px;height:42px;border-radius:11px;background:#e2f6f8;color:#07899a;display:grid;place-items:center;font-weight:900;font-size:17px}
- #arc-print-root .arc-brand b{display:block;font-size:15px;letter-spacing:.5px}
- #arc-print-root .arc-brand small{display:block;color:#718096;font-size:8px;letter-spacing:1px;margin-top:3px}
+ #arc-print-root .arc-brand{display:flex;align-items:center;min-width:0}
+ #arc-print-root .arc-brand img{display:block;width:100%;max-width:360px;height:auto;object-fit:contain}
  #arc-print-root .arc-report-type{text-align:center;border-left:1px solid #e4eaf1;border-right:1px solid #e4eaf1;padding:3px 16px}
  #arc-print-root .arc-report-type>span,#arc-print-root .arc-report-date>span{font-size:9px;letter-spacing:1.5px;color:#07899a;font-weight:800}
  #arc-print-root .arc-report-type h1{font-size:23px;line-height:1.2;margin:5px 0;color:#172b45}
