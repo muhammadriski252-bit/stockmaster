@@ -1580,12 +1580,84 @@ function cetakArsipSO(){
   const v=phys(l),d=v==null||l.sys==null?null:rnd(v-l.sys),ka=keputusanAdminTerakhir(l),st=stat(l)[0];
   rows.push({no:s.no,tanggal:day(ended(s)),supplier:supOf(s,l)||s.sup||"-",kode:l.kode||l.sku||"",nama:l.nama,sistem:l.sys??"-",fisik:l.auto?"0 (otomatis)":v??"-",selisih:d==null?"-":(d>0?"+":"")+d,status:st,keputusan:ka?.status||"Belum diperiksa",koreksi:lastRev(l)?"Sudah dikoreksi":"Belum dikoreksi",riwayat:(l.revisi||[]).map(x=>new Date(x.at).toLocaleString("id-ID")+" · "+x.dari+" → "+x.ke+" · "+x.alasan).join(" | ")||"-",lokasi:l.lokasi||"-",temuan:l.temuNama||"-"});
  }));
- const selected=ARC_PRINT_FIELDS.filter(x=>arcPrintCols().includes(x[0])); if(!selected.length)return alert("Pilih minimal satu kolom yang ingin dicetak."); const cols=selected.map(x=>x[1]);
+ const selected=ARC_PRINT_FIELDS.filter(x=>arcPrintCols().includes(x[0]));
+ if(!selected.length)return alert("Pilih minimal satu kolom yang ingin dicetak.");
  const root=document.getElementById("arc-print-root");if(root)root.remove();
  const el=document.createElement("section");el.id="arc-print-root";
- el.innerHTML='<div class="arc-print-tools"><button onclick="window.print()">Cetak / Simpan PDF</button><button onclick="document.getElementById(\'arc-print-root\').remove()">Kembali</button><b>'+rows.length.toLocaleString("id-ID")+' baris · '+sessions.length+' sesi</b></div><h2>Laporan Arsip Stock Opname</h2><p>Dicetak: '+new Date().toLocaleString("id-ID")+'</p><p>Filter: Supplier '+escP(f.sup||"Semua")+' · Nomor SO '+escP(f.no||"Semua")+' · Barang '+escP(f.qi||"Semua")+' · Tanggal '+escP(f.from||"awal")+' s.d. '+escP(f.to||"akhir")+' · Status '+escP(f.st||"Semua")+'</p><table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+selected.map(x=>'<td>'+escP(r[x[0]])+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
- const style=document.createElement("style");style.id="arc-print-style";style.textContent='#arc-print-root{position:fixed;inset:0;z-index:999999;overflow:auto;background:#fff;color:#111;padding:18px;font:12px Arial,sans-serif}#arc-print-root *{box-sizing:border-box}#arc-print-root table{width:100%;border-collapse:collapse}#arc-print-root th,#arc-print-root td{border:1px solid #888;padding:5px;text-align:left;vertical-align:top}#arc-print-root th{background:#eee}#arc-print-root .arc-print-tools{position:sticky;top:0;background:#fff;padding:8px 0;display:flex;gap:10px;align-items:center}#arc-print-root button{padding:8px 12px}@page{size:landscape;margin:8mm}@media print{body>*:not(#arc-print-root){display:none!important}#arc-print-root{position:static;overflow:visible;padding:0}#arc-print-root .arc-print-tools{display:none}#arc-print-root tr{break-inside:avoid;page-break-inside:avoid}}';
- document.head.appendChild(style);document.body.appendChild(el);
+ const suppliers=[...new Set(rows.map(r=>r.supplier).filter(Boolean))];
+ const period=(f.from||f.to)?(f.from||"Awal")+" — "+(f.to||"Sekarang"):"Semua tanggal";
+ const filters=[["Supplier",f.sup||"Semua supplier"],["Periode",period],["Nomor SO",f.no||"Semua"],["Barang",f.qi||"Semua barang"],["Status",f.st||"Semua status"],["Cari supplier",f.qs||"—"]];
+ const filterHtml=filters.map(x=>'<div class="arc-filter"><span>'+escP(x[0])+'</span><b>'+escP(x[1])+'</b></div>').join("");
+ const headHtml=selected.map(x=>'<th class="c-'+x[0]+'">'+escP(x[1])+'</th>').join("");
+ const bodyHtml=rows.length?rows.map(r=>'<tr>'+selected.map(x=>'<td class="c-'+x[0]+'">'+escP(r[x[0]])+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+selected.length+'" class="arc-empty">Tidak ada barang yang cocok dengan filter.</td></tr>';
+ el.innerHTML='<div class="arc-print-tools"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="secondary" onclick="document.getElementById(\'arc-print-root\').remove();document.getElementById(\'arc-print-style\')?.remove()">Kembali</button><span>'+rows.length.toLocaleString("id-ID")+' baris laporan</span></div>'+
+ '<header class="arc-report-head"><div class="arc-brand"><div class="arc-brand-mark">SM</div><div><b>STOCKMASTER PRO</b><small>LAPORAN INVENTARIS &amp; STOCK OPNAME</small></div></div><div class="arc-report-type"><span>LAPORAN</span><h1>Arsip Stock Opname</h1><p>Rekap hasil pemeriksaan dan keputusan admin</p></div><div class="arc-report-date"><span>TANGGAL CETAK</span><b>'+escP(new Date().toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}))+'</b><small>'+escP(new Date().toLocaleTimeString("id-ID"))+'</small></div></header>'+
+ '<section class="arc-summary"><div><span>Total baris barang</span><b>'+rows.length.toLocaleString("id-ID")+'</b></div><div><span>Sesi Stock Opname</span><b>'+sessions.length.toLocaleString("id-ID")+'</b></div><div><span>Supplier tercakup</span><b>'+suppliers.length.toLocaleString("id-ID")+'</b></div><div><span>Kolom ditampilkan</span><b>'+selected.length.toLocaleString("id-ID")+'</b></div></section>'+
+ '<section class="arc-filter-wrap"><div class="arc-section-title">RINGKASAN FILTER</div><div class="arc-filter-grid">'+filterHtml+'</div></section>'+
+ '<section class="arc-table-wrap"><div class="arc-section-title">DETAIL HASIL STOCK OPNAME</div><table><thead><tr>'+headHtml+'</tr></thead><tbody>'+bodyHtml+'</tbody></table></section>'+
+ '<footer class="arc-report-foot"><span>STOCKMASTER PRO · Arsip Stock Opname</span><span>Dokumen dibuat otomatis dari data arsip yang tersimpan</span></footer>';
+ const style=document.createElement("style");style.id="arc-print-style";style.textContent=`
+ #arc-print-root{position:fixed;inset:0;z-index:999999;overflow:auto;background:#eef2f7;color:#172334;padding:26px;font:12px/1.45 Inter,Arial,sans-serif}
+ #arc-print-root *{box-sizing:border-box}
+ #arc-print-root .arc-print-tools{position:sticky;top:0;z-index:2;background:#172b45;color:#fff;padding:11px 14px;border-radius:10px;display:flex;gap:10px;align-items:center;margin:0 auto 18px;max-width:1500px;box-shadow:0 4px 14px #172b4526}
+ #arc-print-root .arc-print-tools button{border:0;border-radius:7px;background:#16a6b8;color:#fff;padding:9px 15px;font-weight:700;cursor:pointer}
+ #arc-print-root .arc-print-tools button.secondary{background:#fff;color:#172b45}
+ #arc-print-root .arc-print-tools span{margin-left:auto;font-weight:700}
+ #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:1500px;margin-left:auto;margin-right:auto}
+ #arc-print-root .arc-report-head{background:#fff;border:1px solid #dce4ee;border-radius:12px;padding:22px 24px;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:18px}
+ #arc-print-root .arc-brand{display:flex;align-items:center;gap:11px;color:#183653}
+ #arc-print-root .arc-brand-mark{width:42px;height:42px;border-radius:11px;background:#e2f6f8;color:#07899a;display:grid;place-items:center;font-weight:900;font-size:17px}
+ #arc-print-root .arc-brand b{display:block;font-size:15px;letter-spacing:.5px}
+ #arc-print-root .arc-brand small{display:block;color:#718096;font-size:8px;letter-spacing:1px;margin-top:3px}
+ #arc-print-root .arc-report-type{text-align:center;border-left:1px solid #e4eaf1;border-right:1px solid #e4eaf1;padding:3px 16px}
+ #arc-print-root .arc-report-type>span,#arc-print-root .arc-report-date>span{font-size:9px;letter-spacing:1.5px;color:#07899a;font-weight:800}
+ #arc-print-root .arc-report-type h1{font-size:23px;line-height:1.2;margin:5px 0;color:#172b45}
+ #arc-print-root .arc-report-type p{margin:0;color:#718096;font-size:11px}
+ #arc-print-root .arc-report-date{text-align:right}
+ #arc-print-root .arc-report-date b,#arc-print-root .arc-report-date small{display:block}
+ #arc-print-root .arc-report-date b{margin-top:5px;font-size:12px;color:#26384e}
+ #arc-print-root .arc-report-date small{color:#718096;margin-top:2px}
+ #arc-print-root .arc-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:13px}
+ #arc-print-root .arc-summary>div{background:#fff;border:1px solid #dce4ee;border-radius:9px;padding:11px 14px}
+ #arc-print-root .arc-summary span{display:block;color:#718096;font-size:10px}
+ #arc-print-root .arc-summary b{display:block;color:#173650;font-size:20px;margin-top:2px}
+ #arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{background:#fff;border:1px solid #dce4ee;border-radius:10px;padding:14px;margin-top:13px}
+ #arc-print-root .arc-section-title{font-size:9px;letter-spacing:1.2px;font-weight:900;color:#07899a;margin-bottom:10px}
+ #arc-print-root .arc-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #arc-print-root .arc-filter{background:#f5f8fb;border:1px solid #e7edf3;border-radius:7px;padding:7px 9px;min-width:0}
+ #arc-print-root .arc-filter span{display:block;color:#718096;font-size:9px}
+ #arc-print-root .arc-filter b{display:block;color:#26384e;font-size:11px;overflow-wrap:anywhere;margin-top:2px}
+ #arc-print-root table{width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:10px}
+ #arc-print-root th{background:#173650;color:#fff;text-align:left;font-size:9px;letter-spacing:.2px;padding:9px 7px;border-right:1px solid #ffffff24}
+ #arc-print-root td{padding:7px;border-bottom:1px solid #e5ebf1;vertical-align:top;text-align:left;overflow-wrap:anywhere;max-width:260px}
+ #arc-print-root tbody tr:nth-child(even){background:#f5f8fb}
+ #arc-print-root tbody tr:hover{background:#eaf6f8}
+ #arc-print-root .c-no,#arc-print-root .c-tanggal,#arc-print-root .c-kode,#arc-print-root .c-sistem,#arc-print-root .c-fisik,#arc-print-root .c-selisih{white-space:nowrap}
+ #arc-print-root .c-riwayat{min-width:190px}
+ #arc-print-root .arc-empty{text-align:center;padding:24px;color:#718096}
+ #arc-print-root .arc-report-foot{display:flex;justify-content:space-between;gap:12px;color:#718096;font-size:9px;padding:12px 3px}
+ @page{size:landscape;margin:10mm}
+ @media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  body>*:not(#arc-print-root){display:none!important}
+  #arc-print-root{position:static;inset:auto;overflow:visible;background:#fff;padding:0;color:#172334}
+  #arc-print-root .arc-print-tools{display:none!important}
+  #arc-print-root .arc-report-head,#arc-print-root .arc-summary,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap,#arc-print-root .arc-report-foot{max-width:none}
+  #arc-print-root .arc-report-head,#arc-print-root .arc-summary>div,#arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  #arc-print-root .arc-report-head{padding:12px 14px}
+  #arc-print-root .arc-report-type h1{font-size:19px}
+  #arc-print-root .arc-summary{gap:6px;margin-top:8px}
+  #arc-print-root .arc-summary>div{padding:7px 9px}
+  #arc-print-root .arc-summary b{font-size:15px}
+  #arc-print-root .arc-filter-wrap,#arc-print-root .arc-table-wrap{margin-top:8px;padding:9px}
+  #arc-print-root table{font-size:8.5px}
+  #arc-print-root th{background:#173650!important;color:#fff!important;padding:6px 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #arc-print-root td{padding:5px;max-width:none}
+  #arc-print-root tbody tr{break-inside:avoid;page-break-inside:avoid}
+  #arc-print-root tbody tr:nth-child(even){background:#f5f8fb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #arc-print-root .arc-report-foot{padding:7px 2px}
+ }`;
+ document.getElementById("arc-print-style")?.remove();document.head.appendChild(style);document.body.appendChild(el);
 }
 function arcPage(){const i=S.sos.findIndex(s=>s.id===ui.arc&&s.done);if(i>=0)return arcDetail(i);const f=af(),done=live("sos").filter(s=>s.done),sups=[...new Set(done.flatMap(s=>s.lines.map(l=>supOf(s,l))).filter(Boolean))].sort(),
 inp=(k,l,t)=>`<label>${l}<br><input id="af_${k}" type="${t}" value="${esc(f[k])}" oninput="arcSet('${k}',this.value)"></label>`,sel=(k,l,a,all)=>`<label>${l}<br><select id="af_${k}" onchange="arcSet('${k}',this.value)"><option value="">${all}</option>${a.map(x=>`<option${x===f[k]?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`;
