@@ -1,3 +1,14 @@
+let scannerSearchTimer=0;
+function queueScannerSearch(input){
+ scannerUI.q=input.value;
+ clearTimeout(scannerSearchTimer);
+ const start=input.selectionStart,end=input.selectionEnd;
+ scannerSearchTimer=setTimeout(()=>{
+  scannerRerender();
+  const el=document.getElementById("sc_q");
+  if(el){el.focus({preventScroll:true});try{el.setSelectionRange(start,end)}catch(e){}}
+ },180);
+}
 /* STOCKMASTER PRO — Scanner Gudang khusus.
    Penyimpanan lokal dan sinkronisasi memakai records/scans yang sudah ada.
    Tidak menulis ke katalog, Snapshot, atau saldo stok toko. */
@@ -252,34 +263,88 @@ function scannerHandleCode(mode, code){
   const so=scannerActiveSO();if(so&&typeof recordUnknownScan==="function")recordUnknownScan(so,value);
   render();toast("Kode belum teridentifikasi. Cari kandidat atau catat sebagai temuan tambahan.");
 }
-async function scannerStartCamera(mode){
-  if(scannerCameraState)return;
-  if(!navigator.mediaDevices?.getUserMedia)return toast("Browser tidak menyediakan akses kamera. Gunakan input barcode atau foto.");
-  const box=document.createElement("div");box.id="scanner-camera";
-  box.style.cssText="position:fixed;inset:0;z-index:100;background:#07101f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px";
-  box.innerHTML='<video playsinline muted style="width:min(100%,720px);max-height:72vh;border-radius:16px;background:#000"></video><p style="color:#fff;margin:0">Arahkan kamera ke label '+(mode==="location"?"lokasi":"barcode barang")+'.</p><button onclick="scannerStopCamera()">Tutup kamera</button>';
-  document.body.appendChild(box);const state=scannerCameraState={box,stop:false,mode};
-  try{state.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-    if(state.stop){state.stream.getTracks().forEach(t=>t.stop());return;}
-    const video=box.querySelector("video");video.srcObject=state.stream;await video.play();
-    let detector=null,zx=null;
-    if("BarcodeDetector" in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.length)detector=new BarcodeDetector()}catch(e){}}
-    if(!detector){try{await loadZX();zx=new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]]));}catch(e){scannerStopCamera();return toast("Pembaca barcode belum termuat. Gunakan foto atau input manual.");}}
-    const canvas=document.createElement("canvas");
-    while(!state.stop){
-      await new Promise(resolve=>setTimeout(resolve,300));if(state.stop||!video.videoWidth)continue;
-      canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0);
-      let code="";
-      try{if(detector){const hits=await detector.detect(canvas);code=hits[0]?.rawValue||"";}
-        else code=(await zx.decodeFromImageUrl(canvas.toDataURL("image/png"))).getText();}catch(e){}
-      if(code&&!state.stop){scannerStopCamera();scannerHandleCode(mode,code);break;}
-    }
-  }catch(e){scannerStopCamera();toast("Kamera tidak dapat dibuka. Izinkan akses kamera atau gunakan foto.");}
+function loadZX(){
+ if(window.ZXing?.BrowserMultiFormatReader)return Promise.resolve(window.ZXing);
+ if(window.__stockmasterZXPromise)return window.__stockmasterZXPromise;
+ window.__stockmasterZXPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+  script.async=true;
+  script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve(window.ZXing):reject(new Error("Library barcode tidak tersedia"));
+  script.onerror=()=>reject(new Error("Library barcode gagal dimuat"));
+  document.head.appendChild(script);
+ });
+ return window.__stockmasterZXPromise;
 }
+async function scannerStartCamera(mode){
+ if(scannerCameraState)return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
+  return toast("Kamera perlu HTTPS dan izin kamera browser. Buka link aplikasi melalui Chrome.");
+ const box=document.createElement("div");box.id="scanner-camera";
+ box.style.cssText="position:fixed;inset:0;z-index:100000;background:#07101f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overscroll-behavior:contain";
+ box.innerHTML='<video playsinline autoplay muted disablepictureinpicture style="width:min(100%,720px);max-height:72vh;object-fit:contain;border-radius:16px;background:#000"></video><p style="color:#fff;margin:0;text-align:center">Arahkan kamera ke label '+(mode==="location"?"lokasi":"barcode barang")+'.</p><button type="button" style="width:min(100%,360px);padding:13px;border:0;border-radius:12px;background:#1769c2;color:#fff;font-weight:700" onclick="scannerStopCamera()">Tutup kamera</button>';
+ document.body.appendChild(box);
+ const state=scannerCameraState={box,stop:false,mode,stream:null,controls:null,raf:0,detectorBusy:false,locked:false};
+ const video=box.querySelector("video");
+ try{
+  state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+  if(state.stop){state.stream.getTracks().forEach(t=>t.stop());return;}
+  video.srcObject=state.stream;
+  await video.play();
+  const handle=value=>{
+   if(!value||state.stop||state.locked)return;
+   state.locked=true;
+   scannerStopCamera();
+   scannerHandleCode(mode,value);
+  };
+  if("BarcodeDetector" in window){
+   let detector=null;
+   try{
+    const supported=await BarcodeDetector.getSupportedFormats();
+    const wanted=["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf","codabar","data_matrix"];
+    const formats=wanted.filter(x=>supported.includes(x));
+    detector=new BarcodeDetector(formats.length?{formats}:undefined);
+   }catch(e){}
+   if(detector){
+    let last=0;
+    const tick=async now=>{
+     if(state.stop)return;
+     if(!state.detectorBusy&&now-last>260&&video.readyState>=2){
+      last=now;state.detectorBusy=true;
+      try{const hits=await detector.detect(video);if(hits.length)handle(hits[0].rawValue)}catch(e){}
+      finally{state.detectorBusy=false;}
+     }
+     if(!state.stop)state.raf=requestAnimationFrame(tick);
+    };
+    state.raf=requestAnimationFrame(tick);
+    return;
+   }
+  }
+  const z=await loadZX();
+  if(state.stop)return;
+  const reader=new z.BrowserMultiFormatReader();
+  state.controls=await reader.decodeFromVideoDevice(undefined,video,(result,error)=>{
+   if(result)handle(result.getText());
+  });
+  if(state.stop)state.controls?.stop?.();
+ }catch(e){
+  scannerStopCamera();
+  const reason=e?.name==="NotAllowedError"?"Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan Chrome.":
+   e?.name==="NotFoundError"?"Kamera tidak ditemukan pada perangkat.":
+   e?.name==="NotReadableError"?"Kamera sedang dipakai aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.":
+   e?.message||"akses kamera gagal";
+  toast("Kamera tidak dapat dibuka: "+reason);
+ }
+}
+
 function scannerStopCamera(){
-  const s=scannerCameraState;if(!s)return;s.stop=true;
-  try{s.stream?.getTracks().forEach(t=>t.stop());}catch(e){}
-  s.box?.remove();scannerCameraState=null;
+ const s=scannerCameraState;if(!s)return;
+ s.stop=true;
+ try{if(s.raf)cancelAnimationFrame(s.raf)}catch(e){}
+ try{s.controls?.stop?.()}catch(e){}
+ try{s.stream?.getTracks().forEach(t=>t.stop())}catch(e){}
+ try{const v=s.box?.querySelector("video");if(v){v.pause();v.srcObject=null}}catch(e){}
+ s.box?.remove();scannerCameraState=null;
 }
 async function scannerReadBarcodeFile(input,mode){
   const file=input.files?.[0];if(!file)return;
@@ -365,7 +430,7 @@ function scannerPage(){
   '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Sesi Stock Opname</b><div class="mu" style="font-size:12px">Progres dapat dilanjutkan kapan saja selama sesi belum disahkan.</div></div><span class="tg ok">'+esc(so.no||"Sesi aktif")+'</span></div><div class="row"><select style="flex:1" onchange="scannerSetSession(this.value)">'+sessions.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===so.id?" selected":"")+'>'+esc(s.no||s.sup||"Sesi SO")+' · '+esc(s.sup||"Semua supplier")+'</option>').join("")+'</select><button class="g" onclick="go(\'Stock Opname\');ui.so=S.sos.findIndex(x=>x.id===\''+esc(so.id)+'\');render()">Buka rincian SO</button></div><div class="row"><select style="flex:1" onchange="scannerSetLocation(this.value)">'+locs.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===loc.id?" selected":"")+'>'+esc(l.kode||"")+' · '+esc(l.nama||"")+'</option>').join("")+'</select><button onclick="scannerStartCamera(\'location\')">Scan lokasi</button><label class="g" style="padding:10px 14px;border-radius:10px;cursor:pointer">Foto barcode lokasi<input type="file" accept="image/*" hidden onchange="scannerReadBarcodeFile(this,\'location\')"></label></div><div class="row" style="margin-top:4px"><span class="tg">'+esc(loc.kode||"")+'</span><span class="mu">'+esc(loc.nama||"")+'</span><span class="mu">Barcode: '+esc(loc.barcode||loc.kode||"belum diisi")+'</span></div></div>'+
   '<div class="card"><div class="row" style="justify-content:space-between"><b>Peta progres lokasi</b><span class="tg">'+locs.filter(l=>scannerRecord(so,l,false)?.status==="Selesai diperiksa").length+'/'+locs.length+' posisi selesai</span></div><div class="row" style="flex-wrap:wrap">'+locProgress+'</div></div>'+
   '<div class="dash-stats" style="margin-bottom:14px"><div class="tile"><span>Barang dicatat</span><b>'+summary.done+'</b><small>Posisi '+esc(loc.kode)+'</small></div><div class="tile"><span>Total fisik</span><b>'+summary.qty.toLocaleString("id-ID")+'</b><small>Unit pada posisi ini</small></div><div class="tile"><span>Service / Retur</span><b>'+summary.service.toLocaleString("id-ID")+'</b><small>Termasuk dalam fisik</small></div><div class="tile"><span>Perlu perhatian</span><b>'+(summary.issue+summary.zero+summary.unknown+summary.partial)+'</b><small>Rusak, nol, belum tuntas</small></div></div>'+
-  '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Identifikasi barang</b><div class="mu" style="font-size:12px">Barcode, OCR sebagai petunjuk, kandidat foto katalog, atau pencarian manual.</div></div><span class="tg">LOKASI '+esc(loc.kode||"")+'</span></div><div class="row"><input id="sc_q" style="flex:1" placeholder="Cari nama, SKU, barcode, merek..." value="'+esc(scannerUI.q)+'" oninput="scannerUI.q=this.value;scannerRerender()"><button onclick="scannerStartCamera(\'item\')">Scan barcode</button><label class="g" style="padding:10px 14px;border-radius:10px;cursor:pointer">Foto barcode<input type="file" accept="image/*" hidden onchange="scannerReadBarcodeFile(this,\'item\')"></label><label class="g" style="padding:10px 14px;border-radius:10px;cursor:pointer">OCR label<input type="file" accept="image/*" hidden onchange="scannerReadOCR(this)"></label></div>'+
+  '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Identifikasi barang</b><div class="mu" style="font-size:12px">Barcode, OCR sebagai petunjuk, kandidat foto katalog, atau pencarian manual.</div></div><span class="tg">LOKASI '+esc(loc.kode||"")+'</span></div><div class="row"><input id="sc_q" style="flex:1" placeholder="Cari nama, SKU, barcode, merek..." value="'+esc(scannerUI.q)+'" oninput="queueScannerSearch(this)"><button onclick="scannerStartCamera(\'item\')">Scan barcode</button><label class="g" style="padding:10px 14px;border-radius:10px;cursor:pointer">Foto barcode<input type="file" accept="image/*" hidden onchange="scannerReadBarcodeFile(this,\'item\')"></label><label class="g" style="padding:10px 14px;border-radius:10px;cursor:pointer">OCR label<input type="file" accept="image/*" hidden onchange="scannerReadOCR(this)"></label></div>'+
   (q?'<div style="margin-top:8px"><b class="mu">Kandidat yang cocok</b>'+(candidateHtml||'<p class="mu">Tidak ada kandidat katalog yang cocok.</p>')+'</div>':"")+
   '<div class="row" style="margin-top:8px"><input id="sc_new_code" placeholder="Kode / barcode temuan (opsional)" value="'+esc(scannerUI.code)+'"><input id="sc_new_name" placeholder="Nama barang temuan tambahan" value="'+esc(scannerUI.name)+'"><button class="g" onclick="scannerMarkAdditional()">Pilih temuan tambahan</button></div></div>'+
   '<div class="card"><div class="row" style="justify-content:space-between"><b>Input jumlah fisik</b><span class="tg">'+(old?"Data tersimpan · dapat diperbarui":"Barang belum dicatat pada posisi ini")+'</span></div>'+
