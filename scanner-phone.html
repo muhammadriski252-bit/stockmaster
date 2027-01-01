@@ -592,6 +592,9 @@ $("connect").onclick=async()=>{
   if(scannerFinished){$("finishScanner").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;msg("saveMsg","Hasil pemeriksaan sudah dikirim. Admin akan memeriksa dan melakukan koreksi melalui aplikasi utama.")}else{await startCamera("location");if(!cameraStream)cameraScanMode="item"}
  }catch(e){msg("accessMsg",e.message)}
 };
+/* judul-so:mulai */
+{const so=new URLSearchParams(location.search).get("so")||"";if(/^SO-[A-Z0-9-]{1,40}$/.test(so))document.title=so+" · Scanner Petugas"}
+/* judul-so:selesai */
 const sharedScannerCode=new URLSearchParams(location.search).get("code");
 if(sharedScannerCode){
   $("code").value=sharedScannerCode.trim().toUpperCase();
