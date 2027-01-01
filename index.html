@@ -2697,6 +2697,12 @@ anPage=function(){const sups=[...new Set([...live("suppliers").map(x=>x.nama),..
  <div class="row" style="margin:0"><select aria-label="Supplier" onchange="anSet('sup',this.value)"><option value="">Semua supplier</option>${sups.map(x=>`<option${x===AN.sup?" selected":""}>${esc(x)}</option>`).join("")}</select>
  ${AN.tab==="jadwal"?`<input type="month" aria-label="Bulan" value="${AN.bln}" onchange="if(this.value)anSet('bln',this.value)">`:AN.tab==="ubah"?`<input placeholder="Cari nama atau SKU" value="${esc(AN.q)}" oninput="anSet('q',this.value)">`:""}</div></div><div id="anb"${AN.tab==="grafik"?"":' class="card"'}></div>`};
 const renderG=render;render=function(){renderG();if(cur==="Analitik"&&$("anb"))anBody()};
+/* Ringkasan selisih di Dashboard, dari sesi SO yang sudah selesai */
+const dashSebelum=dashboardPro;dashboardPro=function(){const D=doneList(),B=new Map(),sup=[];
+ D.forEach(s=>aktif(s).forEach(l=>{const k=lkey(l),x=B.get(k)||{nama:(l.nama||l.sku||l.kode||"-")+(l.sku?" ("+l.sku+")":""),n:0};B.set(k,x);if(["kurang","lebih","nf"].includes(golong(l))){x.n++;sup.push(supOf(s,l)||"Tanpa supplier")}}));
+ const barang=[...B.values()].filter(x=>x.n).sort((a,b)=>b.n-a.n||a.nama.localeCompare(b.nama)).slice(0,5).map(x=>[x.nama,x.n]),kosong=D.length?"Tidak ada selisih.":"Muncul setelah ada sesi Stock Opname yang selesai.";
+ const panel=(judul,ket,isi)=>`<section class="dash-panel"><div class="dash-panel-head"><div><b>${judul}</b><small>${ket}</small></div><button class="g" style="padding:6px 10px;min-height:32px" onclick="go('Analitik')">Analitik</button></div>${isi}</section>`;
+ return dashSebelum()+`<div class="dash-layout">${panel("Barang paling sering selisih","Berapa kali kurang, lebih, atau tidak ditemukan; 5 teratas dari "+angka(D.length)+" sesi selesai",batang(barang,kosong))}${panel("Supplier dengan selisih terbanyak","Jumlah baris selisih di semua sesi selesai",batang(teratas(sup,5),kosong))}</div>`};
 if(cur==="Dashboard"||cur==="Analitik")render();
 </script>
 <script>
