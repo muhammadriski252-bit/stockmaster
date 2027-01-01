@@ -13,7 +13,7 @@
   const status = (ok, label) => `<span class="tg ${ok?"ok":"wa"}">${ok?"Siap":"Perlu perhatian"} · ${label}</span>`;
   function navWithCenter(){ baseNav(); const n=$x("nav"); if(n && !n.querySelector('[data-sm96-center]')) n.insertAdjacentHTML("beforeend",'<a data-sm96-center class="g" style="display:block;margin:10px 6px;padding:10px" onclick="go(\'Pusat Fitur Tambahan\')">✦ Pusat Fitur Tambahan</a>'); }
   function openPage(){ open=true; activeTab="ringkasan"; paint(); }
-  function goWithCenter(m){ if(m==="Pusat Fitur Tambahan"){ if(typeof drawer==="function")drawer(0); openPage(); return; } open=false; return baseGo(m); }
+  function goWithCenter(m,sesudah){ if(m==="Pusat Fitur Tambahan"){ if(typeof drawer==="function")drawer(0); openPage(); return; } open=false; return baseGo(m,sesudah); }
   function renderWithCenter(){ baseRender(); if(open) paint(); }
   function tab(name){activeTab=name;paint();}
   function paint(){

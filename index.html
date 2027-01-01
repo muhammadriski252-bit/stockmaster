@@ -378,7 +378,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")drawer(0)});
 let pi=0;function pal(o){drawer(0);const p=$("pal");p.hidden=!o;if(o){pi=0;p.innerHTML=`<div class="pb"><input id="pq" placeholder="Cari menu…" oninput="pi=0;pl()"><div id="pl"></div><div class="mu" style="font-size:11px;margin-top:8px">↑↓ pilih · Enter buka · Esc tutup</div></div>`;p.onclick=e=>{if(e.target===p)pal(0)};pl();$("pq").focus()}}
 function pl(){const q=$("pq").value.toLowerCase(),r=MENU.filter(m=>m.toLowerCase().includes(q));pi=Math.min(pi,Math.max(0,r.length-1));$("pl").innerHTML=r.map((m,i)=>`<a class="${i===pi?"on":""}" onclick="pal(0);go('${m}')">${m}</a>`).join("");$("pl").r=r}
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();pal(1);return}const p=$("pal");if(p.hidden)return;if(e.key==="Escape"){pal(0);return}if(!$("pq"))return;if(e.key==="ArrowDown"){pi++;pl()}else if(e.key==="ArrowUp"){pi=Math.max(0,pi-1);pl()}else if(e.key==="Enter"){const m=$("pl").r[pi];if(m){pal(0);go(m)}}});
-function go(m){const changed=cur!==m,apply=()=>{drawer(0);cur=m;ui.arc=null;ui.af=null;ui.nt=null;noteReset();ui.q="";ui.pg=0;ui.f="";ui.hist=null;if(W&&!W.busy)W=null;render()};if(changed&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.startViewTransition(apply)}else apply()}
+function go(m,sesudah){const changed=cur!==m,apply=()=>{drawer(0);cur=m;ui.arc=null;ui.af=null;ui.nt=null;noteReset();ui.q="";ui.pg=0;ui.f="";ui.hist=null;if(W&&!W.busy)W=null;render();if(sesudah)sesudah()};if(changed&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.startViewTransition(apply)}else apply()}
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.classList.add("x"),3200);setTimeout(()=>t.remove(),3700)}
 window.alert=toast;
 function ask(m,cb){const p=$("pal");p.hidden=false;p.innerHTML=`<div class="pb"><p style="margin:4px 0 14px;white-space:pre-line">${esc(m)}</p><div class="row" style="justify-content:flex-end;margin:0"><button class="g" onclick="pal(0)">Batal</button><button id="okb">Lanjutkan</button></div></div>`;$("okb").onclick=()=>{pal(0);cb()};p.onclick=e=>{if(e.target===p)pal(0)}}
@@ -1627,7 +1627,7 @@ function approvalPanel(i,so){
  return `<div class="card"><div class="row" style="justify-content:space-between"><div><b>Persetujuan dan Penguncian Hasil SO</b><div class="mu" style="font-size:12px">Tahap: <span class="tg ${badge}">${esc(stage)}</span> ${locked?"· Hasil terkunci":""}</div></div><div class="row"><button class="g" onclick="soReportCheckBox(${i})">Validasi Laporan</button><button class="g" onclick="soCompareInitialBox(${i})">Bandingkan Awal vs Final</button></div></div>
  <div class="dash-mini"><div><b>${check.counts.barang}</b><span>Barang diperiksa</span></div><div><b>${check.counts.selisih}</b><span>Selisih stok</span></div><div><b>${check.counts.keputusan}/${check.counts.barang}</b><span>Keputusan Admin</span></div></div>
  ${check.blocking.length?`<p class="er" style="font-size:12px">${check.blocking.length} masalah validasi harus diperbaiki sebelum pengesahan.</p>${finTombol(i,so)}`:check.warnings.length?`<p class="wa" style="font-size:12px">${check.warnings.length} peringatan. Periksa sebelum pengesahan.</p>`:'<p class="ok" style="font-size:12px">Validasi laporan tidak menemukan masalah penghalang.</p>'}
- <div class="row">${!locked&&stage==="Menunggu Pemeriksaan"?`<button onclick="setSOApproval(${i},'Diperiksa Admin')">Tandai Sudah Diperiksa</button>`:''}${!locked&&stage==="Diperiksa Admin"?`<button onclick="ask('Sahkan hasil SO ini? Setelah disahkan, hasil akan terkunci dan perubahan hanya dapat dilakukan melalui Koreksi Resmi.',()=>setSOApproval(${i},'Disahkan Final'))">Sahkan Hasil Final</button>`:''}${locked?'<span class="tg ok">🔒 Terkunci setelah pengesahan final</span>':''}</div>
+ <div class="row">${saranTombol(so)}${!locked&&stage==="Menunggu Pemeriksaan"?`<button onclick="setSOApproval(${i},'Diperiksa Admin')">Tandai Sudah Diperiksa</button>`:''}${!locked&&stage==="Diperiksa Admin"?`<button onclick="ask('Sahkan hasil SO ini? Setelah disahkan, hasil akan terkunci dan perubahan hanya dapat dilakukan melalui Koreksi Resmi.',()=>setSOApproval(${i},'Disahkan Final'))">Sahkan Hasil Final</button>`:''}${locked?'<span class="tg ok">🔒 Terkunci setelah pengesahan final</span>':''}</div>
  ${history.length?`<details><summary class="mu" style="cursor:pointer">Riwayat persetujuan (${history.length})</summary>${history.slice().reverse().map(x=>`<div class="mu" style="font-size:12px;margin-top:7px">${new Date(x.at).toLocaleString("id-ID")} · <b>${esc(x.stage)}</b> · ${esc(x.who||"Admin")}<br>${esc(x.note||"")}</div>`).join("")}</details>`:''}
  </div>`;
 }
@@ -2003,7 +2003,7 @@ function pairRows(){const q=(ui.prq||"").trim().toLowerCase(),all=PR(),L=all.fil
  +(D.length?`<p style="margin:14px 0 6px"><b>Terhapus (${D.length})</b></p>`+table(["No","Baris",""],D.slice(-20).reverse().map(x=>`<tr><td>${x.no}</td><td>${x.rows.length}</td><td>${sm(`pairDel('${x.id}',false)`,"Pulihkan")}</td></tr>`).join("")):"")}
 function pairSet(k,v){ui[k]=v;$("pl2").innerHTML=pairRows()}
 function pairPage(){const all=PR().filter(x=>!x.del),balanced=all.filter(x=>pairTotal(x).sisa===0).length,stale=all.filter(x=>pairStale(x).length).length,deleted=PR().filter(x=>x.del).length,sel=(v,t)=>`<option value="${v}"${(ui.prs||"")===v?" selected":""}>${t}</option>`;
- return `<div class="grid" style="margin-bottom:12px"><div class="tile"><small>Pasangan aktif</small><b style="display:block;font-size:24px">${all.length.toLocaleString("id-ID")}</b><small>${deleted} terhapus</small></div><div class="tile"><small>Total seimbang</small><b style="display:block;font-size:24px">${balanced.toLocaleString("id-ID")}</b><small>Plus dan minus sama secara total</small></div><div class="tile"><small>Perlu ditinjau</small><b style="display:block;font-size:24px">${stale.toLocaleString("id-ID")}</b><small>Sumber berubah atau tidak tersedia</small></div></div><div class="card"><b>Pasangan selisih plus-minus</b><p class="mu" style="margin:0 0 8px">Untuk analisis saja. Satu barang boleh dipasangkan dengan beberapa barang lain (satu-ke-banyak atau banyak-ke-satu). Contoh: A kurang 3 dapat dipasangkan dengan B lebih 1, C lebih 1, dan D lebih 1. Selisih asli, stok, dan Snapshot tidak berubah. Status seimbang membandingkan total plus dan minus.</p><button onclick="pairBox()">${ico("plus")} Pasangan baru</button></div><div class="card"><div class="row"><input id="pr_fq" placeholder="Cari nomor, barang, SKU, supplier, alasan" value="${esc(ui.prq)}" oninput="pairSet('prq',this.value)"><select aria-label="Filter status" onchange="pairSet('prs',this.value)">${sel("","Semua status")}${sel("seimbang","Seimbang")}${sel("belum","Belum seimbang")}</select><label>Dari<br><input type="date" value="${esc(ui.prf)}" onchange="pairSet('prf',this.value)"></label><label>Sampai<br><input type="date" value="${esc(ui.prt)}" onchange="pairSet('prt',this.value)"></label></div><div id="pl2">${pairRows()}</div></div>`}
+ return `<div class="grid" style="margin-bottom:12px"><div class="tile"><small>Pasangan aktif</small><b style="display:block;font-size:24px">${all.length.toLocaleString("id-ID")}</b><small>${deleted} terhapus</small></div><div class="tile"><small>Total seimbang</small><b style="display:block;font-size:24px">${balanced.toLocaleString("id-ID")}</b><small>Plus dan minus sama secara total</small></div><div class="tile"><small>Perlu ditinjau</small><b style="display:block;font-size:24px">${stale.toLocaleString("id-ID")}</b><small>Sumber berubah atau tidak tersedia</small></div></div><div class="card"><b>Pasangan selisih plus-minus</b><p class="mu" style="margin:0 0 8px">Untuk analisis saja. Satu barang boleh dipasangkan dengan beberapa barang lain (satu-ke-banyak atau banyak-ke-satu). Contoh: A kurang 3 dapat dipasangkan dengan B lebih 1, C lebih 1, dan D lebih 1. Selisih asli, stok, dan Snapshot tidak berubah. Status seimbang membandingkan total plus dan minus.</p><button onclick="pairBox()">${ico("plus")} Pasangan baru</button></div>${saranKartu()}<div class="card"><div class="row"><input id="pr_fq" placeholder="Cari nomor, barang, SKU, supplier, alasan" value="${esc(ui.prq)}" oninput="pairSet('prq',this.value)"><select aria-label="Filter status" onchange="pairSet('prs',this.value)">${sel("","Semua status")}${sel("seimbang","Seimbang")}${sel("belum","Belum seimbang")}</select><label>Dari<br><input type="date" value="${esc(ui.prf)}" onchange="pairSet('prf',this.value)"></label><label>Sampai<br><input type="date" value="${esc(ui.prt)}" onchange="pairSet('prt',this.value)"></label></div><div id="pl2">${pairRows()}</div></div>`}
 /* editor */
 let PD=null;
 function pairHits(){const q=PD.q.trim().toLowerCase();if(q.length<2)return"";const IM=new Map(S.items.map(x=>[x.id,x])),H=[];
@@ -2040,7 +2040,65 @@ function pairView(id){const x=PR().find(r=>r.id===id);if(!x)return;const p=$("pa
 function pairPhotos(id){const x=PR().find(r=>r.id===id),key="pr:"+id,p=$("pal"),pick=(t,c)=>`<label style="display:block;margin:8px 0">${t}<br><input type="file" accept="image/*" ${c} onchange="addPhoto('${key}',this)"></label>`,
 card=(f,d)=>`<div style="margin-bottom:10px"><img data-k="ph:${f.id}" alt="${esc(jenisFoto(f))}" style="width:100%;border-radius:12px">${capFoto(f)}<button class="g" onclick="${d?`delPhoto('${f.id}',false)`:`askPhoto('${f.id}')`}">${d?"Pulihkan":"Hapus"}</button></div>`;
  if(!x)return;const L=photos(key),D=S.photos.filter(f=>f.item===key&&f.del);p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb"><b>Foto bukti: ${x.no}</b>${pick("Ambil dari kamera",'capture="environment"')}${pick("Pilih dari galeri","")}${L.map(f=>card(f,0)).join("")||'<p class="mu">Belum ada foto.</p>'}${D.length?"<b>Foto terhapus</b>"+D.map(f=>card(f,1)).join(""):""}<div class="row" style="justify-content:flex-end;margin:0"><button class="g" onclick="pairView('${x.id}')">Kembali</button><button class="g" onclick="pal(0)">Tutup</button></div></div>`;loadImgs()}
-function pairFrom(i,j){const s=S.sos[i];if(!s||!s.done)return;go("Penanganan Barang");ui.nt="pasangan";render();pairBox();pairAdd(soKey(s,j))}
+/* saran-pasangan:mulai */
+/* Mengusulkan barang yang mungkin tertukar saat dihitung: satu sesi, satu kategori, selisih berlawanan, model mirip. */
+function saranCiri(nama,sku){
+ const teks=String(nama||"").toUpperCase().replace(/\([^)]*\)/g," "),T=teks.split(/\s+/).map(x=>x.replace(/[^A-Z0-9]/g,"")).filter(Boolean);
+ const ukuran=T.filter(x=>/^\d+X\d+(X\d+)?$/.test(x)),model=x=>x.length>=5&&/[A-Z]/.test(x)&&/\d/.test(x)&&!ukuran.includes(x);
+ const kode=T.filter(model),k=String(sku||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(model(k)&&!/^GT\d+$/.test(k))kode.push(k);
+ return{kode,ukuran:ukuran.join(),kata:new Set(T.filter(x=>x.length>1&&!kode.includes(x)))};
+}
+function saranNilai(a,b){
+ if(a.kode.length&&b.kode.length){
+  let top=0,pjg=0;
+  a.kode.forEach(x=>b.kode.forEach(y=>{let n=0;while(n<x.length&&x[n]===y[n])n++;const v=n/Math.max(x.length,y.length);if(v>top){top=v;pjg=n}}));
+  return pjg<5||top<.4?null:{v:top,kuat:top>=.55&&pjg>=6};
+ }
+ if(a.kode.length||b.kode.length)return null;
+ const sama=[...a.kata].filter(x=>b.kata.has(x)).length,v=sama/new Set([...a.kata,...b.kata]).size;
+ return sama<3||v<.5?null:{v,kuat:v>=.7&&a.ukuran===b.ukuran};
+}
+const saranTolak=()=>{try{const x=JSON.parse(localStorage.getItem("sm_saran_tolak")||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}};
+function pairSaran(soId){
+ const IM=new Map(S.items.map(x=>[x.id,x])),tolak=new Set(saranTolak()),grup=new Map(),C=[],O=[];
+ pairSources().forEach(s=>{
+  const sid=s.key.split(":")[1],it=IM.get(s.itemId);if(s.src!=="so"||!s.sel||!it||!it.kategoriId||soId&&sid!==soId)return;
+  const sisa=freeOf(s);if(!(sisa>0))return;
+  const g=sid+"|"+it.kategoriId;if(!grup.has(g))grup.set(g,{min:[],plus:[]});
+  grup.get(g)[s.sel<0?"min":"plus"].push({s,sisa,ciri:saranCiri(s.nama,s.sku),beli:Number(it.hargaBeli)||0});
+ });
+ grup.forEach(g=>g.min.forEach(a=>g.plus.forEach(b=>{
+  const id=a.s.key+"~"+b.s.key,n=saranNilai(a.ciri,b.ciri);if(!n||tolak.has(id))return;
+  C.push({id,a,b,...n,beda:Math.abs(a.beli-b.beli)/Math.max(a.beli,b.beli,1)});
+ })));
+ C.sort((x,y)=>y.kuat-x.kuat||y.v-x.v||x.beda-y.beda).forEach(c=>{
+  const jumlah=rnd(Math.min(c.a.sisa,c.b.sisa));if(!(jumlah>0))return;
+  c.a.sisa=rnd(c.a.sisa-jumlah);c.b.sisa=rnd(c.b.sisa-jumlah);
+  O.push({id:c.id,a:c.a.s,b:c.b.s,kuat:c.kuat,jumlah});
+ });
+ return O;
+}
+/* saran-pasangan:selesai */
+function saranKartu(){
+ if(pendamping())return"";const L=pairSaran(),tolak=saranTolak().length;if(!L.length&&!tolak)return"";
+ const brg=x=>`<div style="flex:1 1 220px"><span class="tg ${x.sel<0?"er":"wa"}">${sg(x.sel)}</span> <b>${esc(x.nama)}</b><div class="mu" style="font-size:12px">${esc(x.sku)}</div></div>`;
+ return `<div class="card" id="saran_psg"><b>Saran pasangan (${L.length})</b><p class="mu" style="margin:0 0 8px">Barang satu sesi dan satu kategori yang modelnya mirip, satu kurang dan satu lebih. Mungkin tertukar saat dihitung. Cek fisiknya sebelum setuju.</p>${L.slice(0,30).map(x=>`<div style="border-top:1px solid #e3e7f0;padding:10px 0"><div class="mu" style="font-size:12px;margin-bottom:6px">${esc(x.a.soNo)} · ${esc(x.a.supplier||"")} · jumlah ${x.jumlah} <span class="tg ${x.kuat?"ok":"wa"}">${x.kuat?"Sangat mirip":"Agak mirip, cek fisik"}</span></div><div class="row" style="align-items:flex-start;margin:0 0 8px">${brg(x.a)}${brg(x.b)}</div><div class="row" style="margin:0"><button onclick="saranPakai('${esc(x.id)}',true)">Setuju</button><button class="g" onclick="saranPakai('${esc(x.id)}',false)">Ubah dulu</button><button class="g" onclick="saranLewati('${esc(x.id)}')">Bukan pasangan</button></div></div>`).join("")||'<p class="mu">Tidak ada saran tersisa.</p>'}${L.length>30?`<p class="mu">${L.length-30} saran lain muncul setelah ini selesai.</p>`:""}${tolak?`<button class="g" style="padding:2px 10px" onclick="saranUlang()">Tampilkan lagi yang dilewati (${tolak})</button>`:""}</div>`;
+}
+/* Memakai editor pasangan yang sudah ada agar semua pemeriksaan dan catatan auditnya sama. */
+function saranPakai(id,simpan){
+ const x=pairSaran().find(r=>r.id===id);if(!x){render();return toast("Saran ini sudah tidak berlaku.")}
+ pairBox();if(!PD)return;pairAdd(x.a.key);pairAdd(x.b.key);
+ if(PD.rows.length!==2){PD=null;pal(0);return render()}
+ PD.rows.forEach(r=>r.jumlah=x.jumlah);pairRe();
+ $("pr_al").value="Saran aplikasi: barang serupa, kemungkinan tertukar saat dihitung";
+ if(simpan)savePair();
+}
+function saranLewati(id){try{localStorage.setItem("sm_saran_tolak",JSON.stringify([...new Set([...saranTolak(),id])]))}catch(e){return toast("Pilihan tidak bisa disimpan di perangkat ini.")}render()}
+function saranUlang(){try{localStorage.removeItem("sm_saran_tolak")}catch(e){}render()}
+function saranTombol(so){if(!so.done||pendamping())return"";const n=pairSaran(so.id).length;return n?`<button class="g" onclick="saranBuka()">Saran pasangan (${n})</button>`:""}
+function saranBuka(){go("Penanganan Barang",()=>{ui.nt="pasangan";render();$("saran_psg")?.scrollIntoView({block:"start"})})}
+function pairFrom(i,j){const s=S.sos[i];if(!s||!s.done)return;go("Penanganan Barang",()=>{ui.nt="pasangan";render();pairBox();pairAdd(soKey(s,j))})}
 window.addEventListener("online",render);window.addEventListener("offline",render);
 $("main").innerHTML='<div class="card">Menyiapkan penyimpanan dan memeriksa sesi akun…</div>';
 </script>
@@ -2453,7 +2511,7 @@ const pendamping=()=>!!AU&&AU.role!=="admin";
 const addPhoto0=addPhoto;addPhoto=function(id,inp){if(pendamping()&&!id.startsWith("so:"))return toast("Hanya Admin yang bisa melakukan ini.");return addPhoto0(id,inp)};
 
 /* Pendamping: tindakan Admin dibatasi di antarmuka. Penolakan di server wajib diverifikasi lewat RLS/RPC. */
-["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
+["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","saranPakai","saranLewati","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
 
 /* Dua orang menghitung sesi yang sama: gabungkan putaran, tidak ada yang dibuang */
 const rkey=r=>r?[r.at,r.v,!!r.nf].join("|"):"";
