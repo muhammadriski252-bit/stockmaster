@@ -145,7 +145,9 @@ details.extra[open] summary{margin-bottom:10px}
   <div class="location-row"><div><b>Lokasi aktif</b><div id="activeLocation" class="muted">Belum scan lokasi</div></div><button id="locationScanQuick" class="secondary" type="button" aria-pressed="false">📍 Scan Lokasi</button></div>
   <label id="categoryLabel">Kategori</label><select id="category"></select>
   <input id="search" placeholder="Cari nama atau kode barang..." autocomplete="off" aria-label="Cari barang">
+  <button id="belumSaja" class="secondary" type="button" aria-pressed="false">Tampilkan yang belum dihitung</button>
   <div id="items" class="item-list"></div>
+  <div id="cekKirim" class="hidden" style="border:2px solid #3f74d8;border-radius:12px;padding:12px;margin-top:10px"></div>
   <div id="saveMsg" class="status hidden" aria-live="polite"></div>
   <div class="scanner-tools"><button id="startCamera" class="secondary" type="button">Scan Barcode (Opsional)</button><button id="stopCamera" class="secondary" type="button" disabled>Matikan Kamera</button><button id="torchToggle" class="secondary" type="button" disabled>Lampu</button></div>
   <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Gunakan kamera untuk membaca barcode barang atau mengambil foto bukti kondisi.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
@@ -220,7 +222,58 @@ function mergeLocalDraft(payload,saved){
  if(ix>=0)rows[ix]=next;else rows.push(next);ctx.stagedEntries=rows;
 }
 async function scannerHeartbeat(){if(!ctx||!code||!navigator.onLine||scannerFinished)return false;try{await call({action:"heartbeat",pendingCount:pendingRows().length});return true}catch{return false}}
-async function finishScanner(){if(!ctx)return;if(scannerFinished)return msg("saveMsg","Hasil sudah dikirim ke SO Utama. Hubungi Admin jika perlu pemeriksaan ulang.");await flushPhysicalSaves();if(!navigator.onLine)return msg("saveMsg","Perangkat harus online untuk menyelesaikan sinkronisasi.");$("finishScanner").disabled=true;try{await scanSaveChain;await syncPending();const remaining=pendingRows().length;if(remaining){$("finishScanner").disabled=false;return msg("saveMsg","Masih ada "+remaining+" antrean yang belum terkirim. Periksa koneksi lalu coba lagi.")}await call({action:"finish",pendingCount:0});scannerFinished=true;if(heartbeatTimer)clearInterval(heartbeatTimer);await stopCamera();$("save").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("finishScanner").disabled=true;$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;msg("saveMsg","Pengiriman selesai dan sinkronisasi sudah dikonfirmasi. Hasil pemeriksaan tersedia untuk Admin di aplikasi utama. Petugas tidak dapat mengoreksi hasil.");}catch(e){$("finishScanner").disabled=false;msg("saveMsg",e.message||"Konfirmasi sinkronisasi gagal.")}}
+async function finishScanner(lewati){if(!ctx)return;if(scannerFinished)return msg("saveMsg","Hasil sudah dikirim ke SO Utama. Hubungi Admin jika perlu pemeriksaan ulang.");await flushPhysicalSaves();if(!navigator.onLine)return msg("saveMsg","Perangkat harus online untuk menyelesaikan sinkronisasi.");$("finishScanner").disabled=true;try{await scanSaveChain;await syncPending();const remaining=pendingRows().length;if(remaining){$("finishScanner").disabled=false;return msg("saveMsg","Masih ada "+remaining+" antrean yang belum terkirim. Periksa koneksi lalu coba lagi.")}if(lewati!==true&&await cekPerlu()){$("finishScanner").disabled=false;return}$("cekKirim").classList.add("hidden");$("belumSaja").classList.add("hidden");await call({action:"finish",pendingCount:0});scannerFinished=true;if(heartbeatTimer)clearInterval(heartbeatTimer);await stopCamera();$("save").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("finishScanner").disabled=true;$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;msg("saveMsg","Pengiriman selesai dan sinkronisasi sudah dikonfirmasi. Hasil pemeriksaan tersedia untuk Admin di aplikasi utama. Petugas tidak dapat mengoreksi hasil.");}catch(e){$("finishScanner").disabled=false;msg("saveMsg",e.message||"Konfirmasi sinkronisasi gagal.")}}
+/* cek-kirim:mulai */
+/* Sebelum hasil dikirim: ingatkan barang yang belum dihitung, dan minta satu kali hitung ulang untuk yang berbeda dari sistem. */
+let hanyaBelum=false;
+function cekBaris(){const S=(ctx?.stagedEntries||[]).filter(x=>!x.deletedAt&&x.itemId),k=x=>x.itemId+"|"+x.locationId,P=pendingRows().filter(x=>x.itemId),ada=new Set(P.map(k));return S.filter(x=>!ada.has(k(x))).concat(P)}
+function cekBelum(){const ada=new Set(cekBaris().map(x=>String(x.itemId)));return(ctx?.items||[]).filter(x=>!ada.has(String(x.id)))}
+const cekKunci=()=>"stockmaster_scanner_ulang_v1:"+String(ctx?.so?.id||"");
+function cekIngat(){try{return JSON.parse(localStorage.getItem(cekKunci())||"{}")||{}}catch{return {}}}
+function cekCatat(itemId,total){const o=cekIngat();o[itemId]=total;try{localStorage.setItem(cekKunci(),JSON.stringify(o))}catch{}}
+function cekUlang(){
+ const sudah=cekIngat(),G=new Map();cekBaris().forEach(x=>{const k=String(x.itemId);if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+ return(ctx?.items||[]).map(item=>({item,baris:G.get(String(item.id))||[]})).filter(x=>{if(!x.baris.length)return false;const t=x.baris.reduce((n,b)=>n+(Number(b.quantity)||0),0);return t!==(Number(x.item.systemStock)||0)&&sudah[x.item.id]!==t});
+}
+function cekMuatan(item,b,quantity,petugas){
+ const lama=Number(b.quantity)||0,jejak=quantity===lama?"Dihitung ulang, tetap "+lama:"Dihitung ulang: "+lama+" menjadi "+quantity;
+ return{action:"save",itemId:item.id,locationId:b.locationId,quantity,serviceQty:Math.min(Number(b.serviceQty)||0,quantity),condition:b.condition||"Normal",partial:!!b.partial,outsideWarehouse:!!b.outsideWarehouse,supplierId:item.supplierId||"",categoryId:item.categoryId||"",note:[b.note,jejak].filter(Boolean).join(" · ").slice(-500),device:"HP Petugas · "+petugas};
+}
+async function cekPerlu(){
+ const d=await call({action:"open"});if(Array.isArray(d.stagedEntries))ctx.stagedEntries=d.stagedEntries; /* hitungan HP lain ikut terbaca */
+ if(!cekBelum().length&&!cekUlang().length)return false;
+ cekGambar();return true;
+}
+function cekGambar(){
+ const B=cekBelum(),U=cekUlang(),p=$("cekKirim"),lok=id=>{const x=(ctx.locations||[]).find(z=>z.id===id);return x?[x.kode,x.nama].filter(Boolean).join(" · "):"Lokasi tidak diketahui"};
+ p.innerHTML='<b>Periksa dulu sebelum kirim</b>'+
+  (B.length?'<p style="margin:8px 0 4px"><b>'+B.length+' barang belum dihitung</b></p><div class="muted">'+B.slice(0,8).map(x=>esc(x.nama)).join("<br>")+(B.length>8?"<br>dan "+(B.length-8)+" lainnya":"")+'</div><p class="muted">Barangnya tidak ada? Isi 0.</p><button type="button" class="secondary" data-cek="belum">Hitung yang belum</button>':"")+
+  (U.length?'<p style="margin:12px 0 4px"><b>'+U.length+' barang perlu dihitung sekali lagi</b></p><p class="muted">Hitung ulang barangnya di rak, lalu isi jumlah yang dilihat sekarang.</p>'+U.map(u=>u.baris.map(b=>'<label style="display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:8px;align-items:center;margin:8px 0"><span><b>'+esc(u.item.nama)+'</b><br><span class="muted">'+esc(lok(b.locationId))+'</span></span><input type="number" min="0" step="1" inputmode="numeric" placeholder="Fisik" aria-label="Hitung ulang '+esc(u.item.nama)+'" data-ulang="'+esc(u.item.id)+'" data-rak="'+esc(b.locationId)+'"></label>').join("")).join("")+'<button type="button" data-cek="simpan">Simpan hitung ulang</button>':"")+
+  '<button type="button" class="secondary" data-cek="kirim" style="margin-top:10px">Kirim apa adanya</button><div id="cekMsg" class="status hidden" aria-live="polite"></div>';
+ p.classList.remove("hidden");p.scrollIntoView({block:"start"});
+}
+async function cekSimpan(){
+ const petugas=$("petugas").value.trim();if(!petugas)return msg("cekMsg","Isi nama petugas di bagian atas dulu.");
+ const isi=[...document.querySelectorAll("[data-ulang]")].map(e=>({id:e.dataset.ulang,rak:e.dataset.rak,v:e.value.trim()}));
+ if(isi.some(x=>x.v!==""&&!/^[0-9]+$/.test(x.v)))return msg("cekMsg","Isi angka bulat 0 atau lebih.");
+ const lengkap=cekUlang().filter(u=>u.baris.every(b=>isi.some(x=>x.id===String(u.item.id)&&x.rak===String(b.locationId)&&x.v!=="")));
+ if(!lengkap.length)return msg("cekMsg","Isi jumlahnya dulu. Barang di beberapa rak harus diisi semua raknya.");
+ document.querySelectorAll("[data-cek]").forEach(b=>b.disabled=true);
+ try{
+  for(const u of lengkap){let total=0;for(const b of u.baris){const q=Number(isi.find(x=>x.id===String(u.item.id)&&x.rak===String(b.locationId)).v),m=cekMuatan(u.item,b,q,petugas),saved=await call(m);mergeLocalDraft(m,saved);total+=q}cekCatat(u.item.id,total)}
+  renderItems();
+  if(cekBelum().length||cekUlang().length){cekGambar();msg("cekMsg",lengkap.length+" barang tersimpan. Masih ada yang perlu diperiksa.")}
+  else{$("cekKirim").classList.add("hidden");msg("saveMsg","Semua sudah diperiksa. Tekan Kirim Hasil ke SO Utama sekali lagi.");$("finishScanner").scrollIntoView({block:"center"})}
+ }catch(e){document.querySelectorAll("[data-cek]").forEach(b=>b.disabled=false);msg("cekMsg","Belum semua tersimpan: "+(e.message||"periksa koneksi")+". Coba lagi.")}
+}
+function cekHanyaBelum(ya){hanyaBelum=ya;const b=$("belumSaja");b.setAttribute("aria-pressed",String(ya));b.textContent=ya?"Tampilkan semua barang":"Tampilkan yang belum dihitung";renderItems()}
+function cekKlik(k){
+ if(k==="simpan")return cekSimpan();
+ if(k==="belum"){$("cekKirim").classList.add("hidden");$("search").value="";$("category").value="";cekHanyaBelum(true);return $("belumSaja").scrollIntoView({block:"start"})}
+ const b=cekBelum().length,u=cekUlang().length;
+ if(confirm("Kirim sekarang?\n\n"+[b?b+" barang belum dihitung":"",u?u+" barang belum dihitung ulang":""].filter(Boolean).join("\n")+"\n\nSetelah dikirim, petugas tidak bisa mengubah hasil."))return finishScanner(true);
+}
+/* cek-kirim:selesai */
 function queuePending(payload){const key=pendingKey();if(key.endsWith(":"))throw Error("Sesi Scanner belum terbaca.");let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}const identity=payload.itemId||("temp:"+(payload.itemCode||payload.code||payload.name||"").trim().toLowerCase());const ix=rows.findIndex(x=>(x.itemId||("temp:"+(x.itemCode||x.code||x.name||"").trim().toLowerCase()))===identity&&x.locationId===payload.locationId);const entry={...payload,queuedAt:new Date().toISOString()};if(ix>=0)rows[ix]=entry;else rows.push(entry);localStorage.setItem(key,JSON.stringify(rows));if(ctx?.so?.id)offlinePut("queue:"+ctx.so.id,rows);return rows.length}
 async function syncPending(){if(!ctx||!code||!navigator.onLine)return 0;const key=pendingKey();let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(rows))rows=[]}catch(e){rows=[]}if(!rows.length){const stored=await offlineGet("queue:"+ctx.so.id);if(Array.isArray(stored))rows=stored}let sent=0;for(let i=0;i<rows.length;i++){try{const payload={...rows[i],device:rows[i].device||"HP Petugas"};delete payload.queuedAt;const saved=await call(payload);mergeLocalDraft(payload,saved);sent++}catch(e){break}}const left=rows.slice(sent);try{if(left.length)localStorage.setItem(key,JSON.stringify(left));else localStorage.removeItem(key)}catch(e){}await offlinePut("queue:"+ctx.so.id,left);if(sent)msg("saveMsg",sent+" hitungan offline berhasil disinkronkan."+(left.length?" "+left.length+" masih menunggu koneksi/kode aktif.":""));if(sent&&ctx)renderItems();return sent}
 
@@ -325,7 +378,7 @@ function takeItemPhoto(itemId){
 }
 function renderItems(){
  const cid=$("category").value,q=$("search").value.toLowerCase().trim(),locationId=$("location").value;
- const rows=(ctx?.items||[]).filter(x=>(!cid||x.categoryId===cid)&&(!q||[x.nama,x.sku,x.merek,x.barcode,x.kode,...(x.barcodes||[])].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.nama||"").localeCompare(String(b.nama||""),"id",{numeric:true,sensitivity:"base"}));
+ const belum=hanyaBelum?new Set(cekBelum().map(x=>x.id)):null,rows=(ctx?.items||[]).filter(x=>(!belum||belum.has(x.id))&&(!cid||x.categoryId===cid)&&(!q||[x.nama,x.sku,x.merek,x.barcode,x.kode,...(x.barcodes||[])].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.nama||"").localeCompare(String(b.nama||""),"id",{numeric:true,sensitivity:"base"}));
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dicatat":"Scan lokasi dahulu";
@@ -589,7 +642,7 @@ $("connect").onclick=async()=>{
   await restoreOfflineQueue();await restoreOfflinePhotos();
   if(offline){msg("saveMsg","MODE OFFLINE AKTIF · Data sesi tersimpan di perangkat. Hitungan dan foto akan masuk antrean lokal sampai koneksi kembali. SO utama tetap belum berubah.");await startCamera("location");if(!cameraStream)cameraScanMode="item";return}
   await syncPending();await syncPendingPhotos();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
-  if(scannerFinished){$("finishScanner").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;msg("saveMsg","Hasil pemeriksaan sudah dikirim. Admin akan memeriksa dan melakukan koreksi melalui aplikasi utama.")}else{await startCamera("location");if(!cameraStream)cameraScanMode="item"}
+  if(scannerFinished){$("belumSaja").classList.add("hidden");$("finishScanner").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;msg("saveMsg","Hasil pemeriksaan sudah dikirim. Admin akan memeriksa dan melakukan koreksi melalui aplikasi utama.")}else{await startCamera("location");if(!cameraStream)cameraScanMode="item"}
  }catch(e){msg("accessMsg",e.message)}
 };
 /* judul-so:mulai */
@@ -604,6 +657,7 @@ if(sharedScannerCode){
 }
 
 $("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
+$("belumSaja").onclick=()=>cekHanyaBelum(!hanyaBelum);$("cekKirim").addEventListener("click",e=>{const b=e.target.closest("[data-cek]");if(b)cekKlik(b.dataset.cek)});
 $("items").addEventListener("input",e=>{const input=e.target.closest("[data-qty-for]");if(input)schedulePhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("change",e=>{const input=e.target.closest("[data-qty-for]");if(input)commitPhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("click",e=>{const btn=e.target.closest("[data-photo-for]");if(btn&&!btn.disabled)openItemCameraMode(btn.dataset.photoFor)});$("barcodeScan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(cameraScanMode==="location")scanLocationCode(e.currentTarget.value);else scanUnit(e.currentTarget.value)}});

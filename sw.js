@@ -1,6 +1,6 @@
 /* STOCKMASTER PRO: cache shell lokal agar perpindahan menu tetap cepat saat offline.
    Data Supabase/API tidak pernah masuk cache. */
-const V = "stockmaster-v86";
+const V = "stockmaster-v87";
 const SHELL = [
  "./","./index.html","./katalog.html","./scanner-phone.html",
  "./tema.css","./assets/grand-toserba-logo.png","./tema.js","./scanner.js","./advanced-features.js","./lokasi-rak.js","./lokasi-rak-suite.js",

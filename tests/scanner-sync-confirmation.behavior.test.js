@@ -65,7 +65,7 @@ describe('Konfirmasi sinkronisasi Scanner lintas perangkat', () => {
     expect(edge).toContain('connected_at:a.connected_at||now');
   });
   it('HP hanya mengonfirmasi selesai setelah antrean lokal kosong dan online', () => {
-    expect(phone).toContain('async function finishScanner()');
+    expect(phone).toContain('async function finishScanner(lewati)');
     expect(phone).toContain('if(!navigator.onLine)');
     expect(phone).toContain('await syncPending()');
     expect(phone).toContain('const remaining=pendingRows().length');
