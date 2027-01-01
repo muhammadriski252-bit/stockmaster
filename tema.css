@@ -286,3 +286,40 @@ html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l=""] button{mi
 html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip tr{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"nama nama nama nama" "kode kode sup sup" "sis fis sel sta" "kep kep aksi aksi" "put put lok tem"}
 }
 }
+/* Tab: tabel lebar lain jadi baris padat, nama di depan. */
+@media screen and (min-width:641px){
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) tr{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px 10px;padding:9px 12px;margin-bottom:6px;align-items:start}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) tr:first-child:not(.hpk-pilih){display:none}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td{grid-column:auto;font-size:13px}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td.hpk-nama{order:-1;grid-column:span 2;font-size:14px;font-weight:700}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td:is([colspan],[data-l=""]){grid-column:1/-1}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td.hpk-kosong{display:none}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td[data-l=""]{text-align:right}
+html:not(#_):not(#__):not(#___) body table.hpk:not(.hpk-arsip) td button{min-height:34px!important;padding:5px 12px!important;font-size:12px!important}
+}
+
+/* Tab: daftar hitung Stock Opname jadi baris, tanpa geser. Kolom: Kode, Nama, Sistem, Hitung, Putaran, Fisik, Status, Aksi. */
+@media screen and (min-width:761px) and (max-width:1366px){
+.sok .tw{container-type:inline-size;overflow:visible!important;border:0!important;background:none!important;box-shadow:none!important}
+html:not(#_):not(#__):not(#___) body .sok .tw table,html:not(#_):not(#__):not(#___) body .sok .tw tbody{display:block;width:100%;min-width:0}
+html:not(#_):not(#__):not(#___) body .sok .tw tr{display:grid;grid-template-columns:minmax(0,1.6fr) 52px minmax(0,1.5fr) 52px minmax(0,1fr);grid-template-areas:"nama sis hit fis sta" "kode sis hit fis aksi" "put put put put aksi";gap:2px 10px;align-items:start;margin:0 0 6px;padding:9px 12px;border:1px solid var(--edge);border-radius:16px;background:#fff}
+html:not(#_):not(#__):not(#___) body .sok .tw tr:first-child{display:none}
+html:not(#_):not(#__):not(#___) body .sok .tw tr>td{display:block;width:auto!important;min-width:0!important;max-width:none!important;padding:0!important;border:0!important;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere;font-size:13px}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(1){grid-area:kode;color:var(--mu);font-size:12px}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(2){grid-area:nama;font-size:14px;font-weight:700}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(3){grid-area:sis}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(4){grid-area:hit;display:flex;flex-wrap:wrap;gap:4px}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(5){grid-area:put}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(6){grid-area:fis}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(7){grid-area:sta}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(8){grid-area:aksi;justify-self:end;text-align:right}
+html:not(#_):not(#__):not(#___) body .sok .tw td:is(:nth-child(3),:nth-child(6)){font-size:18px;font-weight:800}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(3)::before{content:"Sistem";display:block;font-size:11px;font-weight:700;color:var(--mu)}
+html:not(#_):not(#__):not(#___) body .sok .tw td:nth-child(6)::before{content:"Fisik";display:block;font-size:11px;font-weight:700;color:var(--mu)}
+html:not(#_):not(#__):not(#___) body .sok .tw td[colspan]{grid-area:auto;grid-column:1/-1}
+html:not(#_):not(#__):not(#___) body .sok .tw td input{width:100%!important;min-width:0!important;height:44px;font-size:20px;text-align:center}
+html:not(#_):not(#__):not(#___) body .sok .tw td button{min-height:36px!important;padding:5px 10px!important;font-size:12px!important}
+@container (max-width:620px){
+html:not(#_):not(#__):not(#___) body .sok .tw tr{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"nama nama nama nama" "kode kode sta sta" "sis fis hit hit" "put put aksi aksi"}
+}
+}

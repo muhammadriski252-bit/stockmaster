@@ -48,6 +48,7 @@
   for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>{
    const n=c.colSpan>1||!h[i]?"":h[i].textContent.trim();
    if(c.dataset.l!==n)c.dataset.l=n;
+   c.classList.toggle("hpk-nama",/^(nama( barang| supplier)?|barang|supplier)$/i.test(n)&&![...r.cells].slice(0,i).some(x=>x.classList.contains("hpk-nama")));
    c.classList.toggle("hpk-kosong",/^-?$/.test(c.textContent.trim())&&!c.querySelector("button,input,select,img"));
   });
  }
@@ -57,7 +58,7 @@
    if(t.closest(".sok")||!t.rows.length||!w.clientWidth)return;
    t.classList.remove("rapat","hpk");
    const h=[...t.rows[0].cells],bisa=h.length>=3&&h.every(c=>c.tagName==="TH");
-   const arsip=h.some(c=>c.textContent.trim()==="Keputusan Admin");t.classList.toggle("hpk-arsip",arsip);
+   const judul=h.map(c=>c.textContent.trim()),arsip=judul.includes("Keputusan Admin")&&judul.includes("Putaran")&&judul.includes("Nama");t.classList.toggle("hpk-arsip",arsip);
    /* Arsip kolomnya banyak: langsung pakai susunan ringkas, jangan dijejalkan. */
    if(innerWidth>640){if(!lebar(w))return;if(!arsip){t.classList.add("rapat");if(!lebar(w))return;}}
    if(bisa){label(t,h);t.classList.remove("rapat");t.classList.add("hpk");}
