@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const html = readFileSync('index.html', 'utf8');
+const blok = /\/\* so-supplier:mulai \*\/([\s\S]*?)\/\* so-supplier:selesai \*\//.exec(html)?.[1];
+const NAMA = ['PT DYNASTI INDOMEGAH', 'PT ICONIC ELECTRONIC INDONESIA', 'PT JAYA ABADI GEMILANG', 'CV JAYA ABADI MAKASSAR', 'PT JAYA PUTRA SEMESTA', 'CV. MAS',
+  'ANEKA FASHION MKS', 'ANEKA GROSIR MKS', 'ANEKA GROSIR (PAK BAIR)', 'CV .TIMUR JAYA PRATAMA', 'PT.GUNUNG MAS (KIT)', 'PT.GUNUNG MAS (BATERAI)', 'FF JAYA TEKNIK', 'CV.BORNEO ANUGRAH JAYA'];
+const B = (supplier, kode) => ({ supplier, kode, nama: kode, stok: 1, itemId: kode, sku: kode });
+function app({ nama = NAMA, lines = [], j = 'sup', sos = [], brand = '', kode = {} } = {}) {
+  let id = 0; const log = { ask: [], audit: [], save: [], toast: [] };
+  const S = { suppliers: nama.map(n => ({ id: n, nama: n, kode: kode[n] })), snaps: [{ id: 'n', nomor: 'SNP-1', at: 'x', lines }], sos, notes: [], pairs: [], audit: [], cats: [], locs: [] };
+  const ui = {}, p = { sn: 'n', j, md: 'semua', brand, allSup: true, set: new Set(lines.map(l => l.supplier)) };
+  const ctx = { S, ui, pk: () => p, soLines: () => lines, snapSupplier: l => l.supplier, brandForSnap: () => brand, brandSuppliers: () => [...p.set], itemForSnap: () => ({}),
+    uid: () => 'u' + ++id, alert: a => log.ask.push(a), ask: (m, f) => { log.ask.push(m); log.ya = f; }, toast: t => log.toast.push(t), audit: (...a) => log.audit.push(a), save: a => log.save.push(a), render() {} };
+  return { S, ui, log, ...new Script(`(()=>{${blok};return{newSO,kodeSO,soInfo}})()`).runInNewContext(ctx) };
+}
+
+describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
+  it('mengusulkan kode pendek yang tidak kembar', () => {
+    const K = app().kodeSO(), r = NAMA.map(n => K(n).kode);
+    expect(r.slice(0, 2)).toEqual(['DYNASTI', 'ICONIC']);
+    expect(K('CV. MAS').kode).toBe('MAS');
+    expect(new Set(r).size).toBe(r.length);
+    r.forEach(k => expect(k).toMatch(/^[A-Z][A-Z0-9]{2,19}$/));
+    expect(K('CV JAYA ABADI MAKASSAR').kode).toBe('JAYAMAKASSAR');
+  });
+  it('tiga supplier menjadi tiga sesi setelah disetujui, tanpa barang hilang atau tercampur', () => {
+    const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b'), B(NAMA[0], 'c'), B(NAMA[2], 'd')], a = app({ lines });
+    a.newSO();
+    expect(a.S.sos).toHaveLength(0);
+    expect(a.log.ask[0]).toContain('SO-DYNASTI-001');
+    a.log.ya();
+    expect(a.S.sos.map(s => s.no)).toEqual(['SO-DYNASTI-001', 'SO-ICONIC-001', 'SO-JAYAGEMILANG-001']);
+    expect(a.S.sos.map(s => Array.from(s.lines, l => l.kode).join())).toEqual(['a,c', 'b', 'd']);
+    expect(Array.from(a.S.sos[0].scope.suppliers)).toEqual([NAMA[0]]);
+    expect(a.S.sos[0].sup).toBe('Supplier: ' + NAMA[0]);
+    expect(a.log.save).toEqual(['buat_so']);
+    expect(a.ui.so).toBe(null);
+    expect(a.S.suppliers[0].kode).toBe('DYNASTI');
+  });
+  it('satu supplier langsung dibuat dan dibuka; nomornya lanjut sendiri', () => {
+    const a = app({ lines: [B(NAMA[0], 'a')], sos: [{ no: 'SO-006' }, { no: 'SO-DYNASTI-004' }, { no: 'SO-ICONIC-009' }] });
+    a.newSO();
+    expect(a.S.sos.at(-1).no).toBe('SO-DYNASTI-005');
+    expect(a.ui.so).toBe(3);
+  });
+  it('memakai kode yang diisi Admin dan tidak menimpanya', () => {
+    const a = app({ lines: [B(NAMA[0], 'a')], kode: { [NAMA[0]]: 'dyn-1' } });
+    a.newSO();
+    expect(a.S.sos[0].no).toBe('SO-DYN1-001');
+    expect(a.S.suppliers[0].kode).toBe('dyn-1');
+  });
+  it('merek + supplier ikut dipecah; semua barang tetap satu sesi bernomor urut', () => {
+    const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b')], m = app({ lines, j: 'merekSup', brand: 'SHARP' });
+    m.newSO(); m.log.ya();
+    expect(m.S.sos.map(s => s.sup)).toEqual(['Merek: SHARP · Supplier: ' + NAMA[0], 'Merek: SHARP · Supplier: ' + NAMA[1]]);
+    const s = app({ lines, j: 'semua', sos: [{ no: 'SO-006' }, { no: 'SO-DYNASTI-044' }] });
+    s.newSO();
+    expect(s.S.sos.slice(2).map(x => x.no)).toEqual(['SO-007']);
+  });
+  it('supplier kosong atau belum terdaftar tetap dapat nomor yang aman', () => {
+    const a = app({ lines: [B('', 'a'), B('TOKO BARU "X"', 'b')], j: 'merekSup', brand: 'Z' });
+    a.newSO(); a.log.ya();
+    expect(a.S.sos.map(s => s.no)).toEqual(['SO-001', 'SO-TOKO-001']);
+  });
+});

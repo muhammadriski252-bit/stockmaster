@@ -47,7 +47,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('01 — membuat sesi SO dari Snapshot dan mempertahankan saldo serta identitas barang', () => {
     const S = { snaps: [{ id: 'sn1', nomor: 'SNP-001', at: '2026-12-01', lines: [] }], sos: [] };
     const p = { sn: 'sn1', j: 'semua', md: 'semua', set: new Set(), allSup: true };
-    const { sandbox } = run(inline, 'newSO', { S, nomorSO: () => 'SO-001', ui: {}, pk: () => p, soLines: () => [
+    const { sandbox } = run(inline, 'newSO', { S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
       { kode: 'K-1', nama: 'Kulkas', stok: -2, itemId: 'i1', sku: 'K-1' },
       { kode: 'S-1', nama: 'Speaker', stok: 0, itemId: 'i2', sku: 'S-1' }
     ], snapSupplier: l => l.itemId, brandForSnap: () => 'Merek A', uid: () => 'so1',
@@ -62,7 +62,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('02 — cakupan supplier sesi SO memakai supplier yang dipilih', () => {
     const S = { snaps: [{ id: 'sn1', nomor: 'SNP-001', lines: [] }], sos: [] };
     const p = { sn: 'sn1', j: 'sup', md: 'semua', set: new Set(['Supplier A']), allSup: false };
-    run(inline, 'newSO', { S, nomorSO: () => 'SO-001', ui: {}, pk: () => p, soLines: () => [
+    run(inline, 'newSO', { S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
       { kode: 'A', nama: 'Barang A', stok: 4, itemId: 'a', sku: 'A' }
     ], snapSupplier: () => 'Supplier A', brandForSnap: () => '', uid: () => 'so2',
     save: () => {}, render: () => {} });
