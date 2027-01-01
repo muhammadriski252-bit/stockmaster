@@ -210,7 +210,7 @@
    dipakai.add(kunci);
   }
   /* Blok panjang (Panduan, panel bawah Dashboard): tampil judulnya saja. */
-  const blok=halaman==="Panduan Menu"?":scope>.card":halaman==="Dashboard"?".dash-layout>.dash-panel":"";
+  const blok=halaman==="Panduan Menu"?":scope>.card":halaman==="Dashboard"?".dash-layout>.dash-panel:not([data-terbuka])":"";
   if(blok)utama.querySelectorAll(blok).forEach((k,i)=>{
    const anak=[...k.children].filter(c=>!c.classList.contains("lipat-blok"));
    if(anak.length<2)return;

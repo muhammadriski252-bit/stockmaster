@@ -358,3 +358,8 @@ html:not(#_):not(#__):not(#___) :is(.supplier-option,.pb-supplier-option):is(:ho
 html:not(#_):not(#__):not(#___) .supplier-all{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
 html:not(#_):not(#__):not(#___) .supplier-clear{background:transparent!important;color:var(--mu)!important;border-color:transparent!important}
 }
+/* Angka Tindak Lanjut di Dashboard: tombol berbentuk kotak angka */
+html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka{display:block;min-height:0;padding:10px 12px!important;text-align:left;font-weight:400;border-radius:12px!important;border:1px solid #d5dcea!important;background:#fff!important;color:#33415c!important;box-shadow:none!important;cursor:pointer}
+html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka b{color:#1e2a44!important}
+html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka span{color:#5b6884!important}
+html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka:hover{border-color:#3b74db!important;background:#f3f7ff!important}

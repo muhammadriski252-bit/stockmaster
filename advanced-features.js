@@ -278,20 +278,9 @@
   window.sm96OpenSearchResultByIndex=function(index){
     const row=globalSearchRows[Number(index)];if(!row)return;
     const {type,id}=row;
-    if(type==="Barang"){if(typeof riwayat==="function")return riwayat(id);go("Data Barang");}
-    else if(type==="Sesi SO"){
-      const i=(data().sos||[]).findIndex(x=>x&&x.id===id);
-      if(i<0)return alert("Sesi tidak ditemukan.");
-      const s=data().sos[i];
-      if(s.done){go("Arsip Opname");if(typeof ui!=="undefined")ui.arc=id;render();}
-      else{if(typeof ui!=="undefined")ui.so=i;go("Stock Opname");}
-    }
-    else if(type==="Lokasi")go("Lokasi dan Rak");
-    else if(type==="Supplier")go("Supplier");
-    else if(type==="Kategori")go("Kategori");
-    else if(type==="Snapshot")go("Snapshot Stok");
-    else if(type==="Catatan")go("Penanganan Barang");
-    else if(type==="Pemindaian"){const i=(data().sos||[]).findIndex(x=>x&&x.id===row.sessionId);if(i>=0){const s=data().sos[i];if(s.done){go("Arsip Opname");if(typeof ui!=="undefined")ui.arc=s.id;render();}else{if(typeof ui!=="undefined")ui.so=i;go("Stock Opname");}}else go("Scanner");}
+    const tuju={"Barang":"barang","Sesi SO":"so","Lokasi":"rak","Supplier":"supplier","Kategori":"kategori","Snapshot":"snapshot","Catatan":"catatan"}[type];
+    if(tuju)return sbTuju(tuju,id);
+    if(type==="Pemindaian"){if((data().sos||[]).some(x=>x&&x.id===row.sessionId))sbTuju("so",row.sessionId);else go("Scanner");}
   };
   window.sm96FilterPhotos=function(){
     const type=$x("sm96-photo-type")?.value||"",q=String($x("sm96-photo-q")?.value||"").toLocaleLowerCase("id-ID"),rows=(data().photos||[]).filter(x=>!x.del&&(!type||(x.type||"Tanpa kategori")===type)&&(!q||[x.item,x.id,x.type,x.at].some(v=>String(v||"").toLocaleLowerCase("id-ID").includes(q)))),el=$x("sm96-photo-list");if(el)el.innerHTML=photoRows(rows);

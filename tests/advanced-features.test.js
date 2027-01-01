@@ -164,8 +164,7 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
   it('pencarian global membuka sesi yang dipilih secara langsung dan memakai indeks aman', () => {
     expect(advanced).toContain('globalSearchRows=rows.slice(0,100)');
     expect(advanced).toContain('sm96OpenSearchResultByIndex');
-    expect(advanced).toContain('if(s.done){go("Arsip Opname")');
-    expect(advanced).toContain('ui.so=i;go("Stock Opname")');
+    expect(advanced).toContain('if(tuju)return sbTuju(tuju,id);');
     expect(advanced).toContain('globalSearchRows=[]');
   });
 
@@ -202,8 +201,9 @@ describe('STOCKMASTER PRO — fitur tambahan Admin', () => {
   });
 
   it('hasil pencarian Scanner membuka arsip setelah memilih sesi agar pilihan arsip tidak tertimpa navigasi', () => {
-    expect(advanced).toContain('if(s.done){go("Arsip Opname");if(typeof ui!=="undefined")ui.arc=s.id;render();}');
-    expect(advanced).toContain('else{if(typeof ui!=="undefined")ui.so=i;go("Stock Opname");}');
+    expect(advanced).toContain('sbTuju("so",row.sessionId)');
+    // go() berjalan belakangan dan mengosongkan ui.arc, jadi arsip harus dipilih di dalam callback-nya.
+    expect(advanced).not.toContain('go("Arsip Opname");if(typeof ui');
   });
 
 });
