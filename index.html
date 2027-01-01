@@ -831,12 +831,12 @@ h+=`<div class="card ${stale?"wa":""}"><b>Status cadangan</b><p style="margin:4p
 +`<div class="card"><b>Riwayat antrean</b>${table(["Waktu","Jenis","Status"],S.queue.slice(-15).reverse().map(q=>`<tr><td>${new Date(q.at).toLocaleString("id-ID")}</td><td>${q.type}${q.note?" ("+esc(q.note)+")":""}</td><td>${q.status}</td></tr>`).join(""))}</div>`}
 else if(m==="Audit Aktivitas"){
  const A=(S.audit||[]).slice().sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))),q=(ui.auditQ||"").trim().toLowerCase(),actor=ui.auditActor||"",action=ui.auditAction||"",from=ui.auditFrom||"",to=ui.auditTo||"";
- const F=A.filter(a=>{const d=String(a.at||"").slice(0,10),hay=[a.who,a.role,a.act,a.k,a.ref,JSON.stringify(a.old||{}),JSON.stringify(a.neu||{})].join(" ").toLowerCase();return(!q||hay.includes(q))&&(!actor||String(a.who||"")===actor)&&(!action||a.act===action)&&(!from||d>=from)&&(!to||d<=to)});
+ const F=A.filter(a=>{const d=String(a.at||"").slice(0,10),hay=[a.who,a.role,a.act,a.k,a.ref,JSON.stringify(a.old||{}),JSON.stringify(a.neu||{})].join(" ").toLowerCase();const cocok=()=>{let t=teksAudit.get(a);if(t===undefined){const r=ringkasAudit(a);t=[r.aksi,namaBagianAudit(a.k),r.lama,r.baru].join(" ").toLowerCase();teksAudit.set(a,t)}return t.includes(q)};return(!q||hay.includes(q)||cocok())&&(!actor||String(a.who||"")===actor)&&(!action||a.act===action)&&(!from||d>=from)&&(!to||d<=to)});
  const actors=[...new Set(A.map(a=>a.who||"Tidak diketahui"))],actions=[...new Set(A.map(a=>a.act||"Aktivitas"))];
  h+=`<section class="dash-hero" style="margin-bottom:14px"><div class="dash-hero-copy"><div class="dash-eyebrow">KEAMANAN · JEJAK PERUBAHAN</div><h2>Audit Aktivitas</h2><p>Catatan tindakan dan perubahan data yang tercatat di aplikasi. Halaman ini hanya untuk melihat; tidak mengubah data operasional.</p></div><div class="dash-hero-mark">${ico("clip")}</div></section>
  <div class="dash-stats" style="margin-bottom:14px"><div class="tile"><span>Total catatan audit</span><b>${A.length.toLocaleString("id-ID")}</b><small>Seluruh riwayat tersimpan</small></div><div class="tile"><span>Hasil filter</span><b>${F.length.toLocaleString("id-ID")}</b><small>Catatan yang cocok</small></div><div class="tile"><span>Pelaku tercatat</span><b>${actors.length.toLocaleString("id-ID")}</b><small>Identitas sesuai sesi saat pencatatan</small></div><div class="tile"><span>Jenis tindakan</span><b>${actions.length.toLocaleString("id-ID")}</b><small>Aktivitas berbeda</small></div></div>
- <div class="card"><b>Filter aktivitas</b><div class="row"><input placeholder="Cari pelaku, tindakan, menu, ID, atau perubahan" value="${esc(q)}" oninput="ui.auditQ=this.value;render();const e=document.querySelector('#main input[placeholder^="Cari pelaku"]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"><select onchange="ui.auditActor=this.value;render()"><option value="">Semua pelaku</option>${actors.map(x=>`<option${actor===x?" selected":""} value="${esc(x)}">${esc(x)}</option>`).join("")}</select><select onchange="ui.auditAction=this.value;render()"><option value="">Semua tindakan</option>${actions.map(x=>`<option${action===x?" selected":""} value="${esc(x)}">${esc(x)}</option>`).join("")}</select></div><div class="row"><label class="mu">Dari <input type="date" value="${esc(from)}" onchange="ui.auditFrom=this.value;render()"></label><label class="mu">Sampai <input type="date" value="${esc(to)}" onchange="ui.auditTo=this.value;render()"></label><button class="g" onclick="ui.auditQ=ui.auditActor=ui.auditAction=ui.auditFrom=ui.auditTo='';render()">Reset filter</button></div></div>
- <div class="card"><div class="row" style="justify-content:space-between"><b>Riwayat tindakan</b><span class="tg">${F.length} CATATAN</span></div>${F.length?table(["Waktu","Pelaku","Peran","Tindakan","Bagian","Ringkasan perubahan"],F.slice(0,500).map(a=>{const brief=v=>{if(!v||!Object.keys(v).length)return "—";return Object.entries(v).slice(0,4).map(([k,v])=>k+": "+(typeof v==="object"?JSON.stringify(v):String(v))).join(" · ")};return `<tr><td>${a.at?new Date(a.at).toLocaleString("id-ID"):"—"}</td><td>${esc(a.who||"Tidak diketahui")}</td><td>${esc(a.role||"—")}</td><td><b>${esc(a.act||"Aktivitas")}</b></td><td>${esc(a.k||"—")}</td><td><div class="mu">Sebelum: ${esc(brief(a.old))}</div><div>Sesudah: ${esc(brief(a.neu))}</div></td></tr>`}).join("")):`<div class="dash-empty">Belum ada catatan yang sesuai. Aktivitas lama yang tidak pernah dicatat tidak dapat dibuat ulang secara otomatis.</div>`}<p class="mu" style="font-size:11px;margin-bottom:0">Menampilkan maksimal 500 catatan terbaru dari hasil filter. Audit hanya mencatat tindakan yang memanggil fungsi audit; bukan rekaman layar atau log setiap klik.</p></div>`;
+ <div class="card"><b>Filter aktivitas</b><div class="row"><input placeholder="Cari pelaku, tindakan, menu, ID, atau perubahan" value="${esc(q)}" oninput="ui.auditQ=this.value;render();const e=document.querySelector('#main input[placeholder^="Cari pelaku"]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}"><select onchange="ui.auditActor=this.value;render()"><option value="">Semua pelaku</option>${actors.map(x=>`<option${actor===x?" selected":""} value="${esc(x)}">${esc(x)}</option>`).join("")}</select><select onchange="ui.auditAction=this.value;render()"><option value="">Semua tindakan</option>${actions.map(x=>`<option${action===x?" selected":""} value="${esc(x)}">${esc(namaAksiAudit(x))}</option>`).join("")}</select></div><div class="row"><label class="mu">Dari <input type="date" value="${esc(from)}" onchange="ui.auditFrom=this.value;render()"></label><label class="mu">Sampai <input type="date" value="${esc(to)}" onchange="ui.auditTo=this.value;render()"></label><button class="g" onclick="ui.auditQ=ui.auditActor=ui.auditAction=ui.auditFrom=ui.auditTo='';render()">Reset filter</button></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between"><b>Riwayat tindakan</b><span class="tg">${F.length} CATATAN</span></div>${F.length?table(["Waktu","Pelaku","Peran","Tindakan","Bagian","Ringkasan perubahan"],F.slice(0,500).map(a=>{const r=ringkasAudit(a,6);return `<tr><td>${a.at?new Date(a.at).toLocaleString("id-ID"):"—"}</td><td>${esc(a.who||"Tidak diketahui")}</td><td>${esc(a.role||"—")}</td><td><b>${esc(r.aksi)}</b></td><td>${esc(namaBagianAudit(a.k))}</td><td><div class="mu">Sebelum: ${esc(r.lama||"—")}</div><div>Sesudah: ${esc(r.baru||"—")}</div></td></tr>`}).join("")):`<div class="dash-empty">Belum ada catatan yang sesuai. Aktivitas lama yang tidak pernah dicatat tidak dapat dibuat ulang secara otomatis.</div>`}<p class="mu" style="font-size:11px;margin-bottom:0">Menampilkan maksimal 500 catatan terbaru dari hasil filter. Audit hanya mencatat tindakan yang memanggil fungsi audit; bukan rekaman layar atau log setiap klik.</p></div>`;
 }
 else if(m==="Lokasi dan Rak")h+=locPage();
 else if(m==="Arsip Opname")h+=arcPage()+sampah("sos",true);
@@ -894,27 +894,36 @@ function trashSet(q){ui.tq=String(q??"");ui.tp=0;render()}
 function trashInput(el){const v=el.value,p=el.selectionStart;ui.tq=v;ui.tp=0;render();const n=document.querySelector('input[placeholder="Cari nama barang atau SKU"]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}
 /* riwayat:mulai */
 /* Ubah satu catatan audit menjadi teks yang bisa dibaca. Hasilnya belum di-escape. */
-function ringkasAudit(a){
+const namaAksiAudit=x=>x==="sync_conflict_resolved"?"Konflik sinkronisasi diselesaikan":String(x||"Aktivitas").replace(/_/g," ");
+const namaBagianAudit=k=>({items:"Barang",suppliers:"Supplier",cats:"Kategori",locs:"Lokasi",sos:"Stock Opname",snaps:"Snapshot stok",notes:"Penanganan barang",imports:"Impor dan ekspor",photos:"Foto",pairs:"Perangkat petugas",scans:"Scanner",settings:"Pengaturan",laporan:"Laporan",backup:"Cadangan data"})[k]||k||"—";
+function ringkasAudit(a,maks=Infinity){
  const label={sku:"SKU",kode:"Kode",nama:"Nama",alias:"Alias",merek:"Merek",satuan:"Satuan",status:"Status",ukuran:"Ukuran",varian:"Varian",barcode:"Barcode",barcodes:"Barcode tambahan",catatan:"Catatan",hargaBeli:"Harga beli",hargaJual:"Harga jual",kategoriId:"Kategori",supplierId:"Supplier",lokasiId:"Lokasi",info:"Info",kapasitas:"Kapasitas",flex:"Flex",cek:"Perlu dicek"};
+ /* Kolom tanpa label: jumlahSebelumnya menjadi "Jumlah sebelumnya". */
+ const lb=k=>label[k]||(t=>t.charAt(0).toUpperCase()+t.slice(1))(String(k).replace(/_/g," ").replace(/([a-z])([A-Z])/g,(_,x,y)=>x+" "+y.toLowerCase()));
+ const master=new Map(S.suppliers.concat(S.cats,S.locs||[]).map(r=>[r.id,r.nama]));
+ const potong=x=>x.length>maks?[...x.slice(0,maks),"+"+(x.length-maks)+" kolom lain"]:x;
  const teknis=["id","del","hd"],o=a.old||{},n=a.neu||{},obj=v=>v&&typeof v==="object"&&!Array.isArray(v);
  const nilai=(k,v)=>{
   if(v===null||v===undefined||v==="")return "-";
   if(Array.isArray(v))return v.map(x=>nilai("",x)).join(", ")||"-";
-  if(obj(v))return Object.entries(v).map(([i,x])=>(label[i]||i)+": "+nilai(i,x)).join(", ")||"-";
+  if(obj(v))return Object.entries(v).map(([i,x])=>lb(i)+": "+nilai(i,x)).join(", ")||"-";
   if(typeof v==="boolean")return v?"Ya":"Tidak";
   if(k==="hargaBeli"||k==="hargaJual")return rp(v);
-  return S.suppliers.concat(S.cats,S.locs||[]).find(r=>r.id===v)?.nama??String(v);
+  if(typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)&&!isNaN(new Date(v)))return new Date(v).toLocaleString("id-ID");
+  return master.get(v)??String(v);
  };
- const baris=x=>Object.entries(x).filter(e=>!teknis.includes(e[0])).map(([k,v])=>(label[k]||k)+": "+nilai(k,v)).join(" · ");
- if(a.act!=="sync_conflict_resolved"||!obj(o.perangkat)||!obj(o.server))return {aksi:a.act,lama:baris(o),baru:baris(n)};
+ const baris=x=>potong(Object.entries(x).filter(e=>!teknis.includes(e[0])).map(([k,v])=>lb(k)+": "+nilai(k,v))).join(" · ");
+ if(a.act!=="sync_conflict_resolved"||!obj(o.perangkat)||!obj(o.server))return {aksi:namaAksiAudit(a.act),lama:baris(o),baru:baris(n)};
  /* Konflik menyimpan dua salinan data utuh: tampilkan hanya kolom yang berbeda. */
  const p=o.perangkat,s=o.server,beda=[...new Set([...Object.keys(p),...Object.keys(s)])].filter(k=>!teknis.includes(k)&&nilai(k,p[k])!==nilai(k,s[k]));
  const nama=n.nama||p.nama||s.nama;
- return {aksi:"Konflik sinkronisasi diselesaikan",
-  lama:[nama,...(beda.length?beda.map(k=>(label[k]||k)+": "+nilai(k,p[k])+" (perangkat), "+nilai(k,s[k])+" (server)"):["Hanya data teknis yang berbeda"])].filter(Boolean).join(" · "),
-  baru:beda.map(k=>(label[k]||k)+": "+nilai(k,n[k])).join(" · ")};
+ return {aksi:namaAksiAudit(a.act),
+  lama:[nama,...(beda.length?potong(beda.map(k=>lb(k)+": "+nilai(k,p[k])+" (perangkat), "+nilai(k,s[k])+" (server)")):["Hanya data teknis yang berbeda"])].filter(Boolean).join(" · "),
+  baru:potong(beda.map(k=>lb(k)+": "+nilai(k,n[k]))).join(" · ")};
 }
 /* riwayat:selesai */
+/* Teks pencarian audit disimpan per catatan, supaya mengetik di kotak cari tetap ringan. */
+const teksAudit=new WeakMap();
 function trash(k){
  const d=S[k].filter(x=>x.del).slice().sort((a,b)=>String(b.del).localeCompare(String(a.del)));
  const q=String(ui.tq||"").trim().toLocaleLowerCase("id-ID");
