@@ -39,6 +39,8 @@ function run(source, name, bindings = {}, args = []) {
   new Script(extract(source, name) + '\nglobalThis.__result = ' + name + '(...globalThis.__args);').runInNewContext(sandbox);
   return { sandbox, result: sandbox.__result };
 }
+/* newSO memakai soTambah untuk menulis sesi; keduanya dijalankan dengan kode aslinya. */
+const runNewSO = bindings => run(inline, 'newSO', { ...bindings, soTambah: (...a) => { const box = { ...bindings, __args: a }; new Script(extract(inline, 'soTambah') + '\nglobalThis.__r = soTambah(...globalThis.__args);').runInNewContext(box); return box.__r; } });
 const norm = x => String(x || '').trim().toLowerCase();
 const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const table = (h, rows) => '<table><thead>' + h.join('|') + '</thead><tbody>' + rows + '</tbody></table>';
@@ -47,7 +49,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('01 — membuat sesi SO dari Snapshot dan mempertahankan saldo serta identitas barang', () => {
     const S = { snaps: [{ id: 'sn1', nomor: 'SNP-001', at: '2026-12-01', lines: [] }], sos: [] };
     const p = { sn: 'sn1', j: 'semua', md: 'semua', set: new Set(), allSup: true };
-    const { sandbox } = run(inline, 'newSO', { S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
+    const { sandbox } = runNewSO({ S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
       { kode: 'K-1', nama: 'Kulkas', stok: -2, itemId: 'i1', sku: 'K-1' },
       { kode: 'S-1', nama: 'Speaker', stok: 0, itemId: 'i2', sku: 'S-1' }
     ], snapSupplier: l => l.itemId, brandForSnap: () => 'Merek A', uid: () => 'so1',
@@ -62,7 +64,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
   it('02 — cakupan supplier sesi SO memakai supplier yang dipilih', () => {
     const S = { snaps: [{ id: 'sn1', nomor: 'SNP-001', lines: [] }], sos: [] };
     const p = { sn: 'sn1', j: 'sup', md: 'semua', set: new Set(['Supplier A']), allSup: false };
-    run(inline, 'newSO', { S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
+    runNewSO({ S, nomorSO: () => 'SO-001', soKelompok: ls => [{ nama: p.j === 'sup' ? 'Supplier A' : null, ls }], ui: {}, pk: () => p, soLines: () => [
       { kode: 'A', nama: 'Barang A', stok: 4, itemId: 'a', sku: 'A' }
     ], snapSupplier: () => 'Supplier A', brandForSnap: () => '', uid: () => 'so2',
     save: () => {}, render: () => {} });

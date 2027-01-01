@@ -24,7 +24,6 @@ describe('Nomor Stock Opname baru', () => {
     expect(nomor({ sos: [{ no: null }, {}, { no: 'SO-abc' }, { no: 'SO-003' }], audit: [{ neu: { catatan: 'lihat SO-900 ya' } }, null], notes: [{ ref: '' }] })).toBe('SO-004');
   });
   it('dipakai saat sesi dibuat', () => {
-    expect(html).toContain('const no=nomorSO(g.kode);');
-    expect(html).toContain('S.sos.push({id:uid(),no,');
+    expect(html).toContain('const s={id:uid(),no:nomorSO(g.kode),');
   });
 });
