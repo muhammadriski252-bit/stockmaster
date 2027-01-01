@@ -639,8 +639,8 @@ const brandUI=p.j==="merekSup"?`<div style="margin-top:10px"><label class="mu">P
 const otherUI=p.j==="semua"||p.j==="merekSup"?"":`<input id="pq2" placeholder="Cari pilihan" value="${esc(p.q)}" style="margin-top:10px" oninput="pk().q=this.value;$('pko').innerHTML=soOpts()"><div id="pko" style="max-height:220px;overflow:auto;margin-top:8px">${soOpts()}</div>`;
 return `<div class="card"><div class="row" style="margin:0"><select onchange="soSet('sn',this.value)">${op(live("snaps").map(s=>[s.id,s.nomor+" ("+new Date(s.at).toLocaleDateString("id-ID")+")"]),p.sn)||"<option>Saldo Belum Tersedia</option>"}</select><select id="pj" onchange="soSet('j',this.value)">${op(JN,p.j)}</select><select id="pm" onchange="soSet('md',this.value)">${op([["semua","Semua Barang"],["ada","Barang yang Ada Stok (termasuk minus)"],["minus","Barang Minus saja"]],p.md)}</select></div>${brandUI}${otherUI}<div class="row" style="margin:10px 0 0"><button onclick="newSO()">${ico("plus")} Buat Sesi</button><span class="mu" id="pki">${soInfo()}</span></div></div>`}
 /* so-supplier:mulai */
-/* Nomor berikutnya = nomor tertinggi yang pernah tercatat + 1, agar nomor sesi yang dihapus tidak dipakai ulang. Tiap kode supplier punya urutan sendiri. */
-function nomorSO(kode){const awal="SO-"+(kode?kode+"-":"");let top=0;const lihat=v=>{v=String(v??"");if(!v.startsWith(awal))return;const m=/^\d{1,6}$/.exec(v.slice(awal.length));if(m)top=Math.max(top,Number(m[0]))};(S.sos||[]).forEach(s=>lihat(s?.no));(S.notes||[]).forEach(n=>lihat(n?.ref));(S.pairs||[]).forEach(p=>(p?.rows||[]).forEach(r=>lihat(r?.soNo)));(S.audit||[]).forEach(a=>[a?.old,a?.neu].forEach(o=>{if(o&&typeof o==="object")Object.values(o).forEach(lihat)}));return awal+String(top+1).padStart(3,"0")}
+/* Nomor berikutnya = nomor tertinggi yang masih ada + 1. Sesi di tempat sampah masih memegang nomornya karena bisa dipulihkan; yang dihapus permanen tidak. Tiap kode supplier punya urutan sendiri. */
+function nomorSO(kode){const awal="SO-"+(kode?kode+"-":"");let top=0;(S.sos||[]).forEach(s=>{const v=String(s?.no??"");if(!v.startsWith(awal))return;const m=/^\d{1,6}$/.exec(v.slice(awal.length));if(m)top=Math.max(top,Number(m[0]))});return awal+String(top+1).padStart(3,"0")}
 /* Kode SO tiap supplier: dari kolom Kode supplier bila terisi, selain itu usulan pendek dari namanya yang tidak dipakai supplier lain. */
 function kodeSO(){
  const kunci=n=>String(n||"").trim().toLocaleLowerCase("id-ID"),rapi=k=>{k=String(k||"").toUpperCase().replace(/[^A-Z0-9]/g,"");return(k&&!/^[A-Z]/.test(k)?"S"+k:k).slice(0,20)};
@@ -3211,7 +3211,31 @@ function ketEdit(k,id){const x=S[k].find(r=>r.id===id);if(!x||pendamping())retur
 function ketSimpan(k,id){const x=S[k].find(r=>r.id===id);if(!x||pendamping())return;const lama=x.ket||"";x.ket=$("ket_v").value.trim();audit("ubah",k,id,{ket:lama},{ket:x.ket});save("ubah_"+k);pal(0);render()}
 function ketHapus(k,id){const x=S[k].find(r=>r.id===id);if(!x||pendamping())return;let extra="";if(k==="snaps"){const ss=S.sos.filter(z=>!z.del&&z.snap===x.nomor),run=ss.filter(z=>!z.done);if(run.length)return alert("Snapshot "+x.nomor+" masih dipakai sesi Stock Opname yang berjalan ("+run.map(z=>z.no).join(", ")+"). Selesaikan atau hapus sesi itu dulu.");extra="\n\nRiwayat impornya ikut hilang dari daftar."+(ss.length?"\nArsip opname yang memakai snapshot ini tetap aman.":"")}ask("Hapus "+KT[k][0]+" "+x[KT[k][1]]+"? Bisa dipulihkan."+extra,()=>{x.del=new Date().toISOString();ui.so=null;ui.arc=null;if(k==="snaps")ui.snv=null;audit("hapus",k,id);save("hapus_"+k);render()})}
 function ketPulih(k,id){const x=S[k].find(r=>r.id===id);if(!x||pendamping())return;delete x.del;audit("pulihkan",k,id);save("pulihkan_"+k);render()}
-function ketHapusPermanen(k,id){if(pendamping())return;const i=S[k].findIndex(x=>x.id===id&&x.del);if(i<0)return;const x=S[k][i],label=x[KT[k][1]]||"data";if(k==="snaps"&&S.sos.some(z=>z.snap===x.nomor))return alert("Snapshot "+x.nomor+" masih dirujuk sesi Stock Opname (termasuk arsip), jadi tidak bisa dihapus permanen. Biarkan di tempat sampah.");ask("Hapus permanen "+KT[k][0]+" "+label+"?\\n\\nData ini tidak bisa dipulihkan lagi. Pastikan sesi yang dipilih memang tidak diperlukan.",()=>{buang(k,rid(x));if(k==="snaps")S.imports.filter(z=>z.nomor===label).forEach(z=>buang("imports",rid(z)));audit("hapus permanen",k,id,{nomor:label},{});save("hapus_permanen_"+k);render();toast(KT[k][0]+" dihapus permanen.")})}
+/* hapus-so:mulai */
+/* Data yang hanya milik satu SO. Pasangan yang juga memuat sumber lain tidak ikut, karena masih dipakai sumber itu. */
+function soIkutan(id){
+ const punya=r=>String(r?.key||"").startsWith("so:"+id+":"),catatan=(S.notes||[]).filter(n=>n.sourceSOId===id),scan=(S.scans||[]).filter(x=>x.soId===id);
+ const P=(S.pairs||[]).filter(p=>(p.rows||[]).some(punya)),kunci=new Set(scan.flatMap(x=>["scanloc:"+x.id,...(x.entries||[]).map(e=>"scan:"+e.id)]));
+ return{punya,catatan,scan,pasangan:P.filter(p=>p.rows.every(punya)),campur:P.filter(p=>!p.rows.every(punya)),foto:(S.photos||[]).filter(f=>kunci.has(f.item)||String(f.item||"").startsWith("so:"+id+":"))};
+}
+function soBuang(id){
+ const o=soIkutan(id);
+ o.campur.forEach(p=>p.rows.forEach(r=>{if(o.punya(r)&&!/dihapus/.test(r.soNo||""))r.soNo=(r.soNo||"SO")+" (dihapus)"}));
+ o.foto.forEach(f=>{put("ph:"+f.id,null);put("th:"+f.id,null)});
+ [["notes",o.catatan],["scans",o.scan],["pairs",o.pasangan],["photos",o.foto]].forEach(([k,L])=>L.forEach(x=>buang(k,rid(x))));
+ buang("sos",id);return o;
+}
+/* hapus-so:selesai */
+function ketHapusPermanen(k,id){
+ if(pendamping())return;const x=S[k].find(z=>z.id===id&&z.del);if(!x)return;const label=x[KT[k][1]]||"data",so=k==="sos";
+ if(k==="snaps"&&S.sos.some(z=>z.snap===x.nomor))return alert("Snapshot "+x.nomor+" masih dirujuk sesi Stock Opname (termasuk arsip), jadi tidak bisa dihapus permanen. Biarkan di tempat sampah.");
+ const o=so?soIkutan(id):null,ikut=so?[[o.scan.length,"catatan hitungan petugas"],[o.catatan.length,"catatan selisih di Penanganan Barang"],[o.pasangan.length,"pasangan plus-minus"],[o.foto.length,"foto"]].filter(z=>z[0]).map(z=>z[0]+" "+z[1]).join(", "):"";
+ ask("Hapus permanen "+KT[k][0]+" "+label+"?\n\nTerhapus di perangkat ini dan di server setelah sinkron. Tidak bisa dipulihkan lagi."+(so?(x.approval?.locked?"\n\nPERHATIAN: SO ini sudah disahkan final.":"")+(ikut?"\n\nIkut terhapus: "+ikut+".":"")+"\n\nLink petugasnya tidak berlaku lagi, dan nomornya bisa dipakai SO baru.":""),()=>{
+  if(!S[k].some(z=>z.id===id&&z.del))return render();
+  if(so)soBuang(id);else{buang(k,rid(x));S.imports.filter(z=>z.nomor===label).forEach(z=>buang("imports",rid(z)))}
+  audit("hapus permanen",k,id,{nomor:label},{});save("hapus_permanen_"+k);render();toast(KT[k][0]+" dihapus permanen.");
+ });
+}
 function sampah(k,done){const L=S[k].filter(x=>x.del&&(k!=="sos"||!!x.done===!!done));return !L.length||pendamping()?"":`<div class="card"><b>${KT[k][0]==="sesi"?"Sesi":"Snapshot"} terhapus</b>${table([KT[k][1]==="no"?"No":"Nomor","Aksi"],L.map(x=>`<tr><td>${esc(x[KT[k][1]])}${ketTxt(x)}</td><td><button class="g" style="padding:2px 10px" onclick="ketPulih('${k}','${x.id}')">Pulihkan</button> ${k==="sos"||k==="snaps"?`<button class="g" style="padding:2px 10px;color:var(--er)" onclick="ketHapusPermanen('${k}','${x.id}')">Hapus permanen</button>`:""}</td></tr>`).join(""))}</div>`}
 
 /* ---- panduan ---- */
