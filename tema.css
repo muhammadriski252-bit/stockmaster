@@ -330,3 +330,15 @@ html:not(#_):not(#__):not(#___) body #main .lipat-sembunyi{display:none!importan
 html:not(#_):not(#__):not(#___) body #main button.lipat-tombol{display:block;grid-column:1/-1;width:100%!important;margin:8px 0!important;min-height:44px!important;font-weight:800;background:#e6ecff!important;color:#1d2b4f!important;border:1px solid #c5d0f5!important}
 html:not(#_):not(#__):not(#___) body #main button.lipat-tombol[hidden]{display:none!important}
 }
+
+/* Kotak saring */
+@media screen{
+html:not(#_):not(#__):not(#___) body #main .saring{display:flex;flex-wrap:wrap;gap:8px;align-items:center;grid-column:1/-1;margin:8px 0}
+html:not(#_):not(#__):not(#___) body #main .saring input[type=search]{flex:1 1 220px!important;width:auto!important;min-width:0!important;margin:0!important;min-height:44px}
+html:not(#_):not(#__):not(#___) body #main .saring select{flex:0 1 190px!important;width:auto!important;max-width:100%!important;margin:0!important;min-height:44px}
+html:not(#_):not(#__):not(#___) body #main .saring label{display:flex;gap:6px;align-items:center;margin:0;white-space:nowrap;min-height:44px}
+html:not(#_):not(#__):not(#___) body #main .saring input[type=checkbox]{width:22px!important;height:22px!important;min-height:0!important;margin:0!important;flex:none!important}
+.saring small{font-weight:700}
+html:not(#_):not(#__):not(#___) body #main .saring-sembunyi{display:none!important}
+}
+@media screen{html:not(#_):not(#__):not(#___) body #main button.lipat-tombol{box-sizing:border-box!important;max-width:100%!important;min-width:0!important}}

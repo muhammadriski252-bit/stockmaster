@@ -119,7 +119,7 @@
   });
   /* Daftar bukan tabel: banyak anak sejenis (kartu foto, hasil petugas, lokasi, riwayat). */
   utama.querySelectorAll("*").forEach(e=>{
-   if(e.children.length<=12||e===utama||e.matches(abaikan)||e.closest("table,select,nav,svg"))return;
+   if(e.children.length<=12||e===utama||e.matches(abaikan)||e.matches(".saring")||e.closest("table,select,nav,svg"))return;
    const isi=[...e.children].filter(c=>!c.classList.contains("lipat-tombol"));
    const jenis=c=>c.tagName+"."+c.classList[0];
    const sama=isi.filter(c=>jenis(c)===jenis(isi[isi.length-1]));
@@ -136,6 +136,58 @@
   };
   return b;
  }
+ /* Saring: kotak cari + pilihan kolom, untuk daftar yang belum punya pencarian sendiri. */
+ const pilihan=new Map(),KOLOM=/^(supplier|kategori|merek|status( so)?|kondisi|rak|petugas|lokasi\/rak|alasan|jenis|sumber)$/i;
+ const PUNYA=["Data Barang","Supplier","Kategori","Katalog Foto","Laporan","Audit Aktivitas","Panduan Menu"];
+ const kepala=d=>d.induk.matches(".tw")&&d.induk.querySelector("table").rows[0]?.querySelector("th")?[...d.induk.querySelector("table").rows[0].cells].map(c=>c.textContent.trim()):[];
+ const perluSaring=(d,halaman)=>!PUNYA.includes(halaman)&&!d.induk.closest(".sok")&&!kepala(d).includes("Keputusan Admin");
+ const sel=(x,i)=>(x.cells?.[i]?.textContent||"").trim();
+ function kotakSaring(d,kunci){
+  let k=utama.querySelector('.saring[data-kunci="'+CSS.escape(kunci)+'"]');if(k)return k;
+  const simpan=pilihan.get(kunci)||{q:"",kolom:{},selisih:false};pilihan.set(kunci,simpan);
+  k=document.createElement("div");k.className="saring";k.dataset.kunci=kunci;
+  const q=document.createElement("input");q.type="search";q.placeholder="Cari di daftar ini";q.setAttribute("aria-label","Cari di daftar ini");q.value=simpan.q;
+  q.oninput=()=>{simpan.q=q.value;atur()};k.append(q);
+  kepala(d).forEach((nama,i)=>{
+   if(!KOLOM.test(nama))return;
+   const isi=[...new Set(d.isi.map(x=>sel(x,i)).filter(v=>v&&v!=="-"))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+   if(isi.length<2||isi.length>60)return;
+   const s=document.createElement("select");s.setAttribute("aria-label",nama);
+   s.add(new Option(nama+": semua",""));isi.forEach(v=>s.add(new Option(v,v)));
+   s.value=isi.includes(simpan.kolom[i])?simpan.kolom[i]:"";simpan.kolom[i]=s.value;
+   s.onchange=()=>{simpan.kolom[i]=s.value;atur()};k.append(s);
+  });
+  if(kepala(d).includes("Selisih")){
+   const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=simpan.selisih;
+   c.onchange=()=>{simpan.selisih=c.checked;atur()};l.append(c,"Selisih saja");k.append(l);
+  }
+  const n=document.createElement("small");n.setAttribute("aria-live","polite");k.append(n);
+  (utama.querySelector('.lipat-atas[data-kunci="'+CSS.escape(kunci)+'"]')||d.induk).before(k);
+  return k;
+ }
+ /* Kembalikan baris yang cocok, atau null kalau tidak sedang menyaring. */
+ function jalankan(d,k,kunci){
+  const s=pilihan.get(kunci),q=s.q.trim().toLowerCase(),kolom=Object.entries(s.kolom).filter(x=>x[1]),iS=kepala(d).indexOf("Selisih");
+  const aktif=q||kolom.length||s.selisih;
+  const ok=d.isi.filter(x=>(!q||x.textContent.toLowerCase().includes(q))&&kolom.every(([i,v])=>sel(x,+i)===v)&&(!s.selisih||!/^(0|-|)$/.test(sel(x,iS))));
+  const n=k.querySelector("small"),teks=aktif?ok.length+" dari "+d.isi.length+" cocok":"";
+  if(n.textContent!==teks)n.textContent=teks;
+  return aktif?new Set(ok):null;
+ }
+ /* Panduan: satu kotak cari untuk semua menu. */
+ let cariPanduan="";
+ function panduan(halaman){
+  let k=utama.querySelector(".saring-panduan");
+  if(halaman!=="Panduan Menu"){k?.remove();return}
+  const kartu=[...utama.querySelectorAll(":scope>.card")];if(!kartu.length)return;
+  if(!k){
+   k=document.createElement("div");k.className="saring saring-panduan";
+   const q=document.createElement("input");q.type="search";q.placeholder="Cari di panduan, misalnya: cetak, foto, supplier";q.setAttribute("aria-label","Cari di panduan");q.value=cariPanduan;
+   q.oninput=()=>{cariPanduan=q.value;atur()};k.append(q);kartu[0].before(k);
+  }
+  const q=cariPanduan.trim().toLowerCase();
+  kartu.forEach(c=>c.classList.toggle("saring-sembunyi",!!q&&!c.textContent.toLowerCase().includes(q)));
+ }
  function atur(){
   const halaman=typeof cur==="string"?cur:"",nomor={},dipakai=new Set();
   for(const d of daftar()){
@@ -143,10 +195,13 @@
    const judul=(kartu.querySelector("summary,h2,h3,.dash-panel-head b,b")?.textContent||"").replace(/\d+/g,"").trim().slice(0,40);
    const dasar=halaman+"|"+judul;nomor[dasar]=(nomor[dasar]||0)+1;
    const kunci=dasar+"|"+nomor[dasar];
-   const panjang=d.isi.length>d.batas,buka=terbuka.has(kunci);
-   d.isi.forEach((x,i)=>x.classList.toggle("lipat-sembunyi",panjang&&!buka&&i>=d.awal));
+   const panjang=d.isi.length>d.batas;
+   const saring=panjang&&perluSaring(d,halaman)?kotakSaring(d,kunci):(utama.querySelector('.saring[data-kunci="'+CSS.escape(kunci)+'"]')?.remove(),null);
+   const cocok=saring?jalankan(d,saring,kunci):null,buka=terbuka.has(kunci);
+   d.isi.forEach((x,i)=>x.classList.toggle("lipat-sembunyi",cocok?!cocok.has(x):panjang&&!buka&&i>=d.awal));
    let atas=utama.querySelector('.lipat-atas[data-kunci="'+CSS.escape(kunci)+'"]'),bawah=utama.querySelector('.lipat-bawah[data-kunci="'+CSS.escape(kunci)+'"]');
-   if(!panjang){atas?.remove();bawah?.remove();continue}
+   if(saring)dipakai.add(kunci);
+   if(!panjang||cocok){atas?.remove();bawah?.remove();continue}
    if(!atas){atas=tombol("lipat-atas",kunci);d.induk.before(atas)}
    if(!bawah){bawah=tombol("lipat-bawah",kunci);d.induk.after(bawah)}
    const teks=buka?"▲ Tutup daftar":"▼ Buka semua ("+d.isi.length+")";
@@ -166,6 +221,8 @@
    const teks=buka?"▲ Tutup":"▼ Buka";if(b.textContent!==teks)b.textContent=teks;b.setAttribute("aria-expanded",buka);
    dipakai.add(kunci);
   });
+  utama.querySelectorAll(".saring:not(.saring-panduan)").forEach(k=>{if(!dipakai.has(k.dataset.kunci))k.remove()});
+  panduan(halaman);
   utama.querySelectorAll(".lipat-tombol").forEach(b=>{if(!dipakai.has(b.dataset.kunci))b.remove()});
  }
  let antre=0;const nanti=()=>{if(!antre)antre=requestAnimationFrame(()=>{antre=0;atur()})};

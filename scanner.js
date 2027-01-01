@@ -849,7 +849,7 @@ async function cekHasil(soId){
   if(cekHasilUI.soId!==soId)Object.assign(cekHasilUI,{soId,selisih:false,q:"",buka:""});
   cekHasilTutup();
   const o=document.createElement("div");o.id="cek-hasil";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Cek hasil Scanner");
-  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama atau kode" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
+  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama, kode, rak, petugas" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
   document.body.appendChild(o);document.body.style.overflow="hidden";
   o.querySelector("[data-tutup]").onclick=cekHasilTutup;
   o.querySelector("[data-muat]").onclick=()=>cekHasil(soId);
@@ -874,7 +874,7 @@ async function cekHasil(soId){
 function cekHasilGambar(){
   const o=document.getElementById("cek-hasil");if(!o)return;
   const q=cekHasilUI.q.trim().toLowerCase(),semua=cekHasilUI.rows;
-  const rows=semua.filter(r=>(!cekHasilUI.selisih||!!r.selisih)&&(!q||(r.nama+" "+r.kode).toLowerCase().includes(q)));
+  const rows=semua.filter(r=>(!cekHasilUI.selisih||!!r.selisih)&&(!q||[r.nama,r.kode,...r.entries.flatMap(e=>[e.locationCode,e.by])].join(" ").toLowerCase().includes(q)));
   o.querySelector(".ch-jumlah").textContent=semua.length+" barang · "+semua.filter(r=>r.selisih).length+" selisih · "+semua.filter(r=>r.selisih===0).length+" sesuai · "+semua.filter(r=>r.selisih==null).length+" tanpa stok sistem";
   const angka=n=>Number(n).toLocaleString("id-ID");
   o.querySelector(".ch-isi").innerHTML=rows.length?'<div class="ch-judul"><span>Barang</span><span>Sistem</span><span>Fisik</span><span>Selisih</span></div>'+rows.map(r=>{
