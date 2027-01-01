@@ -40,23 +40,33 @@
  hias();
 })();
 
-/* HP: tandai tabel supaya tiap baris bisa jadi kartu (label diambil dari judul kolom). */
+/* Tabel tidak boleh digeser ke samping: rapatkan dulu, kalau masih lebar jadi kartu. */
 (function(){
- function label(){
-  document.querySelectorAll(".tw>table").forEach(t=>{
-   if(t.closest(".sok")||!t.rows.length)return;
-   const h=[...t.rows[0].cells];
-   if(h.length<3||!h.every(c=>c.tagName==="TH"))return;
-   if(!t.classList.contains("hpk"))t.classList.add("hpk");
-   t.rows[0].classList.toggle("hpk-pilih",!!t.rows[0].querySelector("input,select,button"));
-   for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>{
-    const n=c.colSpan>1||!h[i]?"":h[i].textContent.trim();
-    if(c.dataset.l!==n)c.dataset.l=n;
-   });
+ const lebar=w=>w.scrollWidth-w.clientWidth>1;
+ function label(t,h){
+  t.rows[0].classList.toggle("hpk-pilih",!!t.rows[0].querySelector("input,select,button"));
+  for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>{
+   const n=c.colSpan>1||!h[i]?"":h[i].textContent.trim();
+   if(c.dataset.l!==n)c.dataset.l=n;
+   c.classList.toggle("hpk-kosong",/^-?$/.test(c.textContent.trim())&&!c.querySelector("button,input,select,img"));
   });
  }
- new MutationObserver(label).observe(document.body,{childList:true,subtree:true});
- label();
+ function atur(){
+  document.querySelectorAll(".tw>table").forEach(t=>{
+   const w=t.parentElement;
+   if(t.closest(".sok")||!t.rows.length||!w.clientWidth)return;
+   t.classList.remove("rapat","hpk");
+   const h=[...t.rows[0].cells],bisa=h.length>=3&&h.every(c=>c.tagName==="TH");
+   const arsip=h.some(c=>c.textContent.trim()==="Keputusan Admin");t.classList.toggle("hpk-arsip",arsip);
+   /* Arsip kolomnya banyak: langsung pakai susunan ringkas, jangan dijejalkan. */
+   if(innerWidth>640){if(!lebar(w))return;if(!arsip){t.classList.add("rapat");if(!lebar(w))return;}}
+   if(bisa){label(t,h);t.classList.remove("rapat");t.classList.add("hpk");}
+  });
+ }
+ let antre=0;const nanti=()=>{if(!antre)antre=requestAnimationFrame(()=>{antre=0;atur()})};
+ new MutationObserver(nanti).observe(document.body,{childList:true,subtree:true});
+ addEventListener("resize",nanti);document.addEventListener("toggle",nanti,true);
+ document.fonts?.ready.then(nanti);atur();
 })();
 
 /* Scanner petugas: hitungan terisi, saring yang belum, tombol Enter lanjut ke barang berikutnya. */

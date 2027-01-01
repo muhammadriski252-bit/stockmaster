@@ -185,8 +185,8 @@ html:not(#_):not(#__):not(#___) #bn .mi svg{width:16px!important;height:16px!imp
 }
 }
 
-/* HP: tabel jadi kartu per baris. Laptop dan cetak tidak berubah. */
-@media screen and (max-width:640px){
+/* Tabel jadi kartu per baris (kelas dipasang tema.js kalau tidak muat). Cetak tidak berubah. */
+@media screen{
 html:not(#_):not(#__):not(#___) .tw:has(>table.hpk){overflow:visible;border:0;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:not(#_):not(#__):not(#___) table.hpk,html:not(#_):not(#__):not(#___) table.hpk tbody{display:block;width:100%;min-width:0}
 html:not(#_):not(#__):not(#___) table.hpk tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--edge);border-radius:16px;background:rgba(255,255,255,.88)}
@@ -198,7 +198,7 @@ html:not(#_):not(#__):not(#___) table.hpk td:empty{display:none}
 html:not(#_):not(#__):not(#___) table.hpk td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--mu);margin-bottom:2px}
 }
 @media screen{html:not(#_):not(#__) input[type=file]::file-selector-button{color:#1d2b4f!important}}
-@media screen and (max-width:640px){html:not(#_):not(#__):not(#___) table.hpk :is(tr>td,tr>th){background:transparent!important;box-shadow:none!important}}
+@media screen{html:not(#_):not(#__):not(#___) table.hpk :is(tr>td,tr>th){background:transparent!important;box-shadow:none!important}}
 
 /* Scanner petugas */
 @media screen{
@@ -246,3 +246,43 @@ html:not(#_):not(#__):not(#___) #cek-hasil .ch-koreksi input{width:100px!importa
 html:not(#_):not(#__):not(#___) #cek-hasil .ch-koreksi button{width:auto!important;margin:0!important}
 }
 @media screen{html:not(#_):not(#__):not(#___) body #cek-hasil button.ch-baris :is(span,b){color:#1f2a44!important;-webkit-text-fill-color:#1f2a44!important}html:not(#_):not(#__):not(#___) body #cek-hasil button.ch-baris small{color:#5d688a!important;-webkit-text-fill-color:#5d688a!important}}
+@media screen and (min-width:641px){
+html:not(#_):not(#__):not(#___) table.hpk tr{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+@media screen{
+html:not(#_):not(#__):not(#___) body table.rapat{width:100%!important;min-width:0!important}
+html:not(#_):not(#__):not(#___) body table.rapat :is(tr>th,tr>td){min-width:0!important;max-width:none!important;width:auto!important;padding:8px 5px!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;font-size:13px!important;letter-spacing:0!important}
+html:not(#_):not(#__):not(#___) body table.rapat th{font-size:11px!important}
+html:not(#_):not(#__):not(#___) body table.rapat :is(.tg,small,.mu){white-space:normal;font-size:11px}
+html:not(#_):not(#__):not(#___) body table.rapat button{padding:5px 8px!important;font-size:12px!important;white-space:normal}
+html:not(#_):not(#__):not(#___) body table.rapat input:not([type=checkbox]){max-width:76px;min-width:0!important}
+}
+/* Arsip Opname di tab: satu barang jadi baris pendek, tanpa geser ke samping. */
+@media screen and (min-width:641px){
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip tr{grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(38px,.5fr)) minmax(0,1.1fr) minmax(0,1.6fr);grid-template-areas:"nama sis fis sel sta kep" "kode sis fis sel sta kep" "sup put lok tem aksi aksi";gap:2px 10px;align-items:start;margin-bottom:6px;padding:9px 12px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip tr:first-child:not(.hpk-pilih){display:none}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td{grid-column:auto;font-size:13px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Nama"]{grid-area:nama;font-size:14px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Kode"]{grid-area:kode}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Supplier"]{grid-area:sup;font-size:11px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td:is([data-l="Nama"],[data-l="Kode"],[data-l="Supplier"])::before{display:none}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Sistem"]{grid-area:sis}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Fisik"]{grid-area:fis}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Selisih"]{grid-area:sel}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td:is([data-l="Sistem"],[data-l="Fisik"],[data-l="Selisih"]){font-size:18px;font-weight:800}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Status SO"]{grid-area:sta}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Keputusan Admin"]{grid-area:kep}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Keputusan Admin"]>:not(.tg){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Putaran"]{grid-area:put/put/put/lok;font-size:11px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Lokasi seharusnya"]{grid-area:lok;font-size:11px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l="Ditemukan"]{grid-area:tem;font-size:11px}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td:is([data-l="Putaran"],[data-l="Lokasi seharusnya"],[data-l="Ditemukan"]).hpk-kosong{display:none}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l=""]{grid-area:aksi;justify-self:end;text-align:right}
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip td[data-l=""] button{min-height:34px!important;padding:5px 12px!important;font-size:12px!important;margin:0 0 0 4px}
+}
+@media screen and (min-width:641px){
+.tw:has(>table.hpk-arsip){container-type:inline-size}
+@container (max-width:720px){
+html:not(#_):not(#__):not(#___) body table.hpk.hpk-arsip tr{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"nama nama nama nama" "kode kode sup sup" "sis fis sel sta" "kep kep aksi aksi" "put put lok tem"}
+}
+}
