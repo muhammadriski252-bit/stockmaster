@@ -892,15 +892,38 @@ ask(`Hapus ${KN[k]} "${x.nama}"?${used?`\nDipakai ${used} barang. Barang tidak i
 function restoreRec(k,id){const x=S[k].find(r=>r.id===id);if(!x||!x.del)return;audit("pulihkan",k,id,{del:x.del},{});delete x.del;save("pulihkan_"+KN[k]);render()}
 function trashSet(q){ui.tq=String(q??"");ui.tp=0;render()}
 function trashInput(el){const v=el.value,p=el.selectionStart;ui.tq=v;ui.tp=0;render();const n=document.querySelector('input[placeholder="Cari nama barang atau SKU"]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}
+/* riwayat:mulai */
+/* Ubah satu catatan audit menjadi teks yang bisa dibaca. Hasilnya belum di-escape. */
+function ringkasAudit(a){
+ const label={sku:"SKU",kode:"Kode",nama:"Nama",alias:"Alias",merek:"Merek",satuan:"Satuan",status:"Status",ukuran:"Ukuran",varian:"Varian",barcode:"Barcode",barcodes:"Barcode tambahan",catatan:"Catatan",hargaBeli:"Harga beli",hargaJual:"Harga jual",kategoriId:"Kategori",supplierId:"Supplier",lokasiId:"Lokasi",info:"Info",kapasitas:"Kapasitas",flex:"Flex",cek:"Perlu dicek"};
+ const teknis=["id","del","hd"],o=a.old||{},n=a.neu||{},obj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+ const nilai=(k,v)=>{
+  if(v===null||v===undefined||v==="")return "-";
+  if(Array.isArray(v))return v.map(x=>nilai("",x)).join(", ")||"-";
+  if(obj(v))return Object.entries(v).map(([i,x])=>(label[i]||i)+": "+nilai(i,x)).join(", ")||"-";
+  if(typeof v==="boolean")return v?"Ya":"Tidak";
+  if(k==="hargaBeli"||k==="hargaJual")return rp(v);
+  return S.suppliers.concat(S.cats,S.locs||[]).find(r=>r.id===v)?.nama??String(v);
+ };
+ const baris=x=>Object.entries(x).filter(e=>!teknis.includes(e[0])).map(([k,v])=>(label[k]||k)+": "+nilai(k,v)).join(" · ");
+ if(a.act!=="sync_conflict_resolved"||!obj(o.perangkat)||!obj(o.server))return {aksi:a.act,lama:baris(o),baru:baris(n)};
+ /* Konflik menyimpan dua salinan data utuh: tampilkan hanya kolom yang berbeda. */
+ const p=o.perangkat,s=o.server,beda=[...new Set([...Object.keys(p),...Object.keys(s)])].filter(k=>!teknis.includes(k)&&nilai(k,p[k])!==nilai(k,s[k]));
+ const nama=n.nama||p.nama||s.nama;
+ return {aksi:"Konflik sinkronisasi diselesaikan",
+  lama:[nama,...(beda.length?beda.map(k=>(label[k]||k)+": "+nilai(k,p[k])+" (perangkat), "+nilai(k,s[k])+" (server)"):["Hanya data teknis yang berbeda"])].filter(Boolean).join(" · "),
+  baru:beda.map(k=>(label[k]||k)+": "+nilai(k,n[k])).join(" · ")};
+}
+/* riwayat:selesai */
 function trash(k){
  const d=S[k].filter(x=>x.del).slice().sort((a,b)=>String(b.del).localeCompare(String(a.del)));
  const q=String(ui.tq||"").trim().toLocaleLowerCase("id-ID");
  const f=d.filter(x=>!q||[x.nama,x.sku,x.kode].some(v=>String(v??"").toLocaleLowerCase("id-ID").includes(q)));
  const P=50,pages=Math.max(1,Math.ceil(f.length/P));ui.tp=Math.min(ui.tp,pages-1);
  const rows=f.slice(ui.tp*P,(ui.tp+1)*P).map(x=>`<tr><td>${esc(x.nama||"-")}</td><td>${esc(x.sku||x.kode||"-")}</td><td>${new Date(x.del).toLocaleString("id-ID")}</td><td><button class="g" onclick="restoreRec('${k}','${x.id}')">Pulihkan</button></td></tr>`).join("");
- const L=(S.audit||[]).filter(a=>a.k===k).slice(-10).reverse(),j=o=>Object.entries(o||{}).filter(e=>e[0]!=="del").map(e=>e[0]+": "+(S.suppliers.concat(S.cats,S.locs||[]).find(r=>r.id===e[1])?.nama??(e[1]||"-"))).join(", ");
+ const L=(S.audit||[]).filter(a=>a.k===k).slice(-10).reverse();
  const list=`<div class="card"><div class="row" style="justify-content:space-between"><div><b>Data terhapus (${d.length})</b><div class="mu" style="font-size:12px">Urutan terbaru dahulu · 50 data per halaman</div></div></div><div class="row"><input style="flex:1;min-width:190px" placeholder="Cari nama barang atau SKU" value="${esc(ui.tq||"")}" oninput="trashInput(this)"><button class="g" onclick="trashSet('')">Reset</button></div>${f.length?table(["Nama","SKU/Kode","Dihapus pada","Aksi"],rows):`<div class="em">${d.length?"Tidak ada data terhapus yang cocok":"Belum ada data terhapus."}</div>`}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="g" ${ui.tp<=0?"disabled":""} onclick="ui.tp=Math.max(0,ui.tp-1);render()">Sebelumnya</button><span class="mu">Halaman ${ui.tp+1} dari ${pages} · ${f.length} data</span><button class="g" ${ui.tp>=pages-1?"disabled":""} onclick="if(ui.tp+1<${pages}){ui.tp++;render()}">Berikutnya</button></div></div>`;
- return (d.length||q?list:"")+(L.length?`<div class="card"><b>Riwayat perubahan</b>${table(["Waktu","Pelaku","Aksi","Lama","Baru"],L.map(a=>`<tr><td>${new Date(a.at).toLocaleString("id-ID")}</td><td>${esc(a.who)}</td><td>${esc(a.act)}</td><td>${esc(j(a.old))}</td><td>${esc(j(a.neu))}</td></tr>`).join(""))}</div>`:"")
+ return (d.length||q?list:"")+(L.length?`<div class="card"><b>Riwayat perubahan</b>${table(["Waktu","Pelaku","Aksi","Lama","Baru"],L.map(a=>{const r=ringkasAudit(a);return `<tr><td>${new Date(a.at).toLocaleString("id-ID")}</td><td>${esc(a.who)}</td><td>${esc(r.aksi)}</td><td>${esc(r.lama)}</td><td>${esc(r.baru)}</td></tr>`}).join(""))}</div>`:"")
 }
 
 /* ---- Impor lokasi dari file .xlsx / .csv ---- */
