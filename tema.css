@@ -184,3 +184,18 @@ html:not(#_):not(#__):not(#___) #bn .mi svg{width:16px!important;height:16px!imp
  html:not(#_):not(#__):not(#___) body.dr #nav .mi svg{width:23px!important;height:23px!important}
 }
 }
+
+/* HP: tabel jadi kartu per baris. Laptop dan cetak tidak berubah. */
+@media screen and (max-width:640px){
+html:not(#_):not(#__):not(#___) .tw:has(>table.hpk){overflow:visible;border:0;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__):not(#___) table.hpk,html:not(#_):not(#__):not(#___) table.hpk tbody{display:block;width:100%;min-width:0}
+html:not(#_):not(#__):not(#___) table.hpk tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--edge);border-radius:16px;background:rgba(255,255,255,.88)}
+html:not(#_):not(#__):not(#___) table.hpk tr:first-child:not(.hpk-pilih){display:none}
+html:not(#_):not(#__):not(#___) table.hpk :is(td,th){display:block;width:auto;min-width:0;max-width:none;padding:0;border:0;background:none;white-space:normal;text-align:left;overflow-wrap:anywhere}
+html:not(#_):not(#__):not(#___) table.hpk td:is(:first-child,[colspan],:has(input,select,textarea,button,img)){grid-column:1/-1}
+html:not(#_):not(#__):not(#___) table.hpk tr.hpk-pilih th:not(:has(input,select,button)){display:none}
+html:not(#_):not(#__):not(#___) table.hpk td:empty{display:none}
+html:not(#_):not(#__):not(#___) table.hpk td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--mu);margin-bottom:2px}
+}
+@media screen{html:not(#_):not(#__) input[type=file]::file-selector-button{color:#1d2b4f!important}}
+@media screen and (max-width:640px){html:not(#_):not(#__):not(#___) table.hpk :is(tr>td,tr>th){background:transparent!important;box-shadow:none!important}}

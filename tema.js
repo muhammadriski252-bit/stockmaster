@@ -39,3 +39,22 @@
  new MutationObserver(hias).observe(document.body,{childList:true,subtree:true});
  hias();
 })();
+
+/* HP: tandai tabel supaya tiap baris bisa jadi kartu (label diambil dari judul kolom). */
+(function(){
+ function label(){
+  document.querySelectorAll(".tw>table").forEach(t=>{
+   if(t.closest(".sok")||!t.rows.length)return;
+   const h=[...t.rows[0].cells];
+   if(h.length<3||!h.every(c=>c.tagName==="TH"))return;
+   if(!t.classList.contains("hpk"))t.classList.add("hpk");
+   t.rows[0].classList.toggle("hpk-pilih",!!t.rows[0].querySelector("input,select,button"));
+   for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>{
+    const n=c.colSpan>1||!h[i]?"":h[i].textContent.trim();
+    if(c.dataset.l!==n)c.dataset.l=n;
+   });
+  });
+ }
+ new MutationObserver(label).observe(document.body,{childList:true,subtree:true});
+ label();
+})();
