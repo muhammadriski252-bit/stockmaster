@@ -824,3 +824,72 @@ scannerPage=function(){
  const panel='<section class="card" id="scanner-operator-dashboard"><div class="row" style="justify-content:space-between"><b>Aktivitas Petugas Scanner HP</b><span class="tg">DARI CATATAN TERSIMPAN</span></div><p class="mu" style="font-size:12px">Rekap berdasarkan identitas petugas pada catatan sesi ini. Ini bukan bukti bahwa semua perangkat sudah tersinkron.</p><div class="dash-stats"><div class="tile"><span>Petugas tercatat</span><b>'+activity.length+'</b></div><div class="tile"><span>Barang dicatat</span><b>'+entries.length+'</b></div><div class="tile"><span>Total fisik</span><b>'+entries.reduce((n,x)=>n+Math.max(0,Number(x.e.quantity)||0),0).toLocaleString("id-ID")+'</b></div><div class="tile"><span>Kode belum dikenali</span><b>'+unknown.length+'</b></div></div>'+(activity.length?table(["Petugas","Catatan barang","Jumlah fisik","Service/Retur","Perlu perhatian","Aktivitas terakhir"],rows):'<p class="mu">Belum ada catatan dengan identitas petugas pada sesi ini.</p>')+(unknown.length?'<details><summary>Kode perlu identifikasi ('+unknown.length+')</summary>'+table(["Kode","Status","Waktu"],unknown.slice(0,100).map(x=>'<tr><td>'+esc(x.code||"-")+'</td><td>'+esc(x.status||"Menunggu identifikasi")+'</td><td>'+esc(x.at?new Date(x.at).toLocaleString("id-ID"):"-")+'</td></tr>').join(""))+'</details>':"")+'</section>';
  return html+panel;
 };
+
+/* Cek Hasil: satu baris per barang, layar penuh, untuk tab dan komputer. */
+function cekHasilKelompok(entries,lines){
+  const peta=new Map();
+  for(const e of entries){
+    const k=String(e.itemId||e.itemKey||e.name||e.id);
+    let r=peta.get(k);
+    if(!r){
+      const l=(lines||[]).find(x=>!x.batal&&e.itemId&&String(x.itemId||x.kode)===String(e.itemId));
+      r={k,nama:e.name||"Barang temuan",kode:e.sku||e.code||"",sistem:l?.sys??null,fisik:0,entries:[]};
+      peta.set(k,r);
+    }
+    r.fisik+=Number(e.quantity)||0;r.entries.push(e);
+  }
+  const rows=[...peta.values()];
+  rows.forEach(r=>r.selisih=r.sistem==null?null:r.fisik-Number(r.sistem));
+  const urut=r=>r.selisih===0?2:r.selisih==null?1:0;
+  return rows.sort((a,b)=>urut(a)-urut(b)||a.nama.localeCompare(b.nama,"id",{numeric:true}));
+}
+const cekHasilUI={soId:"",rows:[],kunci:new Set(),selisih:false,q:"",buka:""};
+function cekHasilTutup(){document.getElementById("cek-hasil")?.remove();document.body.style.overflow="";}
+async function cekHasil(soId){
+  if(cekHasilUI.soId!==soId)Object.assign(cekHasilUI,{soId,selisih:false,q:"",buka:""});
+  cekHasilTutup();
+  const o=document.createElement("div");o.id="cek-hasil";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Cek hasil Scanner");
+  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama atau kode" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
+  document.body.appendChild(o);document.body.style.overflow="hidden";
+  o.querySelector("[data-tutup]").onclick=cekHasilTutup;
+  o.querySelector("[data-muat]").onclick=()=>cekHasil(soId);
+  o.querySelector('input[type="search"]').oninput=e=>{cekHasilUI.q=e.target.value;cekHasilGambar();};
+  o.querySelector('input[type="checkbox"]').onchange=e=>{cekHasilUI.selisih=e.target.checked;cekHasilGambar();};
+  o.querySelector("[data-terapkan]").onclick=async()=>{await scannerAdminApplySOReview(soId);if(document.getElementById("cek-hasil"))cekHasil(soId);};
+  o.querySelector(".ch-isi").onclick=e=>{
+    const baris=e.target.closest("[data-baris]"),simpan=e.target.closest("[data-simpan]");
+    if(simpan)return cekHasilKoreksi(simpan);
+    if(baris){cekHasilUI.buka=cekHasilUI.buka===baris.dataset.baris?"":baris.dataset.baris;cekHasilGambar();}
+  };
+  try{
+    const d=await scannerAdminAccessCall({action:"admin_review",soId});
+    if(!o.isConnected)return;
+    const so=live("sos").find(x=>x.id===soId);
+    cekHasilUI.rows=cekHasilKelompok(Array.isArray(d.entries)?d.entries:[],so?.lines);
+    cekHasilUI.kunci=new Set(d.finalizedAccessIds||[]);
+    o.querySelector("footer").hidden=!cekHasilUI.rows.length;
+    cekHasilGambar();
+  }catch(e){o.querySelector(".ch-isi").innerHTML='<p>'+esc(e.message||"Hasil Scanner gagal dimuat.")+'</p>';}
+}
+function cekHasilGambar(){
+  const o=document.getElementById("cek-hasil");if(!o)return;
+  const q=cekHasilUI.q.trim().toLowerCase(),semua=cekHasilUI.rows;
+  const rows=semua.filter(r=>(!cekHasilUI.selisih||!!r.selisih)&&(!q||(r.nama+" "+r.kode).toLowerCase().includes(q)));
+  o.querySelector(".ch-jumlah").textContent=semua.length+" barang · "+semua.filter(r=>r.selisih).length+" selisih · "+semua.filter(r=>r.selisih===0).length+" sesuai · "+semua.filter(r=>r.selisih==null).length+" tanpa stok sistem";
+  const angka=n=>Number(n).toLocaleString("id-ID");
+  o.querySelector(".ch-isi").innerHTML=rows.length?'<div class="ch-judul"><span>Barang</span><span>Sistem</span><span>Fisik</span><span>Selisih</span></div>'+rows.map(r=>{
+    const s=r.selisih,kelas=s==null?"":s<0?"kurang":s>0?"lebih":"sesuai",buka=cekHasilUI.buka===r.k;
+    const rinci=buka?'<div class="ch-rinci">'+r.entries.map(e=>'<div><b>'+esc(e.locationCode||e.locationName||"Lokasi")+'</b> · '+angka(e.quantity||0)+' unit · '+esc(e.condition||"Normal")+' · Petugas: '+esc(e.by||"Tidak tercatat")+
+      (e.photos||[]).map(p=>' <a href="'+esc(p.previewUrl||"")+'" target="_blank" rel="noopener"><img src="'+esc(p.previewUrl||"")+'" alt="Foto bukti"></a>').join("")+
+      (e.accessId&&cekHasilUI.kunci.has(e.accessId)?'<div class="ch-kunci">Sudah masuk SO Utama. Koreksi dikunci.</div>':'<div class="ch-koreksi"><input type="number" min="0" step="1" inputmode="numeric" aria-label="Koreksi jumlah" value="'+Number(e.quantity||0)+'"><button type="button" data-simpan="'+esc(e.id)+'" data-lokasi="'+esc(e.locationId)+'">Simpan koreksi</button></div>')+'</div>').join("")+'</div>':"";
+    return '<div class="ch-barang '+kelas+'"><button type="button" class="ch-baris" data-baris="'+esc(r.k)+'" aria-expanded="'+buka+'"><span><b>'+esc(r.nama)+'</b><small>'+esc(r.kode)+(r.entries.length>1?" · "+r.entries.length+" lokasi":"")+'</small></span><span>'+(r.sistem==null?"–":angka(r.sistem))+'</span><span>'+angka(r.fisik)+'</span><span class="ch-selisih">'+(s==null?"–":(s>0?"+":"")+angka(s))+'</span></button>'+rinci+'</div>';
+  }).join(""):'<p>'+(semua.length?"Tidak ada barang yang cocok.":"Belum ada hasil Scanner HP yang terkirim.")+'</p>';
+}
+async function cekHasilKoreksi(btn){
+  const soId=cekHasilUI.soId,qty=Number(btn.parentElement.querySelector("input").value);
+  if(!Number.isSafeInteger(qty)||qty<0)return alert("Jumlah koreksi harus angka bulat 0 atau lebih.");
+  if(!confirm("Simpan koreksi Admin? Jumlah asli petugas tetap tercatat di riwayat koreksi."))return;
+  btn.disabled=true;
+  try{await scannerAdminAccessCall({action:"admin_correct",soId,locationId:btn.dataset.lokasi,entryId:btn.dataset.simpan,quantity:qty,note:""});toast("Koreksi Admin tersimpan. Stok belum berubah.");await cekHasil(soId);}
+  catch(e){btn.disabled=false;alert(e.message||"Koreksi gagal.");}
+}

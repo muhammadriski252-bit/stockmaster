@@ -211,3 +211,38 @@ html:not(#_):not(#__):not(#___) body #work .item-row input.physical-input{min-he
 }
 @media screen{html:not(#_):not(#__) body:has(#work)>header,html:not(#_):not(#__) body:has(#work) main>header{padding:14px 16px}}
 @media screen{html:not(#_):not(#__):not(#___) body #work .item-row input.physical-input::placeholder{font-size:15px!important;font-weight:600}}
+
+/* Cek Hasil Scanner */
+@media screen{
+#cek-hasil{position:fixed;inset:0;z-index:9990;display:flex;flex-direction:column;background:#eef1fb;color:#1f2a44}
+#cek-hasil header,#cek-hasil footer{flex:none;padding:10px 14px;background:#fff}
+#cek-hasil header{display:grid;gap:8px;border-bottom:1px solid #d7ddf0}
+#cek-hasil footer{border-top:1px solid #d7ddf0}
+#cek-hasil footer[hidden]{display:none}
+html:not(#_):not(#__):not(#___) #cek-hasil footer button{width:100%!important;margin:0!important}
+.ch-atas,.ch-saring{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ch-atas b{font-size:18px}
+html:not(#_):not(#__):not(#___) #cek-hasil header button{width:auto!important;margin:0!important}
+html:not(#_):not(#__):not(#___) #cek-hasil .ch-saring input[type=search]{flex:1 1 200px!important;width:auto!important;margin:0!important}
+.ch-saring label{display:flex;gap:8px;align-items:center;white-space:nowrap;margin:0}
+html:not(#_):not(#__):not(#___) #cek-hasil .ch-saring input[type=checkbox]{width:22px!important;height:22px!important;min-height:0!important;margin:0!important;flex:none!important}
+.ch-jumlah{font-size:13px;font-weight:700}
+.ch-isi{flex:1;overflow:auto;padding:0 10px 10px;overscroll-behavior:contain}
+.ch-judul,html:not(#_):not(#__):not(#___) #cek-hasil button.ch-baris{display:grid!important;grid-template-columns:minmax(0,1fr) 56px 56px 64px;gap:8px;align-items:center;text-align:left!important}
+.ch-judul{position:sticky;top:0;z-index:1;padding:8px 12px;background:#eef1fb;font-size:12px;font-weight:700}
+.ch-judul span+span,.ch-baris>span+span{text-align:right}
+.ch-barang{margin-bottom:5px;border:1px solid #d7ddf0;border-left:6px solid #aab3d0;border-radius:12px;background:#fff;overflow:hidden}
+.ch-barang.kurang{border-left-color:#d93a4a;background:#fff3f4}
+.ch-barang.lebih{border-left-color:#d98a00;background:#fff9ec}
+.ch-barang.sesuai{border-left-color:#1f9d63}
+html:not(#_):not(#__):not(#___) #cek-hasil button.ch-baris{width:100%!important;margin:0!important;padding:9px 10px!important;min-height:52px;border:0!important;border-radius:0!important;background:transparent!important;color:#1f2a44!important;box-shadow:none!important;transform:none!important;font-weight:500}
+.ch-baris span:first-child{min-width:0;overflow-wrap:anywhere}
+.ch-baris small{display:block;font-size:11px;color:#5d688a}
+.ch-baris>span+span{font-size:18px;font-weight:700}
+.ch-rinci{display:grid;gap:10px;padding:10px 12px;border-top:1px dashed #d7ddf0;font-size:13px}
+.ch-rinci img{width:52px;height:52px;object-fit:cover;border-radius:8px;vertical-align:middle}
+.ch-koreksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+html:not(#_):not(#__):not(#___) #cek-hasil .ch-koreksi input{width:100px!important;margin:0!important}
+html:not(#_):not(#__):not(#___) #cek-hasil .ch-koreksi button{width:auto!important;margin:0!important}
+}
+@media screen{html:not(#_):not(#__):not(#___) body #cek-hasil button.ch-baris :is(span,b){color:#1f2a44!important;-webkit-text-fill-color:#1f2a44!important}html:not(#_):not(#__):not(#___) body #cek-hasil button.ch-baris small{color:#5d688a!important;-webkit-text-fill-color:#5d688a!important}}
