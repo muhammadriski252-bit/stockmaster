@@ -58,3 +58,39 @@
  new MutationObserver(label).observe(document.body,{childList:true,subtree:true});
  label();
 })();
+
+/* Scanner petugas: hitungan terisi, saring yang belum, tombol Enter lanjut ke barang berikutnya. */
+(function(){
+ const daftar=document.querySelector("#work #items");if(!daftar)return;
+ const bar=document.createElement("div");bar.className="hitung-bar";bar.hidden=true;
+ bar.innerHTML='<strong aria-live="polite"></strong><label><input type="checkbox"> Belum dihitung saja</label>';
+ const habis=document.createElement("p");habis.className="muted";habis.textContent="Semua barang di daftar ini sudah terisi.";habis.hidden=true;
+ daftar.before(bar);daftar.after(habis);
+ const saring=bar.querySelector("input"),teks=bar.querySelector("strong");
+ /* Baris baru disembunyikan hanya kalau hitungannya sudah aman tersimpan atau antre kirim. */
+ const aman=r=>/Tersimpan|Menunggu (sinkronisasi|koneksi)/.test(r.querySelector(".item-status")?.textContent||"");
+ function perbarui(){
+  const baris=[...daftar.querySelectorAll(".item-row")];let isi=0,tampil=0;
+  for(const r of baris){
+   const q=r.querySelector(".physical-input");if(!q)continue;
+   if(q.getAttribute("enterkeyhint")!=="next")q.setAttribute("enterkeyhint","next");
+   const ada=q.value.trim()!=="";if(ada)isi++;
+   const sembunyi=saring.checked&&ada&&aman(r)&&!r.contains(document.activeElement);
+   if(r.hidden!==sembunyi)r.hidden=sembunyi;
+   if(!sembunyi)tampil++;
+  }
+  bar.hidden=!baris.length;habis.hidden=!baris.length||tampil>0;
+  const t="Terisi "+isi+" dari "+baris.length;if(teks.textContent!==t)teks.textContent=t;
+ }
+ daftar.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.classList.contains("physical-input"))return;
+  e.preventDefault();
+  const q=[...daftar.querySelectorAll(".item-row:not([hidden]) .physical-input:not(:disabled)")],n=q[q.indexOf(e.target)+1];
+  if(n){n.focus();n.select();n.scrollIntoView({block:"center"})}else e.target.blur();
+ });
+ daftar.addEventListener("input",perbarui);
+ daftar.addEventListener("focusout",()=>setTimeout(perbarui,0));
+ saring.addEventListener("change",perbarui);
+ new MutationObserver(perbarui).observe(daftar,{childList:true,subtree:true,characterData:true});
+ perbarui();
+})();

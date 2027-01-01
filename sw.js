@@ -1,6 +1,6 @@
 /* STOCKMASTER PRO: cache shell lokal agar perpindahan menu tetap cepat saat offline.
    Data Supabase/API tidak pernah masuk cache. */
-const V = "stockmaster-v64";
+const V = "stockmaster-v66";
 const SHELL = [
  "./","./index.html","./katalog.html","./scanner-phone.html",
  "./tema.css","./assets/grand-toserba-logo.png","./tema.js","./scanner.js","./advanced-features.js","./lokasi-rak.js","./lokasi-rak-suite.js",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
  /* Jangan cache API, autentikasi, database, atau respons pribadi Supabase. */
  if(u.hostname.endsWith("supabase.co"))return;
  if(u.pathname.includes("/auth/")||u.pathname.includes("/rest/")||u.pathname.includes("/storage/"))return;
- const localAsset=u.origin===location.origin&&(r.mode==="navigate"||/\.(?:html|js|css)$/.test(u.pathname));
+ const localAsset=u.origin===location.origin&&(r.mode==="navigate"||/\.(?:html|js|css|png)$/.test(u.pathname));
  if(localAsset){
   const key=(r.mode==="navigate"&&u.pathname.endsWith("/"))?new URL("./index.html",location.href).href:r.url;
   const cachePromise=caches.open(V);
