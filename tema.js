@@ -105,3 +105,70 @@
  new MutationObserver(perbarui).observe(daftar,{childList:true,subtree:true,characterData:true});
  perbarui();
 })();
+
+/* Daftar panjang bisa dibuka tutup. Awalnya tampil beberapa baris; pilihan buka diingat selama aplikasi terbuka. */
+(function(){
+ const utama=document.getElementById("main");if(!utama)return;
+ const terbuka=new Set(),AWAL=5,BATAS=8;
+ const abaikan="SELECT,DATALIST,NAV,THEAD,TR,UL.nr,.row,.hitung-bar";
+ function daftar(){
+  const hasil=[];
+  utama.querySelectorAll(".tw>table").forEach(t=>{
+   const baris=[...t.rows].slice(t.rows[0]?.querySelector("th")?1:0);
+   hasil.push({induk:t.parentElement,isi:baris,awal:AWAL,batas:BATAS});
+  });
+  /* Daftar bukan tabel: banyak anak sejenis (kartu foto, hasil petugas, lokasi, riwayat). */
+  utama.querySelectorAll("*").forEach(e=>{
+   if(e.children.length<=12||e===utama||e.matches(abaikan)||e.closest("table,select,nav,svg"))return;
+   const isi=[...e.children].filter(c=>!c.classList.contains("lipat-tombol"));
+   const jenis=c=>c.tagName+"."+c.classList[0];
+   const sama=isi.filter(c=>jenis(c)===jenis(isi[isi.length-1]));
+   if(sama.length>12)hasil.push({induk:e,isi:sama,awal:6,batas:12});
+  });
+  return hasil;
+ }
+ function tombol(kelas,kunci){
+  const b=document.createElement("button");b.type="button";b.className="g lipat-tombol "+kelas;b.dataset.kunci=kunci;
+  b.onclick=()=>{
+   const buka=!terbuka.has(kunci);buka?terbuka.add(kunci):terbuka.delete(kunci);atur();
+   if(!buka)utama.querySelector('.lipat-tombol[data-kunci="'+CSS.escape(kunci)+'"]')?.scrollIntoView({block:"center"});
+   dispatchEvent(new Event("resize"));
+  };
+  return b;
+ }
+ function atur(){
+  const halaman=typeof cur==="string"?cur:"",nomor={},dipakai=new Set();
+  for(const d of daftar()){
+   const kartu=d.induk.closest(".card,section,details")||utama;
+   const judul=(kartu.querySelector("summary,h2,h3,.dash-panel-head b,b")?.textContent||"").replace(/\d+/g,"").trim().slice(0,40);
+   const dasar=halaman+"|"+judul;nomor[dasar]=(nomor[dasar]||0)+1;
+   const kunci=dasar+"|"+nomor[dasar];
+   const panjang=d.isi.length>d.batas,buka=terbuka.has(kunci);
+   d.isi.forEach((x,i)=>x.classList.toggle("lipat-sembunyi",panjang&&!buka&&i>=d.awal));
+   let atas=utama.querySelector('.lipat-atas[data-kunci="'+CSS.escape(kunci)+'"]'),bawah=utama.querySelector('.lipat-bawah[data-kunci="'+CSS.escape(kunci)+'"]');
+   if(!panjang){atas?.remove();bawah?.remove();continue}
+   if(!atas){atas=tombol("lipat-atas",kunci);d.induk.before(atas)}
+   if(!bawah){bawah=tombol("lipat-bawah",kunci);d.induk.after(bawah)}
+   const teks=buka?"▲ Tutup daftar":"▼ Buka semua ("+d.isi.length+")";
+   for(const b of [atas,bawah]){if(b.textContent!==teks)b.textContent=teks;b.setAttribute("aria-expanded",buka)}
+   bawah.hidden=!buka;
+   dipakai.add(kunci);
+  }
+  /* Blok panjang (Panduan, panel bawah Dashboard): tampil judulnya saja. */
+  const blok=halaman==="Panduan Menu"?":scope>.card":halaman==="Dashboard"?".dash-layout>.dash-panel":"";
+  if(blok)utama.querySelectorAll(blok).forEach((k,i)=>{
+   const anak=[...k.children].filter(c=>!c.classList.contains("lipat-blok"));
+   if(anak.length<2)return;
+   const kunci=halaman+"|blok|"+(anak[0].textContent.replace(/\d+/g,"").trim().slice(0,40)||i),buka=terbuka.has(kunci);
+   let b=k.querySelector(":scope>.lipat-blok");
+   if(!b){b=tombol("lipat-blok",kunci);anak[0].after(b)}
+   anak.slice(1).forEach(c=>c.classList.toggle("lipat-sembunyi",!buka));
+   const teks=buka?"▲ Tutup":"▼ Buka";if(b.textContent!==teks)b.textContent=teks;b.setAttribute("aria-expanded",buka);
+   dipakai.add(kunci);
+  });
+  utama.querySelectorAll(".lipat-tombol").forEach(b=>{if(!dipakai.has(b.dataset.kunci))b.remove()});
+ }
+ let antre=0;const nanti=()=>{if(!antre)antre=requestAnimationFrame(()=>{antre=0;atur()})};
+ new MutationObserver(nanti).observe(utama,{childList:true,subtree:true});
+ atur();
+})();
