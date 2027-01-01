@@ -11,7 +11,7 @@ const ctx = (saran = 0) => ({
   aktif: s => s.lines.filter(l => !l.batal), soIsLocked: s => !!s.approval?.locked, soApprovalStage: s => s.approval?.stage || 'Menunggu Pemeriksaan',
   keputusanAdminTerakhir: l => l.putus || null, pairSaran: () => Array(saran), rnd: Number, $: () => null
 });
-const kerja = (so, hp, saran) => Array.from(new Script(`(()=>{${baris('const phys=')}\n${baris('const eff=')}\n${ambil('final-massal')}\n${ambil('daftar-kerja')};return kerjaSesi})()`).runInNewContext(ctx(saran))(so, hp), x => `${x.k}:${x.n}`);
+const kerja = (so, hp, saran) => Array.from(new Script(`(()=>{${baris('const phys=')}\n${baris('const eff=')}\n${ambil('final-massal')}\n${ambil('hp-lepas')}\n${ambil('daftar-kerja')};return kerjaSesi})()`).runInNewContext(ctx(saran))(so, hp), x => `${x.k}:${x.n}`);
 
 describe('Daftar Perlu dikerjakan', () => {
   it('sesi berjalan: HP, belum dihitung, hitung ulang, dan final kosong', () => {
@@ -26,7 +26,9 @@ describe('Daftar Perlu dikerjakan', () => {
     const so = { lines: [L(1, [r(1)], 0)] };
     expect(kerja(so, [{ connected_at: null, sync_confirmed: false, is_active: false }])).toEqual(['selesai:1']);
     expect(kerja(so, [{ connected_at: 'x', sync_confirmed: false, is_active: false }])).toEqual(['hp:1']);
-    expect(html.split('filter(x=>!x.sync_confirmed&&(x.connected_at||x.is_active!==false))')).toHaveLength(3);
+    // Daftar kerja dan penutupan sesi memakai satu aturan yang sama.
+    expect(html).toContain('tunggu=hpMenahan(so,hp)');
+    expect(html).toContain('waiting=hpMenahan(s,sync.sessions)');
   });
   it('status HP yang belum terbaca tidak dianggap beres', () => {
     expect(kerja({ lines: [L(1, [r(1)], 0)] }, null)).toEqual([]);

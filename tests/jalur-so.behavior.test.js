@@ -4,7 +4,7 @@ import { Script } from 'node:vm';
 
 const html = readFileSync('index.html', 'utf8');
 const ambil = n => new RegExp(`/\\* ${n}:mulai \\*/([\\s\\S]*?)/\\* ${n}:selesai \\*/`).exec(html)[1];
-const api = new Script(`(()=>{const aktif=s=>s.lines.filter(l=>!l.batal),eff=l=>l.final!=null?l.rounds[l.final]:l.rounds.filter(r=>!r.void).at(-1)||null,phys=l=>l.auto?0:eff(l)?eff(l).v:null,rnd=x=>x,keputusanAdminTerakhir=l=>l.putus||null,pairSaran=()=>[],soApprovalStage=s=>s.stage||"Menunggu Pemeriksaan",soIsLocked=s=>s.stage==="Disahkan Final";${ambil('final-massal')};${ambil('daftar-kerja')};${ambil('jalur-tahap')};return{jalurTahap}})()`).runInNewContext({ Date });
+const api = new Script(`(()=>{const aktif=s=>s.lines.filter(l=>!l.batal),eff=l=>l.final!=null?l.rounds[l.final]:l.rounds.filter(r=>!r.void).at(-1)||null,phys=l=>l.auto?0:eff(l)?eff(l).v:null,rnd=x=>x,keputusanAdminTerakhir=l=>l.putus||null,pairSaran=()=>[],soApprovalStage=s=>s.stage||"Menunggu Pemeriksaan",soIsLocked=s=>s.stage==="Disahkan Final";${ambil('hp-lepas')};${ambil('final-massal')};${ambil('daftar-kerja')};${ambil('jalur-tahap')};return{jalurTahap}})()`).runInNewContext({ Date });
 const L = (v, x = {}) => ({ sys: 1, rounds: v == null ? [] : [{ n: 1, v }], final: null, ...x });
 const so = (lines, x = {}) => ({ id: 'z', lines, ...x });
 const T = (s, hp) => { const t = api.jalurTahap(s, hp); return t && [t.n, t.k]; };

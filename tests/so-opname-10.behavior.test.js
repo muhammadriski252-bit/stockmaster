@@ -187,7 +187,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
         scannerAdminAccessCall: async () => ({ sessions: [] }),
         AU: { email: 'admin@test' }
       };
-      await new Script(extract(inline, 'doneSO') + '\ndoneSO(0);').runInNewContext(sandbox);
+      await new Script(/\/\* hp-lepas:mulai \*\/[\s\S]*?hp-lepas:selesai \*\//.exec(inline)[0] + extract(inline, 'doneSO') + '\ndoneSO(0);').runInNewContext(sandbox);
       return { alerts, asks };
     }
     const recount = await attempt({ nama: 'Barang Recount', recount: true, final: 0, rounds: [{ v: 1 }] });

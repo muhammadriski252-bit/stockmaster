@@ -866,7 +866,7 @@ async function doneSO(i,sesudah){
  if(typeof scannerAdminAccessCall!=="function")return alert("Pemeriksaan sinkronisasi Scanner tidak tersedia. Muat ulang aplikasi sebelum finalisasi.");
  try{
    const sync=await scannerAdminAccessCall({action:"sync_status",soId:s.id});
-   const waiting=(sync.sessions||[]).filter(x=>!x.sync_confirmed&&(x.connected_at||x.is_active!==false)); /* kode dicabut yang tak pernah dipakai HP tidak menyimpan hitungan */
+   const waiting=hpMenahan(s,sync.sessions); /* kode dicabut yang tak pernah dipakai HP tidak menyimpan hitungan */
    if(waiting.length){
     const detail=waiting.slice(0,8).map(x=>(x.connected_at?"HP pernah terhubung":"Kode belum digunakan")+" · "+(x.created_at?new Date(x.created_at).toLocaleString("id-ID"):"kode Scanner")).join("\n");
     return alert("Finalisasi ditahan: "+waiting.length+" kode/perangkat Scanner belum mengonfirmasi sinkronisasi.\n\n"+detail+"\n\nMinta petugas membuka Scanner saat online, sinkronkan antrean sampai kosong, lalu tekan Selesaikan & Konfirmasi Sinkronisasi. Kode yang tidak dipakai dapat dicabut dari Riwayat / Cabut Kode.");
@@ -1655,6 +1655,39 @@ function simpanKeputusanAdmin(i,j){
 }
 
 
+/* lokasi-so:mulai */
+/* Rak tempat petugas menghitung diusulkan jadi lokasi barang. Hanya dari SO yang sudah sah, dan selalu lewat persetujuan Admin. */
+const LS={pilih:new Set()};
+function lsUsulan(){
+ const akhir=new Map(),I=new Map(),R=new Map();
+ doneList().filter(soIsLocked).forEach(so=>{const rakSO=new Set();let n=0;so.lines.forEach(l=>{
+  if(!l||l.batal||!l.itemId)return;const C=(l.locationCounts||[]).filter(x=>x.locationId&&x.complete!==false&&Number(x.quantity)>0).sort((a,b)=>b.quantity-a.quantity);if(!C.length)return;
+  C.forEach(x=>rakSO.add(x.locationId));n++;akhir.set(l.itemId,{so,l,C})});
+  R.set(so.id,n>=8&&rakSO.size===1)});
+ if(!akhir.size)return[];
+ S.items.forEach(i=>{if(!i.del&&akhir.has(i.id))I.set(i.id,i)});
+ const loc=new Map((S.locs||[]).filter(x=>!x.del&&(x.status||"Aktif")==="Aktif").map(x=>[x.id,x])),out=[];
+ akhir.forEach(({so,l,C},id)=>{const it=I.get(id),k=loc.get(C[0].locationId);if(!it||!k||it.lokasiCek===so.id||it.lokasiId===k.id||fleksi(l))return;out.push({it,loc:k,so,rak:C.length,satu:R.get(so.id)})});
+ return out;
+}
+function lsTombol(){const n=AU&&AU.role==="admin"?lsUsulan().length:0;return n?`<div class="row" style="justify-content:space-between;border-top:1px solid #e3e7f0;padding-top:10px;margin:10px 0 0"><span style="font-size:14px"><b>${n}</b> barang dari SO yang sudah sah bisa dicatat lokasi raknya</span><button class="g" onclick="lsBuka()">Periksa lokasi</button></div>`:""}
+function lsBuka(){if(!AU||AU.role!=="admin")return;LS.pilih=new Set(lsUsulan().filter(x=>!x.it.lokasiId&&!x.satu).map(x=>x.it.id));lsGambar()}
+function lsCentang(ids,ya){ids.forEach(id=>LS.pilih[ya?"add":"delete"](id));lsGambar()}
+function lsGambar(){
+ const U=lsUsulan(),p=$("pal");if(!U.length)return pal(0);
+ const G=new Map();U.forEach(x=>{const k=x.loc.id;if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+ const nama=id=>{const x=(S.locs||[]).find(z=>z.id===id);return x?x.kode:"lokasi lama"},satu=[...new Set(U.filter(x=>x.satu).map(x=>x.so.no))],n=U.filter(x=>LS.pilih.has(x.it.id)).length,buka=new Set([...(p.querySelectorAll?.("details[open]")||[])].map(d=>d.dataset.rak));
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb" style="max-width:640px;width:95vw;max-height:88vh;overflow:auto"><b>Catat lokasi rak dari hasil SO</b><p class="mu" style="margin:4px 0 10px">Ini rak tempat petugas menghitung barangnya. Hanya lokasi di Data Barang yang diisi; stok dan hasil SO tidak berubah.</p>
+ ${satu.length?`<p class="tg wa" style="display:block;white-space:normal;padding:8px 12px;margin:0 0 10px">Semua barang di ${esc(satu.join(", "))} tercatat di satu rak. Mungkin petugas tidak scan rak lain, jadi tidak dicentang otomatis. Centang hanya kalau memang benar.</p>`:""}
+ ${[...G].map(([id,L])=>{const ids=L.map(x=>x.it.id),c=ids.filter(z=>LS.pilih.has(z)).length;return `<details data-rak="${esc(id)}"${buka.has(id)||G.size===1&&L.length<=12?" open":""} style="border-top:1px solid #e3e7f0;padding:10px 0"><summary style="cursor:pointer"><b>${esc(L[0].loc.kode)}</b> ${esc(L[0].loc.nama||"")} <span class="mu">· ${c} dari ${L.length} dicentang</span></summary><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto"${c===L.length?" checked":""} onchange="lsCentang(${esc(JSON.stringify(ids))},this.checked)"> <b>Semua di rak ini</b></label>${L.map(x=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" style="width:auto;margin-top:3px"${LS.pilih.has(x.it.id)?" checked":""} onchange="lsCentang(${esc(JSON.stringify([x.it.id]))},this.checked)"><span style="font-size:13px;min-width:0">${esc(x.it.nama)}<br><span class="mu">${esc(x.so.no)}${x.it.lokasiId?" · sekarang di "+esc(nama(x.it.lokasiId)):""}${x.rak>1?" · ada di "+x.rak+" rak, ini yang terbanyak":""}</span></span></label>`).join("")}</details>`}).join("")}
+ <div class="row" style="margin:12px 0 0"><button onclick="lsSimpan()">${n?"Catat "+n+" lokasi":"Lewati semua"}</button><button class="g" onclick="pal(0)">Nanti saja</button></div>${n<U.length?`<p class="mu" style="font-size:12px;margin:8px 0 0">${U.length-n} yang tidak dicentang dilewati, dan baru ditanya lagi setelah SO berikutnya.</p>`:""}</div>`;
+}
+function lsSimpan(){
+ if(!AU||AU.role!=="admin")return;let n=0;const U=lsUsulan();
+ U.forEach(({it,loc,so})=>{it.lokasiCek=so.id;if(!LS.pilih.has(it.id))return;const lama=it.lokasiId||"";it.lokasiId=loc.id;n++;audit("lokasi dari hasil SO","items",it.id,{lokasiId:lama},{lokasiId:loc.id,so:so.no})});
+ if(U.length)save("lokasi_dari_so");pal(0);render();toast(n?n+" lokasi barang dicatat.":"Usulan lokasi dilewati.");
+}
+/* lokasi-so:selesai */
 /* riwayat-so:mulai */
 /* Dihitung langsung dari arsip SO, tidak disimpan sebagai data baru. Ringkasan disimpan sebentar selama satu kali gambar layar. */
 let RSM=null;
@@ -1791,7 +1824,7 @@ function kerjaSesi(so,hp){
   if(!K.some(x=>x.k!=="saran"))add("sah",1,soApprovalStage(so)==="Diperiksa Admin"?"arsip menunggu pengesahan final":"arsip menunggu pemeriksaan Admin","Buka arsip");
   return K;
  }
- const tunggu=(hp||[]).filter(x=>!x.sync_confirmed&&(x.connected_at||x.is_active!==false));
+ const tunggu=hpMenahan(so,hp);
  add("hp",tunggu.filter(x=>x.connected_at).length,"HP belum konfirmasi selesai kirim","Cek HP");
  add("kode",tunggu.filter(x=>!x.connected_at).length,"kode Scanner belum dipakai, pakai atau cabut","Cek kode");
  add("hitung",L.filter(l=>!l.recount&&phys(l)==null).length,"barang belum dihitung","Lihat barang");
@@ -1802,6 +1835,11 @@ function kerjaSesi(so,hp){
  return K;
 }
 /* daftar-kerja:selesai */
+/* hp-lepas:mulai */
+/* HP yang dilepas Admin tidak lagi ditunggu. Datanya di HP maupun di server tidak dihapus. */
+const hpDilepas=(so,x)=>(so.hpLepas||[]).some(z=>z.id===x.id);
+const hpMenahan=(so,hp)=>(hp||[]).filter(x=>!x.sync_confirmed&&(x.connected_at||x.is_active!==false)&&!hpDilepas(so,x)); /* kode dicabut yang tak pernah dipakai HP tidak menyimpan hitungan */
+/* hp-lepas:selesai */
 /* jalur-tahap:mulai */
 /* Satu langkah berikutnya untuk tiap SO. hp: kode Scanner dari server, null bila belum terbaca. */
 function jalurTahap(so,hp){
@@ -1811,10 +1849,11 @@ function jalurTahap(so,hp){
   for(const k of ["final","pilih","putus"])if(ada(k))return t(5,k,ada(k).n+" "+ada(k).teks);
   return t(5,"sah","Semua beres, tinggal disahkan");
  }
- const habis=x=>!!x.expires_at&&new Date(x.expires_at)<=new Date(),fin=new Set(so.scannerFinalizedAccessIds||[]),H=hp||[],dipakai=H.filter(x=>x.connected_at);
+ const habis=x=>!!x.expires_at&&new Date(x.expires_at)<=new Date(),fin=new Set(so.scannerFinalizedAccessIds||[]),H=(hp||[]).filter(x=>!hpDilepas(so,x)),dipakai=H.filter(x=>x.connected_at);
  const siap=dipakai.filter(x=>x.sync_confirmed&&!(Number(x.pending_count)>0)&&!fin.has(x.id)),sibuk=dipakai.filter(x=>!x.sync_confirmed),terhitung=aktif(so).some(l=>phys(l)!=null);
  if(siap.length)return t(3,"cek",siap.length+" HP selesai menghitung"+(sibuk.length?", "+sibuk.length+" HP belum":"")+". Hasil siap dicek");
- if(sibuk.length)return t(3,"lihat",sibuk.some(habis)?"Kode HP petugas sudah habis sebelum hasil dikonfirmasi":sibuk.length+" HP masih menghitung");
+ if(sibuk.length&&sibuk.every(habis))return t(3,"habis",H.some(x=>!x.connected_at&&x.is_active!==false&&!habis(x))?"Link baru sudah dibuat. Tunggu petugas membukanya di HP yang sama, supaya hitungan lama ikut terkirim":"Kode HP petugas habis sebelum hasil dikonfirmasi. Buat link baru, buka di HP yang sama: hitungan yang tersimpan di HP ikut terkirim");
+ if(sibuk.length)return t(3,"lihat",sibuk.length+" HP masih menghitung"+(sibuk.some(habis)?", sebagian kodenya sudah habis":""));
  if(!dipakai.length&&!terhitung){
   if(!hp)return t(2,"baca","Status link belum terbaca");
   return H.some(x=>x.is_active!==false&&!habis(x))?t(2,"tunggu","Link sudah dibuat, belum dibuka petugas"):t(2,"link",H.some(x=>x.is_active!==false)?"Link lama sudah habis, buat lagi":"Siap dikirim ke petugas");
@@ -1842,13 +1881,13 @@ function kerjaIsi(){
  const info=!buka.length?"":KH.jalan?"Membaca status HP…":!navigator.onLine?"Offline: status HP tidak terbaca.":KH.gagal?"Status HP sebagian tidak terbaca.":KH.at?"Status HP dibaca "+new Date(KH.at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+".":"Status HP belum dibaca.";
  const perlu=G.filter(x=>x.t.k==="link");
  return (perlu.length>1?`<div class="row" style="margin:0 0 10px"><button onclick="jalurLink(${esc(JSON.stringify(perlu.map(x=>x.s.id)))})">Buat ${perlu.length} link sekaligus</button></div>`:"")
- +(G.map(({s,t})=>jalurBaris(s,t)).join("")||`<p class="mu">Belum ada SO yang perlu dikerjakan. Mulai dari tombol Masukkan file stok.</p>`)+selTombol()
+ +(G.map(({s,t})=>jalurBaris(s,t)).join("")||`<p class="mu">Belum ada SO yang perlu dikerjakan. Mulai dari tombol Masukkan file stok.</p>`)+selTombol()+lsTombol()
  +(info?`<div class="row" style="justify-content:space-between;margin:6px 0 0"><span class="mu" style="font-size:12px">${info}</span>${navigator.onLine&&!KH.jalan?`<button class="g" style="padding:2px 10px" onclick="kerjaHP(true)">Perbarui</button>`:""}</div>`:"");
 }
 function jalurBaris(s,t){
  const i=S.sos.indexOf(s),id=esc(s.id),b=(teks,f,g)=>`<button class="${g?"g":""}" style="padding:7px 14px" onclick="${f}">${teks}</button>`,lihat=k=>`kerjaBuka('${id}','${k}')`,link=`jalurLink(['${id}'])`,L=aktif(s);
  const aksi={baca:[b("Perbarui status","kerjaHP(true)")],link:[b("Kirim link",link)],tunggu:[b(jalurSimpanan()[s.id]?"Kirim ulang link":"Buat link baru",link)],
-  cek:[b("Cek & terapkan",`cekHasil('${id}')`)],lihat:[b("Lihat hasil",`cekHasil('${id}')`),b("Link petugas lain",link,1)],
+  cek:[b("Cek & terapkan",`cekHasil('${id}')`)],habis:[b("Buat link baru",`jalurLink(['${id}'],true)`),b("Lepas HP lama",`jalurLepas('${id}')`,1)],lihat:[b("Lihat hasil",`cekHasil('${id}')`),b("Link petugas lain",link,1)],
   ulang:[b("Lihat barang",lihat("ulang"))],pilih:[b("Lihat barang",lihat("pilih"))],kosong:[b("Lihat barang",lihat("hitung")),b("Anggap semua nol",`autoZero(${i})`,1)],
   selesai:[b("Nyatakan selesai & arsipkan",`jalurSelesai('${id}')`)],final:[b("Jadikan final",`finSemua(${i})`)],putus:[],sah:[b("Sahkan",`jalurSah('${id}')`)]}[t.k];
  const D=t.k==="putus"?s.lines.map((l,j)=>({l,j})).filter(x=>!x.l.batal&&selisihBelumPutus(x.l)):[],saran=s.done&&t.k==="putus"?pairSaran(s.id).length:0;
@@ -1892,6 +1931,20 @@ async function jalurSelesai(id){
  const tutup=()=>doneSO(i,()=>{if(jalurTahap(S.sos[i],[])?.k==="sah")jalurSah(id)}),final=()=>finPilah(so).siap.length?finSemua(i,tutup):tutup();
  if(!sisa.length)return final();
  ask(sisa.length+" link "+so.no+" belum pernah dibuka petugas. Cabut link itu lalu lanjut? Tidak ada hitungan yang hilang.",async()=>{try{for(const x of sisa)await scannerAdminAccessCall({action:"revoke",id:x.id})}catch(e){return alert("Link gagal dicabut: "+(e.message||"coba lagi."))}const o=jalurSimpanan();delete o[id];try{sessionStorage.setItem("sm_link_so",JSON.stringify(o))}catch(e){}final()});
+}
+async function jalurLepas(id){
+ const cari=()=>S.sos.find(s=>s.id===id&&!s.del&&!s.done);if(!cari()||pendamping())return;
+ const baca=async()=>{const d=await scannerAdminAccessCall({action:"sync_status",soId:id});KH.isi[id]=d.sessions||[];return hpMenahan(cari()||{},KH.isi[id]).filter(x=>x.connected_at&&x.expires_at&&new Date(x.expires_at)<=new Date())};
+ try{
+  const L=await baca(),so=cari();if(!so||!L.length){render();return toast("Tidak ada HP yang perlu dilepas.")}
+  const n=L.reduce((a,x)=>a+(Number(x.pending_count)||0),0);
+  ask("Lepas "+L.length+" HP lama dari "+so.no+"?\n\n"+L.map(x=>"Terakhir tersambung "+new Date(x.last_used_at||x.connected_at).toLocaleString("id-ID")).join("\n")+(n?"\n\nPERHATIAN: HP ini melapor masih punya "+n+" hitungan yang belum terkirim.":"")+"\n\nLakukan hanya kalau petugas memastikan belum menghitung apa pun di HP itu, atau hitungannya sudah terkirim lewat link baru. Kalau masih ada, tekan Batal lalu buat link baru dan buka di HP yang sama.",async()=>{
+   try{const ids=new Set(L.map(x=>x.id)),M=(await baca()).filter(x=>ids.has(x.id)),so=cari();if(!so||!M.length){render();return toast("Keadaan HP baru berubah. Tidak ada yang dilepas.")}
+    so.hpLepas=(so.hpLepas||[]).concat(M.map(x=>({id:x.id,at:new Date().toISOString(),who:AU?.email||"Admin",belumTerkirim:Number(x.pending_count)||0})));
+    audit("lepas HP Scanner kedaluwarsa","sos",so.id,{},{jumlah:M.length,belumTerkirim:n});save("lepas_hp");render();toast(M.length+" HP lama dilepas dari "+so.no+".");
+   }catch(e){alert("Status HP tidak terbaca. Tidak ada yang dilepas.\n\n"+(e.message||""))}
+  });
+ }catch(e){alert("Status HP tidak terbaca. Coba lagi saat online.\n\n"+(e.message||""))}
 }
 function jalurSah(id){
  const i=S.sos.findIndex(s=>s.id===id&&!s.del),so=S.sos[i];if(!so||!so.done)return;
