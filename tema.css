@@ -21,7 +21,8 @@ html:not(#_):not(#__) .dash-layout>.dash-panel:nth-child(n),html:not(#_):not(#__
  border:1px solid rgba(255,255,255,.85)!important;
  box-shadow:0 8px 28px rgba(46,66,120,.12),inset 0 1px 0 rgba(255,255,255,.7)!important;
  -webkit-backdrop-filter:blur(16px) saturate(150%)!important;backdrop-filter:blur(16px) saturate(150%)!important}
-html:not(#_):not(#__) .card.wa{background:rgba(255,247,226,.78)!important;border-color:#f0d59a!important}
+/* :is(#nav,...) di atas berbobot ID, jadi kartu peringatan perlu :not(#___) supaya warna kuningnya menang */
+html:not(#_):not(#__):not(#___) .card.wa{background:rgba(255,247,226,.78)!important;border-color:#f0d59a!important}
 /* Daftar panjang dan kartu di dalam kartu: tetap tembus, tanpa blur bertumpuk agar HP tidak berat */
 html:not(#_):not(#__) :is(.card,.dash-panel,.so-fold) :is(.card,.tile,.tw,.so-fold,.kat-stats>*),
 html:not(#_):not(#__) :is(.kat-card,.kat-list .card,.gal>.c,.item,.review-row){
@@ -342,3 +343,14 @@ html:not(#_):not(#__):not(#___) body #main .saring input[type=checkbox]{width:22
 html:not(#_):not(#__):not(#___) body #main .saring-sembunyi{display:none!important}
 }
 @media screen{html:not(#_):not(#__):not(#___) body #main button.lipat-tombol{box-sizing:border-box!important;max-width:100%!important;min-width:0!important}}
+
+/* Kotak angka kecil: tanpa bayangan gelap dari tema lama */
+@media screen{html:not(#_):not(#__) .dash-mini>div{box-shadow:none!important}}
+
+/* Saran supplier: daftar biasa, bukan tombol biru */
+@media screen{
+html:not(#_):not(#__):not(#___) :is(.supplier-option,.pb-supplier-option){background:transparent!important;color:var(--tx)!important;border:0!important;border-radius:9px!important}
+html:not(#_):not(#__):not(#___) :is(.supplier-option,.pb-supplier-option):is(:hover,:focus-visible){background:var(--soft)!important}
+html:not(#_):not(#__):not(#___) .supplier-all{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
+html:not(#_):not(#__):not(#___) .supplier-clear{background:transparent!important;color:var(--mu)!important;border-color:transparent!important}
+}

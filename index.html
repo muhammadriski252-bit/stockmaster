@@ -330,7 +330,9 @@ archive:'<path d="M3 5h18v4H3zM5 9v11h14V9M9 13h6"/>',
 db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
 help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.9c-1.2 1-1.9 1.4-1.9 3M12 17h.01"/>',
 swap:'<path d="M4 7h15l-3-3M20 17H5l3 3"/>',
-camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'
+camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+chart:'<path d="M4 4v16h16"/><path d="m8 15 4-5 3 3 5-6"/>',
+spark:'<path d="m11 4 1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9Z"/><path d="M19 16v4M17 18h4"/>'
 };return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||'<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>')+'</svg>'};
 window.ico=ico; // Helper ikon tersedia bagi scanner.js dan skrip eksternal.
 
@@ -5812,7 +5814,7 @@ html:not(#_):not(#__) :is(#nav,#bn){background:#fff!important;color:var(--sidetx
 html:not(#_):not(#__) #nav{border-radius:20px!important}
 html:not(#_):not(#__) #nav .who b,html:not(#_):not(#__) #nav .ft b{color:var(--tx)!important}
 html:not(#_):not(#__) #nav .ft b.ok{color:var(--ok)!important}html:not(#_):not(#__) #nav .ft b.er{color:var(--er)!important}
-html:not(#_):not(#__) #nav :is(.who small,.sec,.ft span){color:#7a87a3!important}
+html:not(#_):not(#__) #nav :is(.who small,.sec,.ft span){color:var(--mu)!important}
 html:not(#_):not(#__) #nav a,html:not(#_):not(#__) #bn a{color:var(--sidetx)!important;border-radius:999px;background:transparent;box-shadow:none!important}
 html:not(#_):not(#__) #nav a svg{color:#5b7bc0!important}
 html:not(#_):not(#__) #nav a:hover:not(.on){background:var(--soft)!important}
@@ -5856,7 +5858,7 @@ html:not(#_):not(#__) .bd{background:#fff;border:1px solid var(--edge)}
 
 /* Form, tabel, dialog */
 html:not(#_):not(#__) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,[contenteditable="true"]){background:#fff!important;color:var(--tx)!important;border:1px solid #cdd8ec!important;box-shadow:none!important}
-html:not(#_):not(#__) ::placeholder{color:#7f8ba6!important}
+html:not(#_):not(#__) ::placeholder{color:var(--mu)!important}
 html:not(#_):not(#__) .sb{background:#fff!important;color:#31426b!important}
 html:not(#_):not(#__) table{background:#fff!important;color:var(--tx)!important}
 html:not(#_):not(#__) th{background:var(--soft)!important;color:#31426b!important;border-color:var(--edge)!important}
