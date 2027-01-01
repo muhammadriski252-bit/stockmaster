@@ -743,7 +743,7 @@ function sksHTML(){
  let h=`<div class="card"><b>Snapshot + SO sekaligus</b>`;
  if(k.busy)return h+`<div class="em">${esc(k.busy)}</div></div>`;
  if(k.err)h+=`<p class="er" style="margin:8px 0"><b>${esc(k.err)}</b></p>`;
- if(k.hasil)return h+`<p style="margin:8px 0"><b class="ok">✓ Selesai.</b> ${k.hasil.snap} Snapshot dan ${k.hasil.so.length} SO dibuat.</p>${k.hasil.so.map(s=>baris("",`<b>${esc(s.no)}</b><div class="mu" style="font-size:12px">${esc(s.nama)} · ${n(s.n)} barang · ${esc(s.snap)}</div>`).replace(/<\/div>$/,`<button class="g" onclick="sksBuka('${s.id}')">Buka</button></div>`)).join("")}<div class="row" style="margin:12px 0 0"><button onclick="go('Stock Opname')">Buka Stock Opname</button><button class="g" onclick="sksTutup()">Selesai</button></div></div>`;
+ if(k.hasil)return h+`<p style="margin:8px 0"><b class="ok">✓ Selesai.</b> ${k.hasil.snap} Snapshot dan ${k.hasil.so.length} SO dibuat.</p>${k.hasil.so.map(s=>baris("",`<b>${esc(s.no)}</b><div class="mu" style="font-size:12px">${esc(s.nama)} · ${n(s.n)} barang · ${esc(s.snap)}</div>`).replace(/<\/div>$/,`<button class="g" onclick="sksBuka('${s.id}')">Buka</button></div>`)).join("")}<div class="row" style="margin:12px 0 0">${k.hasil.so.length?`<button onclick="jalurLink(${esc(JSON.stringify(k.hasil.so.map(s=>s.id)))})">Buat ${k.hasil.so.length} link petugas</button>`:""}<button class="g" onclick="${cur==="Stock Opname"?"sksTutup()":"go('Stock Opname')"}">${cur==="Stock Opname"?"Selesai":"Lanjut ke Jalur SO"}</button></div></div>`;
  if(!k.files)return h+`<p class="mu" style="margin:6px 0 10px">Pilih semua file stok sekaligus. Tiap file jadi satu Snapshot, tiap supplier jadi satu SO. Belum ada yang disimpan sebelum Anda menekan Buat.</p><div class="row" style="margin:0"><input type="file" id="sksf" multiple accept=".xlsx,.xls,.csv,.txt" aria-label="File stok" onchange="sksBaca(this.files)"><button class="g" onclick="sksTutup()">Batal</button></div></div>`;
  const r=sksSiap(),harga=k.files.some(x=>x.w&&(x.w.map.hargaBeli>=0||x.w.map.hargaJual>=0)),ubah=r.file.reduce((a,x)=>a+x.w.pv.c.naik+x.w.pv.c.turun+x.w.pv.c.campur,0);
  h+=`<p class="mu" style="margin:6px 0 10px"><b>Belum ada yang disimpan.</b> Periksa dulu, lalu tekan Buat.</p><div class="row" style="margin:0 0 8px"><select aria-label="Barang yang dihitung" onchange="ui.sks.md=this.value;render()"><option value="semua"${k.md==="semua"?" selected":""}>Hitung semua barang di file</option><option value="ada"${k.md==="ada"?" selected":""}>Hitung hanya yang stoknya tidak nol</option></select>${harga?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto"${k.upd?" checked":""} onchange="sksHarga(this.checked)"> Perbarui harga katalog${k.upd?" ("+n(ubah)+" berubah)":""}</label>`:""}</div>`;
@@ -806,10 +806,10 @@ function finTombol(i,so){
  const n=finPilah(so).siap.length;
  return n?`<button class="g" onclick="finSemua(${i})">Pakai semua hitungan jadi final (${n})</button>`:"";
 }
-function finSemua(i){
+function finSemua(i,lanjut){
  const so=S.sos[i];if(!finBoleh(so))return;
  const o=finPilah(so);if(!o.siap.length)return alert("Tidak ada hitungan yang bisa dijadikan final sekaligus.");
- FM={id:so.id,pilih:o.siap.map(l=>{const r=finTerbaru(l);return{k:lkey(l),v:Number(r.v),nf:!!r.nf}})};
+ FM={id:so.id,lanjut,pilih:o.siap.map(l=>{const r=finTerbaru(l);return{k:lkey(l),v:Number(r.v),nf:!!r.nf}})};
  const sisa=[[o.beda,"hitungannya berbeda, "+(so.done?"perbaiki lewat Koreksi":"pilih sendiri")],[o.basi,"ada hitungan baru, pilih ulang sendiri"],[o.tunda,"masih perlu dihitung ulang atau belum selesai"],[o.kosong,"belum dihitung"]].filter(x=>x[0]);
  const selisih=l=>{const r=finTerbaru(l);return l.sys==null?null:+(Number(r.v)-l.sys).toFixed(3)};
  const urut=o.siap.slice().sort((a,b)=>!!selisih(b)-!!selisih(a)),p=$("pal");
@@ -823,11 +823,12 @@ function finSemuaSimpan(){
  if(!FM||$("pal").hidden)return;
  const so=S.sos.find(x=>x.id===FM.id&&!x.del);if(!finBoleh(so))return;
  /* Data bisa berubah saat daftar terbuka: hanya simpan yang masih sama dengan yang dilihat Admin. */
- const lihat=new Map(FM.pilih.map(x=>[x.k,x])),total=FM.pilih.length;let n=0;
+ const lihat=new Map(FM.pilih.map(x=>[x.k,x])),total=FM.pilih.length,lanjut=FM.lanjut;let n=0;
  finPilah(so).siap.forEach(l=>{const r=finTerbaru(l);if(!finSama(lihat.get(lkey(l)),r))return;l.final=l.rounds.indexOf(r);l.finalMassal=true;n++});
  FM=null;pal(0);
  if(n){audit("pilih hasil final sekaligus","sos",so.id,{},{jumlahBarang:n});save("pilih_final_semua")}
  render();toast(n+" barang punya hasil final."+(total>n?" "+(total-n)+" barang dilewati karena datanya baru berubah.":""));
+ if(lanjut)lanjut();
 }
 /* final-massal:selesai */
 function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==null);if(!u.length)return alert("Tidak ada barang yang boleh diberi nol otomatis. Barang bertanda Perlu Recount harus dihitung ulang terlebih dahulu.");ask(`${u.length} barang yang belum dihitung akan diberi fisik 0 (nol otomatis). Hasil ini ditandai otomatis, bukan hitung manual. Barang bertanda Perlu Recount tidak akan diubah. Lanjutkan?`,()=>{u.forEach(l=>{l.auto=true;l.final=null});audit("nol otomatis","sos",s.id,{},{jumlahBarang:u.length});save("nol_otomatis");render()})}
@@ -856,7 +857,7 @@ function soEligibility(so){
  });
  return{blocking:[...new Set(blocking)],warnings:[...new Set(warnings)],counts:{barang:L.length,selisih,tidakDitemukan,nolOtomatis,nomorSeri:seri,aksesoriTidakLengkap}};
 }
-async function doneSO(i){
+async function doneSO(i,sesudah){
  const s=S.sos[i];if(!s||s.done)return;if(pendamping())return alert("Hanya Admin yang dapat menyelesaikan dan mengarsipkan sesi Stock Opname.");
  const L=aktif(s),rc=L.filter(l=>l.recount);
  if(rc.length){const names=rc.map(l=>l.nama+" (Perlu Recount)");return alert("Sesi belum bisa diselesaikan.\n\n"+names.slice(0,12).join("\n")+(names.length>12?"\nDan "+(names.length-12)+" barang lainnya.":"")+"\n\nSelesaikan Recount terlebih dahulu. Barang yang belum diperiksa boleh tetap kosong dan tidak otomatis menjadi nol.")}
@@ -883,7 +884,7 @@ async function doneSO(i){
     else toast("SO selesai. Retensi foto belum terkonfirmasi; foto lama tetap dipertahankan.");
    }).catch(()=>toast("SO selesai. Retensi foto belum terkonfirmasi; foto lama tetap dipertahankan."));
   }
-  if(autoSelisih)toast(autoSelisih+" catatan selisih otomatis dibuat.");ui.so=null;render();
+  if(autoSelisih)toast(autoSelisih+" catatan selisih otomatis dibuat.");ui.so=null;render();if(sesudah)sesudah();
  });
 }
 /* Catat selisih SO secara otomatis tanpa mengubah stok, Snapshot, atau hasil SO. */
@@ -1718,6 +1719,29 @@ function kerjaSesi(so,hp){
  return K;
 }
 /* daftar-kerja:selesai */
+/* jalur-tahap:mulai */
+/* Satu langkah berikutnya untuk tiap SO. hp: kode Scanner dari server, null bila belum terbaca. */
+function jalurTahap(so,hp){
+ const t=(n,k,teks)=>({n,k,teks}),K=kerjaSesi(so,hp),ada=k=>K.find(x=>x.k===k);
+ if(so.done){
+  if(soIsLocked(so))return null;
+  for(const k of ["final","pilih","putus"])if(ada(k))return t(5,k,ada(k).n+" "+ada(k).teks);
+  return t(5,"sah","Semua beres, tinggal disahkan");
+ }
+ const habis=x=>!!x.expires_at&&new Date(x.expires_at)<=new Date(),fin=new Set(so.scannerFinalizedAccessIds||[]),H=hp||[],dipakai=H.filter(x=>x.connected_at);
+ const siap=dipakai.filter(x=>x.sync_confirmed&&!(Number(x.pending_count)>0)&&!fin.has(x.id)),sibuk=dipakai.filter(x=>!x.sync_confirmed),terhitung=aktif(so).some(l=>phys(l)!=null);
+ if(siap.length)return t(3,"cek",siap.length+" HP selesai menghitung"+(sibuk.length?", "+sibuk.length+" HP belum":"")+". Hasil siap dicek");
+ if(sibuk.length)return t(3,"lihat",sibuk.some(habis)?"Kode HP petugas sudah habis sebelum hasil dikonfirmasi":sibuk.length+" HP masih menghitung");
+ if(!dipakai.length&&!terhitung){
+  if(!hp)return t(2,"baca","Status link belum terbaca");
+  return H.some(x=>x.is_active!==false&&!habis(x))?t(2,"tunggu","Link sudah dibuat, belum dibuka petugas"):t(2,"link",H.some(x=>x.is_active!==false)?"Link lama sudah habis, buat lagi":"Siap dikirim ke petugas");
+ }
+ if(ada("ulang"))return t(4,"ulang",ada("ulang").n+" barang perlu dihitung ulang");
+ if(ada("pilih"))return t(4,"pilih",ada("pilih").n+" barang hitungannya beda-beda");
+ if(ada("hitung"))return t(4,"kosong",ada("hitung").n+" barang belum dihitung");
+ return t(4,"selesai","Semua barang sudah dihitung");
+}
+/* jalur-tahap:selesai */
 /* Status HP dibaca dari server paling sering sekali per menit, lalu kartu digambar ulang tanpa mengganggu halaman. */
 const KH={at:0,jalan:false,gagal:false,isi:{}};
 async function kerjaHP(paksa){
@@ -1729,16 +1753,66 @@ async function kerjaHP(paksa){
  KH.gagal=hasil.some(x=>x.status!=="fulfilled");KH.at=Date.now();KH.jalan=false;kerjaGambar();
 }
 function kerjaGambar(){const e=$("kerja_isi");if(e)e.innerHTML=kerjaIsi()}
+const JALUR=["Stok masuk","Kirim link","Cek hasil","Arsipkan","Sahkan"];
 function kerjaIsi(){
- const buka=live("sos").filter(s=>!s.done),arsip=live("sos").filter(s=>s.done),G=[...buka,...arsip].map(s=>({s,K:kerjaSesi(s,KH.isi[s.id]||null)})).filter(x=>x.K.length);
+ const buka=live("sos").filter(s=>!s.done),G=[...buka,...live("sos").filter(s=>s.done)].map(s=>({s,t:jalurTahap(s,KH.isi[s.id]||null)})).filter(x=>x.t);
  const info=!buka.length?"":KH.jalan?"Membaca status HP…":!navigator.onLine?"Offline: status HP tidak terbaca.":KH.gagal?"Status HP sebagian tidak terbaca.":KH.at?"Status HP dibaca "+new Date(KH.at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+".":"Status HP belum dibaca.";
- return (G.map(({s,K})=>`<div style="border-top:1px solid #e3e7f0;padding:10px 0"><div style="margin-bottom:6px"><b>${esc(s.no)}</b> <span class="tg ${s.done?"":"wa"}">${s.done?"Arsip":"Berjalan"}</span> <span class="mu" style="font-size:12px">${esc(s.sup||"Semua supplier")}</span></div>${K.map(x=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:4px 0"><span style="font-size:14px"><b>${x.n.toLocaleString("id-ID")}</b> ${x.teks}</span><button class="g" style="padding:4px 12px;flex:none" onclick="kerjaBuka('${esc(s.id)}','${x.k}')">${x.tombol}</button></div>`).join("")}</div>`).join("")||`<p class="mu">${buka.length&&!KH.at?"Belum ada sisa kerja lain yang terlihat.":"Tidak ada sisa kerja."}</p>`)
+ const perlu=G.filter(x=>x.t.k==="link");
+ return (perlu.length>1?`<div class="row" style="margin:0 0 10px"><button onclick="jalurLink(${esc(JSON.stringify(perlu.map(x=>x.s.id)))})">Buat ${perlu.length} link sekaligus</button></div>`:"")
+ +(G.map(({s,t})=>jalurBaris(s,t)).join("")||`<p class="mu">Belum ada SO yang perlu dikerjakan. Mulai dari tombol Masukkan file stok.</p>`)
  +(info?`<div class="row" style="justify-content:space-between;margin:6px 0 0"><span class="mu" style="font-size:12px">${info}</span>${navigator.onLine&&!KH.jalan?`<button class="g" style="padding:2px 10px" onclick="kerjaHP(true)">Perbarui</button>`:""}</div>`:"");
 }
+function jalurBaris(s,t){
+ const i=S.sos.indexOf(s),id=esc(s.id),b=(teks,f,g)=>`<button class="${g?"g":""}" style="padding:7px 14px" onclick="${f}">${teks}</button>`,lihat=k=>`kerjaBuka('${id}','${k}')`,link=`jalurLink(['${id}'])`,L=aktif(s);
+ const aksi={baca:[b("Perbarui status","kerjaHP(true)")],link:[b("Kirim link",link)],tunggu:[b(jalurSimpanan()[s.id]?"Kirim ulang link":"Buat link baru",link)],
+  cek:[b("Cek & terapkan",`cekHasil('${id}')`)],lihat:[b("Lihat hasil",`cekHasil('${id}')`),b("Link petugas lain",link,1)],
+  ulang:[b("Lihat barang",lihat("ulang"))],pilih:[b("Lihat barang",lihat("pilih"))],kosong:[b("Lihat barang",lihat("hitung")),b("Anggap semua nol",`autoZero(${i})`,1)],
+  selesai:[b("Nyatakan selesai & arsipkan",`jalurSelesai('${id}')`)],final:[b("Jadikan final",`finSemua(${i})`)],putus:[],sah:[b("Sahkan",`jalurSah('${id}')`)]}[t.k];
+ const D=t.k==="putus"?s.lines.map((l,j)=>({l,j})).filter(x=>!x.l.batal&&selisihBelumPutus(x.l)):[],saran=s.done&&t.k==="putus"?pairSaran(s.id).length:0;
+ return `<div style="border-top:1px solid #e3e7f0;padding:12px 0"><div><b>${esc(s.no)}</b> <span class="mu" style="font-size:12px">${esc(s.sup||"Semua supplier")} · ${L.length.toLocaleString("id-ID")} barang</span></div>
+ <ol aria-label="Langkah ${t.n} dari 5" style="display:flex;gap:4px;list-style:none;padding:0;margin:8px 0">${JALUR.map((x,n)=>`<li${n+1===t.n?' aria-current="step"':""} style="flex:1;min-width:0;border-top:4px solid ${n+1<t.n?"#0d9468":n+1===t.n?"#3f74d8":"#dbe2ef"};padding-top:4px;font-size:11px;line-height:1.25;${n+1===t.n?"font-weight:800":"color:var(--mu)"}">${x}</li>`).join("")}</ol>
+ <div style="font-size:14px;margin:0 0 8px">${esc(t.teks)}</div>
+ ${D.slice(0,20).map(({l,j})=>{const d=rnd(phys(l)-l.sys);return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:4px 0"><span style="font-size:13px;min-width:0">${esc(l.nama)}<br><span class="mu">Sistem ${esc(l.sys)} · Fisik ${esc(phys(l))}</span> <span class="tg ${d<0?"er":"wa"}">${d>0?"+":""}${d}</span></span><button style="padding:5px 12px;flex:none" onclick="keputusanAdminBox(${i},${j})">Putuskan</button></div>`}).join("")}${D.length>20?`<p class="mu">Dan ${D.length-20} selisih lain, muncul setelah yang ini diputuskan.</p>`:""}
+ <div class="row" style="margin:0">${aksi.join("")}${saran?b("Saran pasangan ("+saran+")","saranBuka()",1):""}${b("Buka rincian",s.done?`arcBuka('${id}')`:`ui.so=${i};render();scrollTo(0,0)`,1)}</div></div>`;
+}
 function kerjaKartu(){
- if(!AU||AU.role!=="admin"||!live("sos").length)return"";
+ if(!AU||AU.role!=="admin")return"";
  setTimeout(kerjaHP,0);
- return `<section class="card"><b>Perlu dikerjakan</b><p class="mu" style="margin:0 0 8px;font-size:13px">Sisa kerja tiap sesi. Tekan tombolnya untuk langsung ke tempatnya.</p><div id="kerja_isi">${kerjaIsi()}</div></section>`;
+ return (ui.sks?sksHTML():"")+`<section class="card"><div class="row" style="justify-content:space-between;margin:0 0 4px"><b>Jalur SO</b>${ui.sks?"":`<button onclick="sksMulai()">${ico("plus")} Masukkan file stok</button>`}</div><p class="mu" style="margin:0 0 10px;font-size:13px">Dari file stok sampai arsip, semuanya di sini. Ikuti tombol biru di tiap SO.</p><div id="kerja_isi">${kerjaIsi()}</div></section>`;
+}
+/* Link hanya disimpan di tab ini agar bisa dikirim ulang; server tidak menyimpan kodenya. */
+function jalurSimpanan(){let o={};try{o=JSON.parse(sessionStorage.getItem("sm_link_so")||"{}")}catch(e){}for(const k in o)if(!(new Date(o[k].sampai)>new Date()))delete o[k];return o}
+function jalurIngat(id,x){const o=jalurSimpanan();o[id]=x;try{sessionStorage.setItem("sm_link_so",JSON.stringify(o))}catch(e){}}
+/* Link baru bisa dibuat setelah SO sampai di server. */
+async function jalurKirimData(){for(let n=0;n<60&&syBusy;n++)await new Promise(r=>setTimeout(r,500));if(pend())await sync()}
+let JB=false;
+async function jalurLink(ids,baru){
+ if(JB||pendamping())return;if(!navigator.onLine)return alert("Perlu internet untuk membuat link.");
+ JB=true;const p=$("pal"),L=ids.map(id=>live("sos").find(s=>s.id===id&&!s.done)).filter(Boolean),simpan=jalurSimpanan(),hasil=[];
+ const tulis=h=>{p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb" style="max-width:620px;width:95vw">${h}</div>`};
+ try{
+  if(baru||L.some(s=>!simpan[s.id])){tulis(`<b>Menyiapkan link…</b><p class="mu">Mengirim data SO ke server dulu.</p>`);await jalurKirimData()}
+  for(const s of L){let x=!baru&&simpan[s.id];if(!x)try{const d=await scannerAdminAccessCall({action:"create",soId:s.id});x={url:scannerTautan(s,d.code),sampai:d.expiresAt};jalurIngat(s.id,x)}catch(e){hasil.push({s,err:e.message==="Sesi tidak aktif"?"SO belum sampai ke server. Cek sinkronisasi, lalu coba lagi.":e.message||"Gagal membuat link."});continue}hasil.push({s,x})}
+ }finally{JB=false}
+ const ok=hasil.filter(h=>h.x),pesan=h=>scannerPesan(h.s,h.x.url,new Date(h.x.sampai).toLocaleString("id-ID"));
+ tulis(`<b>${ok.length} link siap dikirim</b><div style="max-height:55vh;overflow:auto;margin:8px 0">${hasil.map(h=>`<div style="border-top:1px solid #e3e7f0;padding:10px 0"><b>${esc(h.s.no)}</b><div class="mu" style="font-size:12px">${esc(h.s.sup||"")}</div>${h.x?`<div class="row" style="margin:6px 0 0"><a class="g" style="display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(pesan(h))}">Kirim WhatsApp</a><button class="g" data-link="${esc(h.x.url)}">Salin link</button></div>`:`<p class="er" style="margin:4px 0 0">${esc(h.err)}</p>`}</div>`).join("")}</div><p class="mu" style="font-size:12px">Berlaku 12 jam, diperpanjang saat petugas membukanya online.</p><div class="row" style="justify-content:flex-end;margin:0">${ok.length>1?'<button class="g" data-semua>Salin semua</button>':""}${ok.length===1?'<button class="g" data-baru>Buat link baru</button>':""}<button onclick="pal(0)">Selesai</button></div>`);
+ const salin=async t=>toast(await cpy(t)?"Disalin.":"Gagal menyalin.");
+ p.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>salin(b.dataset.link));
+ const sm=p.querySelector("[data-semua]"),br=p.querySelector("[data-baru]");if(sm)sm.onclick=()=>salin(ok.map(pesan).join("\n\n"));if(br)br.onclick=()=>jalurLink(ids,true);
+ kerjaHP(true);
+}
+/* Final, penutupan, dan pengesahan berurutan; tiap langkah tetap memakai pemeriksaan aslinya. */
+async function jalurSelesai(id){
+ const i=S.sos.findIndex(s=>s.id===id&&!s.del&&!s.done),so=S.sos[i];if(!so||pendamping())return;
+ let sisa;try{const d=await scannerAdminAccessCall({action:"sync_status",soId:id});KH.isi[id]=d.sessions||[];sisa=KH.isi[id].filter(x=>!x.connected_at&&x.is_active!==false)}catch(e){return alert("Status HP tidak terbaca. Coba lagi saat online.\n\n"+(e.message||""))}
+ if(jalurTahap(so,KH.isi[id]).k!=="selesai"){render();return toast("Keadaan SO baru berubah. Lihat langkah terbarunya.")}
+ const tutup=()=>doneSO(i,()=>{if(jalurTahap(S.sos[i],[])?.k==="sah")jalurSah(id)}),final=()=>finPilah(so).siap.length?finSemua(i,tutup):tutup();
+ if(!sisa.length)return final();
+ ask(sisa.length+" link "+so.no+" belum pernah dibuka petugas. Cabut link itu lalu lanjut? Tidak ada hitungan yang hilang.",async()=>{try{for(const x of sisa)await scannerAdminAccessCall({action:"revoke",id:x.id})}catch(e){return alert("Link gagal dicabut: "+(e.message||"coba lagi."))}const o=jalurSimpanan();delete o[id];try{sessionStorage.setItem("sm_link_so",JSON.stringify(o))}catch(e){}final()});
+}
+function jalurSah(id){
+ const i=S.sos.findIndex(s=>s.id===id&&!s.del),so=S.sos[i];if(!so||!so.done)return;
+ ask("Sahkan hasil "+so.no+"?\n\nHasil dinyatakan sudah diperiksa dan dikunci. Setelah itu hanya bisa diubah lewat Koreksi Resmi.",()=>{if(soApprovalStage(so)==="Menunggu Pemeriksaan")setSOApproval(i,"Diperiksa Admin");if(soApprovalStage(so)==="Diperiksa Admin")setSOApproval(i,"Disahkan Final")});
 }
 function arcBuka(id,sesudah,st){go("Arsip Opname",()=>{ui.arc=id;ui.ap=0;if(st)af().st=st;render();scrollTo(0,0);if(sesudah)sesudah()})}
 function kerjaBuka(id,k){

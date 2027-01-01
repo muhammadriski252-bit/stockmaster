@@ -860,7 +860,7 @@ async function cekHasil(soId){
   o.querySelector("[data-muat]").onclick=()=>cekHasil(soId);
   o.querySelector('input[type="search"]').oninput=e=>{cekHasilUI.q=e.target.value;cekHasilGambar();};
   o.querySelector('input[type="checkbox"]').onchange=e=>{cekHasilUI.selisih=e.target.checked;cekHasilGambar();};
-  o.querySelector("[data-terapkan]").onclick=async()=>{await scannerAdminApplySOReview(soId);if(document.getElementById("cek-hasil"))cekHasil(soId);};
+  o.querySelector("[data-terapkan]").onclick=async()=>{await scannerAdminApplySOReview(soId);if(typeof sync==="function")await sync();if(typeof kerjaHP==="function")kerjaHP(true);if(document.getElementById("cek-hasil"))cekHasil(soId);};
   o.querySelector(".ch-isi").onclick=e=>{
     const baris=e.target.closest("[data-baris]"),simpan=e.target.closest("[data-simpan]");
     if(simpan)return cekHasilKoreksi(simpan);
