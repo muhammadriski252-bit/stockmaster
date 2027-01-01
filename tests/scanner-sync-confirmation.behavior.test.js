@@ -38,7 +38,7 @@ function runDoneSO(sessions, fail = false) {
     alert: m => alerts.push(m), ask: (...a) => asks.push(a), AU: { email: 'admin@test' }
   };
   const fn = extractDoneSO();
-  return new Script(/\/\* hp-lepas:mulai \*\/[\s\S]*?hp-lepas:selesai \*\//.exec(admin)[0] + fn + '\ndoneSO(0);').runInNewContext(sandbox).then(() => ({ alerts, asks }));
+  return new Script(/\/\* hp-lepas:mulai \*\/[\s\S]*?hp-lepas:selesai \*\//.exec(admin)[0] + 'const phys=l=>l.auto?0:eff(l)?.v??null,eff=l=>l.final!=null?l.rounds[l.final]:(l.rounds||[]).at(-1);' + /\/\* final-massal:mulai \*\/[\s\S]*?final-massal:selesai \*\//.exec(admin)[0] + fn + '\ndoneSO(0);').runInNewContext(sandbox).then(() => ({ alerts, asks }));
 }
 describe('Konfirmasi sinkronisasi Scanner lintas perangkat', () => {
   it('memblokir finalisasi jika ada kode perangkat belum mengonfirmasi', async () => {

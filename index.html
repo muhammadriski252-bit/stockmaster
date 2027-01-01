@@ -830,6 +830,15 @@ function finSemuaSimpan(){
  render();toast(n+" barang punya hasil final."+(total>n?" "+(total-n)+" barang dilewati karena datanya baru berubah.":""));
  if(lanjut)lanjut();
 }
+/* Yang masih menahan penutupan sesi, dari halaman mana pun sesi ditutup. */
+function soTertahan(so){
+ const o=finPilah(so),nama=f=>{const A=aktif(so).filter(f).map(l=>l.nama);return A.slice(0,10).join("\n")+(A.length>10?"\nDan "+(A.length-10)+" barang lainnya.":"")},siap=new Set(o.siap);
+ if(o.kosong)return o.kosong+" barang belum dihitung:\n\n"+nama(l=>!l.auto&&!l.recount&&phys(l)==null)+"\n\nHitung dulu, isi 0 kalau barangnya tidak ada, atau pakai Sisa otomatis nol.";
+ if(o.beda||o.basi)return o.beda+o.basi+" barang hitungannya beda-beda:\n\n"+nama(l=>finBasi(l)||!l.auto&&l.final==null&&!siap.has(l)&&phys(l)!=null)+"\n\nPilih hasil final untuk barang itu dulu.";
+ return"";
+}
+/* Hitungan yang cuma satu atau semuanya sama tidak perlu dipilih lagi oleh Admin. */
+function finOtomatis(so){const L=finPilah(so).siap;L.forEach(l=>{l.final=l.rounds.indexOf(finTerbaru(l));l.finalMassal=true});if(L.length)audit("hasil final otomatis","sos",so.id,{},{jumlahBarang:L.length});return L.length}
 /* final-massal:selesai */
 function autoZero(i){const s=S.sos[i],u=aktif(s).filter(l=>!l.recount&&phys(l)==null);if(!u.length)return alert("Tidak ada barang yang boleh diberi nol otomatis. Barang bertanda Perlu Recount harus dihitung ulang terlebih dahulu.");ask(`${u.length} barang yang belum dihitung akan diberi fisik 0 (nol otomatis). Hasil ini ditandai otomatis, bukan hitung manual. Barang bertanda Perlu Recount tidak akan diubah. Lanjutkan?`,()=>{u.forEach(l=>{l.auto=true;l.final=null});audit("nol otomatis","sos",s.id,{},{jumlahBarang:u.length});save("nol_otomatis");render()})}
 /* Pemeriksaan kelayakan sebelum hasil SO diarsipkan. Tidak mengubah hitungan atau master data. */
@@ -860,8 +869,9 @@ function soEligibility(so){
 async function doneSO(i,sesudah){
  const s=S.sos[i];if(!s||s.done)return;if(pendamping())return alert("Hanya Admin yang dapat menyelesaikan dan mengarsipkan sesi Stock Opname.");
  const L=aktif(s),rc=L.filter(l=>l.recount);
- if(rc.length){const names=rc.map(l=>l.nama+" (Perlu Recount)");return alert("Sesi belum bisa diselesaikan.\n\n"+names.slice(0,12).join("\n")+(names.length>12?"\nDan "+(names.length-12)+" barang lainnya.":"")+"\n\nSelesaikan Recount terlebih dahulu. Barang yang belum diperiksa boleh tetap kosong dan tidak otomatis menjadi nol.")}
- const eligibility=soEligibility(s);if(eligibility.blocking.length)return alert("Pemeriksaan kelayakan gagal:\n\n"+eligibility.blocking.slice(0,12).join("\n")+(eligibility.blocking.length>12?"\nDan "+(eligibility.blocking.length-12)+" masalah lainnya.":""));
+ if(rc.length){const names=rc.map(l=>l.nama+" (Perlu Recount)");return alert("Sesi belum bisa diselesaikan.\n\n"+names.slice(0,12).join("\n")+(names.length>12?"\nDan "+(names.length-12)+" barang lainnya.":"")+"\n\nSelesaikan Recount terlebih dahulu.")}
+ const tahan=soTertahan(s);if(tahan)return alert("Sesi belum bisa diselesaikan.\n\n"+tahan);
+ const siap=new Set(finPilah(s).siap),eligibility=soEligibility({...s,lines:s.lines.map(l=>siap.has(l)?{...l,final:l.rounds.indexOf(finTerbaru(l)),finalMassal:true}:l)});if(eligibility.blocking.length)return alert("Pemeriksaan kelayakan gagal:\n\n"+eligibility.blocking.slice(0,12).join("\n")+(eligibility.blocking.length>12?"\nDan "+(eligibility.blocking.length-12)+" masalah lainnya.":""));
  const c=eligibility.counts,w=eligibility.warnings;
  if(typeof scannerAdminAccessCall!=="function")return alert("Pemeriksaan sinkronisasi Scanner tidak tersedia. Muat ulang aplikasi sebelum finalisasi.");
  try{
@@ -873,7 +883,10 @@ async function doneSO(i,sesudah){
    }
  }catch(e){return alert("Status sinkronisasi HP tidak dapat diverifikasi. Finalisasi ditahan demi keamanan data.\n\n"+(e.message||"Periksa koneksi Admin lalu coba lagi."));}
  const summary="Pemeriksaan kelayakan: LOLOS\n"+c.barang+" barang · "+c.selisih+" selisih · "+c.tidakDitemukan+" tidak ditemukan · "+c.nolOtomatis+" nol otomatis · "+c.nomorSeri+" nomor seri/IMEI\n"+(c.aksesoriTidakLengkap?c.aksesoriTidakLengkap+" barang aksesori tidak lengkap\n":"")+(w.length?"\nPERINGATAN (tidak memblokir):\n"+w.slice(0,8).join("\n")+(w.length>8?"\nDan "+(w.length-8)+" peringatan lainnya.":""):"\nTidak ada peringatan tambahan.");
- ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
+ ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+(siap.size?"\n\n"+siap.size+" hasil yang hitungannya pasti otomatis dijadikan final.":"")+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
+  /* Hitungan baru bisa masuk selama konfirmasi terbuka. */
+  const baru=s.done||s.del?"Sesi ini sudah selesai atau dihapus.":aktif(s).some(l=>l.recount)?"Ada barang yang baru ditandai Perlu Recount.":soTertahan(s);if(baru){render();return alert("Keadaan sesi baru berubah. Belum diarsipkan.\n\n"+baru)}
+  finOtomatis(s);
   audit("pemeriksaan kelayakan SO","sos",s.id,{}, {status:"Lolos",ringkasan:c,peringatan:w.length});
   s.lines.forEach(l=>{l.supplier=supOf(s,l);l.lokasi=shouldLoc(s,l);l.fx=fleksi(l)?"Ya":""});
   s.initialResult=s.initialResult||snapshotInitialSO(s);s.done=true;s.doneAt=new Date().toISOString();s.approval={stage:"Menunggu Pemeriksaan",locked:false,history:[{stage:"Menunggu Pemeriksaan",at:s.doneAt,who:AU&&AU.email||"Admin",note:"Hasil SO diarsipkan dan menunggu pemeriksaan Admin."}]};const autoSelisih=syncSODiffNotes(s);
@@ -1633,6 +1646,7 @@ function keputusanAdminBox(i,j){
  p.hidden=false;p.onclick=null;
  p.innerHTML=`<div class="pb"><b>Keputusan Akhir Admin</b><p class="mu">${esc(l.nama)} · ${esc(so.no)}. Keputusan ini tidak mengubah jumlah fisik, saldo sistem, Snapshot, atau hasil hitung asli.</p>
  ${inf?`<p class="mu">Penanganan Barang: <b>${esc(inf.teks)}</b>. Status catatannya ikut keputusan ini.</p>`:""}
+ <div class="row" style="gap:6px;margin:0 0 10px">${KA_ALASAN.map((a,n)=>`<button type="button" class="g" style="padding:5px 11px" onclick="kaAlasan(${n})">${esc(a[0])}</button>`).join("")}</div>
  <label style="display:block;margin-bottom:8px">Keputusan<br><select id="ka_status" style="width:100%"><option>Disetujui</option><option>Perlu Tindak Lanjut</option><option>Dikecualikan dengan alasan</option></select></label>
  <label style="display:block;margin-bottom:8px">Catatan / alasan (wajib)<br><textarea id="ka_note" rows="3" style="width:100%" placeholder="Tuliskan dasar keputusan Admin"></textarea></label>
  <div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Batal</button><button onclick="simpanKeputusanAdmin(${i},${j})">Simpan Keputusan</button></div>
@@ -1646,15 +1660,44 @@ function simpanKeputusanAdmin(i,j){
  if(soIsLocked(so))return alert("Hasil SO sudah disahkan final dan terkunci.");
  const status=$("ka_status").value,catatan=$("ka_note").value.trim();
  if(!catatan)return alert("Catatan atau alasan keputusan wajib diisi.");
- const before=keputusanAdminTerakhir(l),at=new Date().toISOString(),fisik=phys(l),sys=l.sys??null;
- const entry={at,status,catatan,who:AU.email||"Admin",role:"admin",fisik,system:sys,selisih:sys==null||fisik==null?null:+(fisik-sys).toFixed(3),hasilSO:fisikTxt(l)};
- (l.keputusanAdmin||(l.keputusanAdmin=[])).push(entry);
- audit("keputusan akhir Admin","sos",soKey(so,j),before?{status:before.status,catatan:before.catatan}:{status:"Belum diputuskan"},{status,catatan,fisik,system:sys,selisih:entry.selisih});
- const cat=(S.notes||[]).find(n=>!n.del&&n.sourceAuto&&n.sourceSOId===so.id&&Number(n.sourceLineIndex)===j);if(cat)selCatat(cat,so,entry);
+ kaTulis(so,j,status,catatan);
  pal(0);save("keputusan_admin");render();toast("Keputusan Admin disimpan. Hasil hitung dan Snapshot tetap tidak berubah.");
 }
 
 
+/* putus-sekaligus:mulai */
+const KA_ALASAN=[["Plus-minus","Disetujui","Plus-minus: tertukar dengan barang lain"],["Salah ambil barang","Disetujui","Salah ambil barang fisik"],["Hilang","Disetujui","Barang dinyatakan hilang"],["Salah catat sistem","Disetujui","Salah catat di sistem"],["Masih dicari","Perlu Tindak Lanjut","Masih dicari"]];
+function kaAlasan(n){const a=KA_ALASAN[n];if(!a)return;$("ka_status").value=a[1];$("ka_note").value=a[2]}
+const KB={id:null,pilih:new Set(),lihat:new Map()};
+function kaBanyak(id){
+ const so=S.sos.find(s=>s.id===id&&!s.del);if(!so||!so.done)return;
+ if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menetapkan keputusan akhir barang.");
+ if(soIsLocked(so))return alert("Hasil SO sudah disahkan final dan terkunci.");
+ const D=so.lines.map((l,j)=>({l,j})).filter(x=>!x.l.batal&&selisihBelumPutus(x.l)),p=$("pal");if(!D.length)return pal(0);
+ KB.id=id;KB.pilih=new Set();KB.lihat=new Map(D.map(({l,j})=>[j,phys(l)]));
+ p.hidden=false;p.onclick=null;
+ p.innerHTML=`<div class="pb" style="max-width:640px;width:95vw"><b>Putuskan selisih sekaligus</b><p class="mu" style="margin:4px 0 8px">${esc(so.no)} · Centang barang yang alasannya sama. Jumlah fisik dan stok tidak berubah.</p>
+ <label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" id="kb_semua" style="width:auto" onchange="kaBanyakCentang(null,this.checked)"> <b>Semua (${D.length})</b></label>
+ <div style="max-height:42vh;overflow:auto">${D.map(({l,j})=>{const d=rnd(phys(l)-l.sys);return `<label style="display:flex;gap:8px;align-items:flex-start;border-top:1px solid #e3e7f0;padding:8px 0"><input type="checkbox" style="width:auto;margin-top:3px" data-kb="${j}" onchange="kaBanyakCentang(${j},this.checked)"><span style="flex:1;min-width:0;font-size:13px">${esc(l.nama)}<br><span class="mu">Sistem ${esc(l.sys)} · Fisik ${esc(phys(l))}</span></span><span class="tg ${d<0?"er":"wa"}">${d>0?"+":""}${d}</span></label>`}).join("")}</div>
+ <label style="display:block;margin:10px 0 8px">Alasan<br><select id="kb_alasan" style="width:100%">${KA_ALASAN.map((a,n)=>`<option value="${n}">${esc(a[0])} → ${esc(a[1])}</option>`).join("")}<option value="">Alasan lain, tulis di bawah → Disetujui</option></select></label>
+ <label style="display:block;margin-bottom:8px">Keterangan tambahan<br><input id="kb_note" style="width:100%" placeholder="Boleh kosong, kecuali memilih alasan lain"></label>
+ <div class="row" style="justify-content:flex-end"><button class="g" onclick="pal(0)">Tutup</button><button id="kb_ok" onclick="kaBanyakSimpan()" disabled>Pilih barang dulu</button></div></div>`;
+}
+function kaBanyakCentang(j,ya){
+ const E=[...document.querySelectorAll("[data-kb]")];(j==null?E.map(e=>Number(e.dataset.kb)):[j]).forEach(x=>KB.pilih[ya?"add":"delete"](x));
+ E.forEach(e=>e.checked=KB.pilih.has(Number(e.dataset.kb)));$("kb_semua").checked=E.length===KB.pilih.size;
+ const b=$("kb_ok"),n=KB.pilih.size;b.disabled=!n;b.textContent=n?"Putuskan "+n+" barang":"Pilih barang dulu";
+}
+function kaBanyakSimpan(){
+ const so=S.sos.find(s=>s.id===KB.id&&!s.del);if($("pal").hidden||!so||!so.done||!AU||AU.role!=="admin"||!KB.pilih.size)return;
+ if(soIsLocked(so))return alert("Hasil SO sudah disahkan final dan terkunci.");
+ const v=$("kb_alasan").value,a=v===""?null:KA_ALASAN[v],ket=$("kb_note").value.trim();if(!a&&!ket)return alert("Tulis alasannya dulu.");
+ const catatan=a?a[2]+(ket?". "+ket:""):ket,status=a?a[1]:"Disetujui";let n=0;
+ KB.pilih.forEach(j=>{const l=so.lines[j];if(!l||l.batal||!selisihBelumPutus(l)||phys(l)!==KB.lihat.get(j))return;kaTulis(so,j,status,catatan);n++});
+ const lewat=KB.pilih.size-n;if(n)save("keputusan_admin");pal(0);render();toast(n+" selisih diputuskan."+(lewat?" "+lewat+" dilewati karena datanya baru berubah.":""));
+ if(so.lines.some(l=>!l.batal&&selisihBelumPutus(l)))kaBanyak(so.id);
+}
+/* putus-sekaligus:selesai */
 /* lokasi-so:mulai */
 /* Rak tempat petugas menghitung diusulkan jadi lokasi barang. Hanya dari SO yang sudah sah, dan selalu lewat persetujuan Admin. */
 const LS={pilih:new Set()};
@@ -1765,6 +1808,14 @@ function selTombol(){const t=AU&&AU.role==="admin"?selTertinggal().length:0;retu
 function selBereskan(){
  if(!AU||AU.role!=="admin")return;const t=selTertinggal();if(!t.length)return;
  ask(t.length+" catatan selisih akan mengikuti keputusan SO:\n\n"+t.slice(0,12).map(({n,a})=>n.nama+" ("+a.so.no+") → "+SEL_ST[selPutusan(a.l).status]).join("\n")+(t.length>12?"\nDan "+(t.length-12)+" lainnya.":"")+"\n\nStok dan hasil SO tidak berubah.",()=>{let c=0;selTertinggal().forEach(({n,a})=>{if(selCatat(n,a.so,selPutusan(a.l)))c++});if(c)save("samakan_catatan_selisih");render();toast(c+" catatan disamakan.")});
+}
+/* Satu-satunya penulis keputusan, dipakai untuk satu barang maupun banyak. Pemanggil yang menyimpan. */
+function kaTulis(so,j,status,catatan){
+ const l=so.lines[j],before=keputusanAdminTerakhir(l),at=new Date().toISOString(),fisik=phys(l),sys=l.sys??null;
+ const entry={at,status,catatan,who:AU.email||"Admin",role:"admin",fisik,system:sys,selisih:sys==null||fisik==null?null:+(fisik-sys).toFixed(3),hasilSO:fisikTxt(l)};
+ (l.keputusanAdmin||(l.keputusanAdmin=[])).push(entry);
+ audit("keputusan akhir Admin","sos",soKey(so,j),before?{status:before.status,catatan:before.catatan}:{status:"Belum diputuskan"},{status,catatan,fisik,system:sys,selisih:entry.selisih});
+ const cat=(S.notes||[]).find(n=>!n.del&&n.sourceAuto&&n.sourceSOId===so.id&&Number(n.sourceLineIndex)===j);if(cat)selCatat(cat,so,entry);
 }
 /* Info silang di dialog keputusan, daftar Jalur SO, dan daftar catatan. */
 function selInfo(so,j){const n=(S.notes||[]).find(n=>!n.del&&n.sourceAuto&&n.sourceSOId===so.id&&Number(n.sourceLineIndex)===j);return n?{n,teks:(n.status||"Baru")+(n.hasil?" · "+n.hasil:""),usul:!!selUsulan(n)}:null}
@@ -1895,7 +1946,7 @@ function jalurBaris(s,t){
  <ol aria-label="Langkah ${t.n} dari 5" style="display:flex;gap:4px;list-style:none;padding:0;margin:8px 0">${JALUR.map((x,n)=>`<li${n+1===t.n?' aria-current="step"':""} style="flex:1;min-width:0;border-top:4px solid ${n+1<t.n?"#0d9468":n+1===t.n?"#3f74d8":"#dbe2ef"};padding-top:4px;font-size:11px;line-height:1.25;${n+1===t.n?"font-weight:800":"color:var(--mu)"}">${x}</li>`).join("")}</ol>
  <div style="font-size:14px;margin:0 0 8px">${esc(t.teks)}</div>
  ${D.slice(0,20).map(({l,j})=>{const d=rnd(phys(l)-l.sys),inf=selInfo(s,j);return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:4px 0"><span style="font-size:13px;min-width:0">${esc(l.nama)}<br><span class="mu">Sistem ${esc(l.sys)} · Fisik ${esc(phys(l))}</span> <span class="tg ${d<0?"er":"wa"}">${d>0?"+":""}${d}</span>${inf&&inf.n.status!=="Baru"?`<br><span class="mu">Penanganan: ${esc(inf.teks)}</span>`:""}</span><button style="padding:5px 12px;flex:none" onclick="${inf?.usul?`selUsul('${esc(inf.n.id)}')`:`keputusanAdminBox(${i},${j})`}">${inf?.usul?"Setujui":"Putuskan"}</button></div>`}).join("")}${D.length>20?`<p class="mu">Dan ${D.length-20} selisih lain, muncul setelah yang ini diputuskan.</p>`:""}
- <div class="row" style="margin:0">${aksi.join("")}${saran?b("Saran pasangan ("+saran+")","saranBuka()",1):""}${b("Buka rincian",s.done?`arcBuka('${id}')`:`ui.so=${i};render();scrollTo(0,0)`,1)}</div></div>`;
+ <div class="row" style="margin:0">${aksi.join("")}${D.length>1?b("Putuskan sekaligus ("+D.length+")",`kaBanyak('${id}')`):""}${saran?b("Saran pasangan ("+saran+")","saranBuka()",1):""}${b("Buka rincian",s.done?`arcBuka('${id}')`:`ui.so=${i};render();scrollTo(0,0)`,1)}</div></div>`;
 }
 function kerjaKartu(){
  if(!AU||AU.role!=="admin")return"";
@@ -1928,7 +1979,7 @@ async function jalurSelesai(id){
  const i=S.sos.findIndex(s=>s.id===id&&!s.del&&!s.done),so=S.sos[i];if(!so||pendamping())return;
  let sisa;try{const d=await scannerAdminAccessCall({action:"sync_status",soId:id});KH.isi[id]=d.sessions||[];sisa=KH.isi[id].filter(x=>!x.connected_at&&x.is_active!==false)}catch(e){return alert("Status HP tidak terbaca. Coba lagi saat online.\n\n"+(e.message||""))}
  if(jalurTahap(so,KH.isi[id]).k!=="selesai"){render();return toast("Keadaan SO baru berubah. Lihat langkah terbarunya.")}
- const tutup=()=>doneSO(i,()=>{if(jalurTahap(S.sos[i],[])?.k==="sah")jalurSah(id)}),final=()=>finPilah(so).siap.length?finSemua(i,tutup):tutup();
+ const tutup=()=>doneSO(i,()=>{if(jalurTahap(S.sos[i],[])?.k==="sah")jalurSah(id)}),final=tutup;
  if(!sisa.length)return final();
  ask(sisa.length+" link "+so.no+" belum pernah dibuka petugas. Cabut link itu lalu lanjut? Tidak ada hitungan yang hilang.",async()=>{try{for(const x of sisa)await scannerAdminAccessCall({action:"revoke",id:x.id})}catch(e){return alert("Link gagal dicabut: "+(e.message||"coba lagi."))}const o=jalurSimpanan();delete o[id];try{sessionStorage.setItem("sm_link_so",JSON.stringify(o))}catch(e){}final()});
 }

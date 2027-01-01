@@ -55,12 +55,13 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     expect(body).toContain('Barcode ini digunakan lebih dari satu barang');
     expect(body).toContain('pnum(v,false)');
   });
-  it('hasil SO dapat diarsipkan dengan barang belum diperiksa tetap kosong', () => {
+  it('SO tidak dapat diarsipkan selama ada barang yang belum diperiksa', () => {
     const body = fn('doneSO');
     expect(body).toContain('l.recount');
     expect(body).not.toContain('hasil final belum dipilih');
     expect(body).toContain('Perlu Recount');
-    expect(body).toContain('Barang yang belum diperiksa boleh tetap kosong');
+    expect(body).toContain('soTertahan(s)');
+    expect(html.slice(html.indexOf('function soTertahan('))).toContain('barang belum dihitung');
   });
   it('nol otomatis diberi label tersendiri dan tidak menimpa item yang perlu recount', () => {
     const body = fn('autoZero');
