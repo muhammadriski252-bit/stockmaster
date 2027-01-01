@@ -27,6 +27,10 @@ html:not(#_):not(#__):not(#___) .card.wa{background:rgba(255,247,226,.78)!import
 html:not(#_):not(#__) :is(.card,.dash-panel,.so-fold) :is(.card,.tile,.tw,.so-fold,.kat-stats>*),
 html:not(#_):not(#__) :is(.kat-card,.kat-list .card,.gal>.c,.item,.review-row){
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.66)!important}
+/* Gulir lancar: isi halaman tanpa blur. Blur dihitung ulang tiap frame saat digulir.
+   Hanya menu, popup, dan dialog yang tetap blur. :not(#___) agar menang atas :is(#nav,...) di atas. */
+html:not(#_):not(#__):not(#___) :is(.card,.tile,.dash-panel,.dash-hero,.hero,.tw,.so-fold,.so-active-head,.so-items-card,.dash-shortcut,.pb-share-summary,.pb-table-wrap,.c,.kat-stats>*,.dash-mini>div,button,.btn):not(#nav,#bn,dialog,.camera-mode-card,.toast){
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Dropdown di dalam panel kaca harus tampil di atas panel berikutnya */
 html:not(#_):not(#__) :is(.card,.tile,.so-fold):focus-within{position:relative;z-index:6}
 /* Kartu utama navy berkaca */
