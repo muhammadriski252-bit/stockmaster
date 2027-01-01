@@ -640,7 +640,7 @@ async function scannerAdminAccessCall(payload){
 /* link-so:mulai */
 /* Kode SO hanya untuk dibaca orang; akses tetap ditentukan oleh code. */
 function scannerTautan(so,code){const u=new URL("scanner-phone.html",location.href);if(so.no)u.searchParams.set("so",so.no);u.searchParams.set("code",code);return u.href}
-function scannerPesan(so,url,sampai){return ["Stock Opname "+(so.no||""),so.sup||"",(so.lines||[]).filter(l=>!l.batal).length.toLocaleString("id-ID")+" barang",sampai?"Berlaku sampai "+sampai:"",url].map(x=>x.trim()).filter(Boolean).join("\n")}
+function scannerPesan(so,url,sampai,teliti=[]){return ["Stock Opname "+(so.no||""),so.sup||"",(so.lines||[]).filter(l=>!l.batal).length.toLocaleString("id-ID")+" barang",sampai?"Berlaku sampai "+sampai:"",teliti.length?"Hitung lebih teliti:\n"+teliti.slice(0,10).map(x=>"- "+x).join("\n")+(teliti.length>10?"\ndan "+(teliti.length-10)+" barang lain":""):"",url].map(x=>x.trim()).filter(Boolean).join("\n")}
 /* link-so:selesai */
 async function scannerAdminCreateCode(soId){
   const so=soId?live("sos").find(x=>x.id===soId&&!x.done&&!x.del):scannerActiveSO();
@@ -663,7 +663,7 @@ async function scannerAdminCreateCode(soId){
     const box=document.getElementById("scanner-so-share-result");
     if(box){
       box.hidden=false;
-      box.innerHTML='<b>Link Scanner '+esc(so.no||so.id)+' siap dibagikan</b><p class="mu" style="font-size:12px">'+esc(so.sup||"")+' · Berlaku sampai '+esc(sampai)+'.</p><input id="scanner-so-share-url" readonly value="'+esc(url.href)+'" style="width:100%;margin:6px 0"><div class="row"><button type="button" onclick="scannerCopySOShareLink()">Salin Tautan</button><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(scannerPesan(so,url.href,sampai))+'">Kirim WhatsApp</a><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="'+esc(url.href)+'">Buka Scanner</a></div>';
+      box.innerHTML='<b>Link Scanner '+esc(so.no||so.id)+' siap dibagikan</b><p class="mu" style="font-size:12px">'+esc(so.sup||"")+' · Berlaku sampai '+esc(sampai)+'.</p><input id="scanner-so-share-url" readonly value="'+esc(url.href)+'" style="width:100%;margin:6px 0"><div class="row"><button type="button" onclick="scannerCopySOShareLink()">Salin Tautan</button><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(scannerPesan(so,url.href,sampai,rsNamaTeliti(so)))+'">Kirim WhatsApp</a><a class="g" style="display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px" target="_blank" rel="noopener" href="'+esc(url.href)+'">Buka Scanner</a></div>';
     }else alert("Tautan Scanner: "+url.href);
     // Jangan buka modal riwayat otomatis; biarkan tautan tetap terlihat untuk disalin/dibagikan.
   }catch(e){alert(e.message);}

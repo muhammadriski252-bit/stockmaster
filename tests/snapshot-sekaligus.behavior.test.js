@@ -15,7 +15,7 @@ function app({ sos = [], snaps = [], gagal } = {}) {
   const S = { items: [brg('A1', 's0'), brg('A2', 's0'), brg('B1', 's1'), brg('C1', '')], suppliers: [{ id: 's0', nama: 'PT DYNASTI INDOMEGAH' }, { id: 's1', nama: 'PT ICONIC ELECTRONIC' }], cats: [], snaps, sos, notes: [], pairs: [], audit: [], hist: [], imports: [], meta: {} };
   const ctx = { S0: S, ui: {}, log, setTimeout: f => f(), live: k => ctx.get()[k].filter(x => !x.del), pendamping: () => false, skey: s => String(s ?? '').trim().toLowerCase(), nrm: s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''),
     rp: String, qty: String, esc: String, tg: (c, t) => t, priceTags: () => '', itemBarcodes: () => [], uid: () => 'u' + ++id, alert: a => log.alert.push(a), ask: (m, f) => { log.ask.push(m); f(); }, toast() {}, render() {}, pk: () => ({}), soLines: () => [], go() {},
-    readSheet: async f => { if (!f.d) throw new Error('rusak'); return f.d; }, save: t => log.save.push(t), audit: () => { if (gagal) throw new Error('penuh'); }, get: () => S };
+    rsPernah: () => [], readSheet: async f => { if (!f.d) throw new Error('rusak'); return f.d; }, save: t => log.save.push(t), audit: () => { if (gagal) throw new Error('penuh'); }, get: () => S };
   const api = new Script(`(()=>{let S=S0;get=()=>S;const supName=id=>(S.suppliers.find(s=>s.id===id)||{}).nama||"-",itemForSnap=l=>S.items.find(i=>i.id===l.itemId)||{},brandForSnap=l=>l.merek||"",snapSupplier=l=>{const n=String(l.supplier||"").trim();return n==="-"?"":n};${kode};return{sksBaca,sksHitung,sksSimpan,sksSiap,sksHTML}})()`).runInNewContext(ctx);
   return { ...api, ui: ctx.ui, log, S: () => ctx.get() };
 }
