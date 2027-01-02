@@ -26,4 +26,15 @@ describe('Cek Hasil Scanner', () => {
   it('menaruh selisih paling atas', () => {
     expect(rows[0].nama).toBe('Air');
   });
+  it('menampilkan semua barang SO dengan asal hitungannya', () => {
+    const semua = new Function(src.match(/function cekHasilSemua[\s\S]*?\n}\n/)[0] + 'return cekHasilSemua;')();
+    const L = [{ itemId: 'a', nama: 'Air', sys: 0, v: 7 }, { itemId: 'd', nama: 'Dipan', sys: 1, v: 0 }, { itemId: 'e', nama: 'Ember', sys: 2, v: null }, { itemId: 'f', nama: 'Fan', sys: 4, v: 4 }, { itemId: 'g', nama: 'Batal', batal: true, v: 1 }];
+    const R = semua(kelompok([{ itemId: 'a', name: 'Air', quantity: 0 }, { itemKey: 'temp:x', name: 'Temuan', quantity: 1 }], L), L, l => l.v);
+    const c = n => R.find(r => r.nama === n);
+    expect(R).toHaveLength(5); expect(c('Batal')).toBeUndefined();
+    expect(c('Air')).toMatchObject({ asal: 'hp', fisik: 0, utama: 7 }); expect(c('Temuan')).toMatchObject({ asal: 'hp', utama: null });
+    expect(c('Dipan')).toMatchObject({ asal: 'laptop', fisik: 0, selisih: -1 });
+    expect(c('Ember')).toMatchObject({ asal: 'belum', fisik: null, selisih: null });
+    expect(R.map(r => r.nama).slice(0, 2)).toEqual(['Dipan', 'Ember']); expect(R.at(-1).selisih).toBe(0);
+  });
 });

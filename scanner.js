@@ -867,17 +867,33 @@ function cekHasilKelompok(entries,lines){
   const urut=r=>r.selisih===0?2:r.selisih==null?1:0;
   return rows.sort((a,b)=>urut(a)-urut(b)||a.nama.localeCompare(b.nama,"id",{numeric:true}));
 }
-const cekHasilUI={soId:"",rows:[],kunci:new Set(),selisih:false,q:"",buka:""};
+/* Semua barang SO ikut tampil: dari HP, diisi di laptop, atau belum dihitung. isi(l) = jumlah di SO Utama, null bila belum ada. */
+function cekHasilSemua(rows,lines,isi){
+  const hp=new Set(rows.map(r=>r.k)),L=(lines||[]).filter(l=>!l.batal),semua=rows.map(r=>{
+    const l=L.find(x=>String(x.itemId||x.kode)===r.k),v=l?isi(l):null;
+    return {...r,asal:"hp",utama:v==null?null:Number(v)};
+  });
+  for(const l of L){
+    const k=String(l.itemId||l.kode);if(hp.has(k))continue;hp.add(k);
+    const v=isi(l),sistem=l.sys??null,fisik=v==null?null:Number(v);
+    semua.push({k,nama:l.nama||"Barang",kode:l.sku||l.kode||"",sistem,fisik,entries:[],selisih:fisik==null||sistem==null?null:fisik-Number(sistem),asal:fisik==null?"belum":"laptop",nol:!!l.auto});
+  }
+  const urut=r=>r.selisih?0:r.asal==="belum"?1:r.selisih==null?2:3;
+  return semua.sort((a,b)=>urut(a)-urut(b)||a.nama.localeCompare(b.nama,"id",{numeric:true}));
+}
+const CEK_ASAL={hp:"Dari HP petugas",laptop:"Diisi di laptop",belum:"Belum dihitung"};
+const cekHasilUI={soId:"",rows:[],kunci:new Set(),selisih:false,asal:"",q:"",buka:""};
 function cekHasilTutup(){document.getElementById("cek-hasil")?.remove();document.body.style.overflow="";}
 async function cekHasil(soId){
-  if(cekHasilUI.soId!==soId)Object.assign(cekHasilUI,{soId,selisih:false,q:"",buka:""});
+  if(cekHasilUI.soId!==soId)Object.assign(cekHasilUI,{soId,selisih:false,asal:"",q:"",buka:""});
   cekHasilTutup();
   const o=document.createElement("div");o.id="cek-hasil";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Cek hasil Scanner");
-  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama, kode, rak, petugas" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><span class="ch-berhasil" role="status"></span><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
+  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama, kode, rak, petugas" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><select aria-label="Tampilkan barang"><option value="">Semua barang</option>'+Object.entries(CEK_ASAL).map(([k,t])=>'<option value="'+k+'"'+(cekHasilUI.asal===k?" selected":"")+'>'+t+'</option>').join("")+'</select><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><span class="ch-berhasil" role="status"></span><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
   document.body.appendChild(o);document.body.style.overflow="hidden";
   o.querySelector("[data-tutup]").onclick=cekHasilTutup;
   o.querySelector("[data-muat]").onclick=()=>cekHasil(soId);
   o.querySelector('input[type="search"]').oninput=e=>{cekHasilUI.q=e.target.value;cekHasilGambar();};
+  o.querySelector(".ch-saring select").onchange=e=>{cekHasilUI.asal=e.target.value;cekHasilGambar();};
   o.querySelector('input[type="checkbox"]').onchange=e=>{cekHasilUI.selisih=e.target.checked;cekHasilGambar();};
   o.querySelector("[data-terapkan]").onclick=async()=>{
     const h=await scannerAdminTerapkan(soId);if(!h||!document.getElementById("cek-hasil"))return;
@@ -893,25 +909,26 @@ async function cekHasil(soId){
     const d=await scannerAdminAccessCall({action:"admin_review",soId});
     if(!o.isConnected)return;
     const so=live("sos").find(x=>x.id===soId);
-    cekHasilUI.rows=cekHasilKelompok(Array.isArray(d.entries)?d.entries:[],so?.lines);
+    cekHasilUI.rows=cekHasilSemua(cekHasilKelompok(Array.isArray(d.entries)?d.entries:[],so?.lines),so?.lines,phys);
     cekHasilUI.kunci=new Set(d.finalizedAccessIds||[]);
-    o.querySelector("footer").hidden=!cekHasilUI.rows.length;
+    o.querySelector("footer").hidden=!cekHasilUI.rows.some(r=>r.asal==="hp");
     cekHasilGambar();
   }catch(e){o.querySelector(".ch-isi").innerHTML='<p>'+esc(e.message||"Hasil Scanner gagal dimuat.")+'</p>';}
 }
 function cekHasilGambar(){
   const o=document.getElementById("cek-hasil");if(!o)return;
   const q=cekHasilUI.q.trim().toLowerCase(),semua=cekHasilUI.rows;
-  const rows=semua.filter(r=>(!cekHasilUI.selisih||!!r.selisih)&&(!q||[r.nama,r.kode,...r.entries.flatMap(e=>[e.locationCode,e.by])].join(" ").toLowerCase().includes(q)));
-  o.querySelector(".ch-jumlah").textContent=semua.length+" barang · "+semua.filter(r=>r.selisih).length+" selisih · "+semua.filter(r=>r.selisih===0).length+" sesuai · "+semua.filter(r=>r.selisih==null).length+" tanpa stok sistem";
+  const rows=semua.filter(r=>(!cekHasilUI.selisih||!!r.selisih)&&(!cekHasilUI.asal||r.asal===cekHasilUI.asal)&&(!q||[r.nama,r.kode,...r.entries.flatMap(e=>[e.locationCode,e.by])].join(" ").toLowerCase().includes(q)));
+  const n=f=>semua.filter(f).length,tanpa=n(r=>r.sistem==null);
+  o.querySelector(".ch-jumlah").textContent=semua.length+" barang: "+n(r=>r.asal==="hp")+" dari HP · "+n(r=>r.asal==="laptop")+" diisi di laptop · "+n(r=>r.asal==="belum")+" belum dihitung | "+n(r=>r.selisih)+" selisih · "+n(r=>r.selisih===0)+" sesuai"+(tanpa?" · "+tanpa+" tanpa stok sistem":"");
   const angka=n=>Number(n).toLocaleString("id-ID");
   o.querySelector(".ch-isi").innerHTML=rows.length?'<div class="ch-judul"><span>Barang</span><span>Sistem</span><span>Fisik</span><span>Selisih</span></div>'+rows.map(r=>{
     const s=r.selisih,kelas=s==null?"":s<0?"kurang":s>0?"lebih":"sesuai",buka=cekHasilUI.buka===r.k;
-    const rinci=buka?'<div class="ch-rinci">'+r.entries.map(e=>'<div><b>'+esc(e.locationCode||e.locationName||"Lokasi")+'</b> · '+angka(e.quantity||0)+' unit · '+esc(e.condition||"Normal")+' · Petugas: '+esc(e.by||"Tidak tercatat")+
+    const rinci=buka&&r.asal!=="hp"?'<div class="ch-rinci"><div>'+(r.asal==="belum"?"Belum ada hitungan dari HP atau laptop.":r.nol?"Dianggap nol oleh Admin. Tidak ada hitungan dari HP.":"Diisi langsung di SO Utama. Tidak ada hitungan dari HP.")+' Ubah jumlahnya di halaman SO.</div></div>':buka?'<div class="ch-rinci">'+(r.utama!=null&&r.utama!==r.fisik?'<div><b>Di SO Utama sekarang: '+angka(r.utama)+'</b>, beda dengan hitungan HP.</div>':"")+r.entries.map(e=>'<div><b>'+esc(e.locationCode||e.locationName||"Lokasi")+'</b> · '+angka(e.quantity||0)+' unit · '+esc(e.condition||"Normal")+' · Petugas: '+esc(e.by||"Tidak tercatat")+
       (e.photos||[]).map(p=>' <a href="'+esc(p.previewUrl||"")+'" target="_blank" rel="noopener"><img src="'+esc(p.previewUrl||"")+'" alt="Foto bukti"></a>').join("")+
       (e.accessId&&cekHasilUI.kunci.has(e.accessId)?'<div class="ch-kunci">Sudah masuk SO Utama. Koreksi dikunci.</div>':'<div class="ch-koreksi"><input type="number" min="0" step="1" inputmode="numeric" aria-label="Koreksi jumlah" value="'+Number(e.quantity||0)+'"><button type="button" data-simpan="'+esc(e.id)+'" data-lokasi="'+esc(e.locationId)+'">Simpan koreksi</button></div>')+'</div>').join("")+'</div>':"";
-    return '<div class="ch-barang '+kelas+'"><button type="button" class="ch-baris" data-baris="'+esc(r.k)+'" aria-expanded="'+buka+'"><span><b>'+esc(r.nama)+'</b><small>'+esc(r.kode)+(r.entries.length>1?" · "+r.entries.length+" lokasi":"")+'</small></span><span>'+(r.sistem==null?"–":angka(r.sistem))+'</span><span>'+angka(r.fisik)+'</span><span class="ch-selisih">'+(s==null?"–":(s>0?"+":"")+angka(s))+'</span></button>'+rinci+'</div>';
-  }).join(""):'<p>'+(semua.length?"Tidak ada barang yang cocok.":"Belum ada hasil Scanner HP yang terkirim.")+'</p>';
+    return '<div class="ch-barang '+kelas+'"><button type="button" class="ch-baris" data-baris="'+esc(r.k)+'" aria-expanded="'+buka+'"><span><b>'+esc(r.nama)+'</b><small>'+esc(r.kode)+(r.entries.length>1?" · "+r.entries.length+" lokasi":"")+'</small><small class="ch-asal" data-asal="'+r.asal+'">'+CEK_ASAL[r.asal]+(r.asal==="hp"&&r.utama!=null&&r.utama!==r.fisik?" · di SO Utama "+angka(r.utama):"")+'</small></span><span>'+(r.sistem==null?"–":angka(r.sistem))+'</span><span>'+(r.fisik==null?"–":angka(r.fisik))+'</span><span class="ch-selisih">'+(s==null?"–":(s>0?"+":"")+angka(s))+'</span></button>'+rinci+'</div>';
+  }).join(""):'<p>'+(semua.length?"Tidak ada barang yang cocok.":"Belum ada barang di SO ini.")+'</p>';
 }
 async function cekHasilKoreksi(btn){
   const soId=cekHasilUI.soId,qty=Number(btn.parentElement.querySelector("input").value);
