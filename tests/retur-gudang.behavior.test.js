@@ -50,3 +50,25 @@ describe('dari gudang ke supplier', () => {
   });
   it('nomor RET mengikuti supplier tujuan', () => expect(html).toContain('sid=ND.supplierId&&ND.supplierId!=="__none__"?ND.supplierId:firstItem?.supplierId;'));
 });
+
+describe('barang rusak adalah hasil SO', () => {
+  const data = () => ({ sos: [{ id: 'x', no: 'SO-1', done: true }, { id: 'y', no: 'SO-2' }], scans: [{ soId: 'x', locationCode: 'R1', entries: [{ id: 'e1', itemId: 'i1', name: 'Kipas', quantity: 4, serviceQty: 2, condition: 'Normal', note: 'mati', by: 'Budi' }, { id: 'e2', itemId: 'i2', quantity: 3, condition: 'Barang rusak', note: '1 unit' }, { id: 'e3', itemId: 'i2', quantity: 3, condition: 'Normal' }] }, { soId: 'y', entries: [{ id: 'e4', itemId: 'i1', quantity: 1, condition: 'Barang rusak' }] }] });
+  it('tercatat sekali per hitungan, hanya untuk SO yang selesai', () => {
+    const a = jalan(data(), 'rusakSusul()+"/"+rusakSusul()');
+    expect(a.hasil).toBe('2/0');
+    expect(a.S.notes.map(n => [n.id, n.jenis, n.jumlah, n.supplier, n.sourceSONo, n.lokasi, n.status])).toEqual([['scanrusak_e1', 'Barang rusak', 2, 'PT A', 'SO-1', 'R1', 'Baru'], ['scanrusak_e2', 'Barang rusak', 1, 'PT B', 'SO-1', 'R1', 'Baru']]);
+    expect(a.S.notes.every(n => !('sourceLineIndex' in n))).toBe(true);
+  });
+  it('mengikuti perubahan hasil SO, dan yang sengaja dihapus tidak muncul lagi', () => {
+    const a = jalan(data(), 'rusakSusul();S.scans[0].entries[0].serviceQty=3;S.scans[0].entries[1].condition="Normal";syncSORusakNotes(S.sos[0]);JSON.stringify(S.notes.map(n=>[n.jumlah,!!n.del]))');
+    expect(a.hasil).toBe('[[3,false],[1,true]]');
+    expect(jalan(data(), 'rusakSusul();S.notes[0].del="z";rusakSusul();S.notes.length+"|"+S.notes[0].del').hasil).toBe('2|z');
+  });
+  it('tidak menambah isi gudang sampai dimasukkan, lalu catatan SO-nya tertutup dan bisa terbuka lagi', () => {
+    const a = jalan(data(), 'bukuBox=()=>{};rusakSusul();const awal=gudangSiap().length;rusakKeGudang("scanrusak_e1");bukuTambah();bukuSimpan();awal', {});
+    expect(a.hasil).toBe(0);
+    const [r1, r2, gd] = a.S.notes;
+    expect([gd.jenis, gd.jumlah, gd.asalRusakId, r1.status, r1.hasil, r2.status]).toEqual([G, 2, 'scanrusak_e1', 'Selesai', 'Masuk Retur Gudang', 'Baru']);
+    expect(jalan(a.S, `rusakMasukGudang(S.notes[2],false);S.notes[0].status+"|"+S.notes[0].hasil`).hasil).toBe('Menunggu Pemeriksaan|');
+  });
+});

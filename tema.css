@@ -464,3 +464,7 @@ html:not(#_):not(#__):not(#___) .pn-pilih{display:block!important;width:100%;mar
 .pn-pilih small{display:block}
 html:not(#_):not(#__) .pn-buku .pn-cek input[type=checkbox]{width:20px!important;height:20px;flex:none;margin:0}
 .pn-pil{margin:0 0 8px}.pn-pil>span{flex:0 0 68px}
+html:not(#_):not(#__) #main .pn-menu>.pn-kel{grid-column:1/-1;margin:6px 0 -4px;align-self:end}
+html:not(#_):not(#__) #main .grid.pn-menu{grid-auto-rows:auto!important}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.pn-kel{color:#4a5674!important;opacity:1}
+html:not(#_):not(#__):not(#___) #main .pn-menu>.pn-kel b{color:var(--tx)!important}
