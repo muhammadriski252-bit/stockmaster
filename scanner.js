@@ -851,7 +851,7 @@ scannerPage=function(){
 
 /* Laporan petugas di HP: kondisi, servis, dan barang temuan. */
 function cekMasalah(r){
-  const t=r.entries.map(e=>{const q=Number(e.quantity)||0,sv=Number(e.serviceQty)||0,k=e.condition&&e.condition!=="Normal"?e.condition:sv?"Servis / retur":"";if(!k||!q)return"";const m=/^(\d+) unit/.exec(e.note||"");return k+" "+Math.min(q,k==="Servis / retur"?sv:m?Number(m[1]):q)+" unit"}).filter(Boolean);
+  const t=r.entries.map(e=>{const q=Number(e.quantity)||0,sv=Number(e.serviceQty)||0,k=e.condition&&e.condition!=="Normal"?e.condition:sv?"Servis / retur":"";if(!k||!q)return"";const rinci=/^\d+ unit · (\d+× [^]*)$/.exec(e.note||"");if(rinci)return rinci[1];const m=/^(\d+) unit/.exec(e.note||"");return k+" "+Math.min(q,k==="Servis / retur"?sv:m?Number(m[1]):q)+" unit"}).filter(Boolean);
   if(r.entries.some(e=>e.additional))t.unshift("Barang temuan, tidak ada di daftar SO");
   return t.join(" · ");
 }

@@ -58,7 +58,8 @@ details.extra summary{color:#075985}
 .camera-mode-card button.secondary{background:#edf3fa;color:#17324f}
 video{background:#dbe3ed}
 
-:root{color-scheme:light;--bg:#f4f7fb;--card:#fff;--edge:#d5deea;--text:#172235;--muted:#526174;--blue:#1769c2;--cyan:#087eaa}body{background:var(--bg);color:var(--text)}.card,.item-row,.review-row{background:#fff;border-color:#d5deea}p,.muted,.item-status{color:#526174}input,select{background:#fff;color:#172235;border-color:#c5d0df}button.secondary{background:#edf3fa;color:#17324f;border:1px solid #c5d0df}details.extra{background:#f8fafd;border-color:#d5deea}details.extra summary{color:#075985}.status{background:#edf4fb;color:#23364c;border:1px solid #d5e1ee}.location-row{background:#f5f8fc;border-color:#d5deea}.item-row .system-stock{background:#e4f5fb;border:1px solid #78bdd2;color:#07536d}.item-row .system-stock strong{color:#075985}.physical-input{background:#fff;color:#172235;border-color:#aebed0}.pill{color:#075985;border-color:#9abbd3;background:#eef7fc}.review-stats>div,.review-row .correction-panel{background:#f3f7fb;color:#172235}.review-row .correction-panel textarea{background:#fff;color:#172235;border-color:#c5d0df}.camera-mode-panel{background:#17223599}.camera-mode-card{background:#fff;color:#172235;border-color:#c5d0df}.camera-mode-card p{color:#526174}.camera-mode-card button.secondary{background:#edf3fa;color:#17324f}</style>
+:root{color-scheme:light;--bg:#f4f7fb;--card:#fff;--edge:#d5deea;--text:#172235;--muted:#526174;--blue:#1769c2;--cyan:#087eaa}body{background:var(--bg);color:var(--text)}.card,.item-row,.review-row{background:#fff;border-color:#d5deea}p,.muted,.item-status{color:#526174}input,select{background:#fff;color:#172235;border-color:#c5d0df}button.secondary{background:#edf3fa;color:#17324f;border:1px solid #c5d0df}details.extra{background:#f8fafd;border-color:#d5deea}details.extra summary{color:#075985}.status{background:#edf4fb;color:#23364c;border:1px solid #d5e1ee}.location-row{background:#f5f8fc;border-color:#d5deea}.item-row .system-stock{background:#e4f5fb;border:1px solid #78bdd2;color:#07536d}.item-row .system-stock strong{color:#075985}.physical-input{background:#fff;color:#172235;border-color:#aebed0}.pill{color:#075985;border-color:#9abbd3;background:#eef7fc}.review-stats>div,.review-row .correction-panel{background:#f3f7fb;color:#172235}.review-row .correction-panel textarea{background:#fff;color:#172235;border-color:#c5d0df}.camera-mode-panel{background:#17223599}.camera-mode-card{background:#fff;color:#172235;border-color:#c5d0df}.camera-mode-card p{color:#526174}.masalah-baris{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #d5deea}.masalah-baris span{min-width:0;overflow-wrap:anywhere}.masalah-baris small{display:block;color:#526174}.camera-mode-card .masalah-baris button{width:auto;margin:0;padding:8px 12px;flex:none}.camera-mode-card{max-height:92vh;overflow:auto}
+.camera-mode-card button.secondary{background:#edf3fa;color:#17324f}</style>
 <style id="scanner-phone-clean-layout">
 :root{color-scheme:light!important;--bg:#f4f7fb!important;--card:#fff!important;--edge:#d5deea!important;--text:#172235!important;--muted:#526174!important;--blue:#1769c2!important;--cyan:#087eaa!important}
 *{box-sizing:border-box}
@@ -158,7 +159,7 @@ details.extra[open] summary{margin-bottom:10px}
   <div id="cekKirim" class="hidden" style="border:2px solid #3f74d8;border-radius:12px;padding:12px;margin-top:10px"></div>
   <div id="saveMsg" class="status hidden" aria-live="polite"></div>
   <div class="scanner-tools"><button id="startCamera" class="secondary" type="button">Scan Barcode (Opsional)</button><button id="stopCamera" class="secondary" type="button" disabled>Matikan Kamera</button><button id="torchToggle" class="secondary" type="button" disabled>Lampu</button></div>
-  <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Scan barcode, ambil foto bukti, atau catat barang rusak, tidak lengkap, dan servis.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="masalahBuka" class="secondary" type="button">⚠️ Ada Masalah</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="masalahBox" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="masalahJudul"><div class="camera-mode-card"><b id="masalahJudul">Ada masalah</b><p id="masalahBarang"></p><label for="masalahJenis">Masalahnya</label><select id="masalahJenis"></select><label for="masalahUnit">Berapa unit</label><input id="masalahUnit" type="number" min="1" step="1" inputmode="numeric"><p id="masalahJual" aria-live="polite"></p><label for="masalahCatatan">Catatan (opsional)</label><input id="masalahCatatan" maxlength="200" placeholder="Contoh: kaca pecah"><div id="masalahMsg" class="status hidden" aria-live="polite"></div><button id="masalahSimpan" type="button">Simpan</button><button id="masalahHapus" class="secondary hidden" type="button">Hapus tanda masalah</button><button id="masalahBatal" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
+  <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Scan barcode, ambil foto bukti, atau catat barang rusak, tidak lengkap, dan servis.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="masalahBuka" class="secondary" type="button">⚠️ Ada Masalah</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="masalahBox" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="masalahJudul"><div class="camera-mode-card"><b id="masalahJudul">Ada masalah</b><p id="masalahBarang"></p><div id="masalahAda"></div><div id="masalahForm"><label for="masalahJenis">Masalahnya</label><select id="masalahJenis"></select><label for="masalahUnit">Berapa unit</label><input id="masalahUnit" type="number" min="1" step="1" inputmode="numeric"><label for="masalahCatatan">Catatan (opsional)</label><input id="masalahCatatan" maxlength="200" placeholder="Contoh: kaca pecah"></div><p id="masalahJual" aria-live="polite"></p><div id="masalahMsg" class="status hidden" aria-live="polite"></div><button id="masalahSimpan" type="button">Simpan</button><button id="masalahLagi" class="secondary" type="button">Simpan, tambah kerusakan lain</button><button id="masalahHapus" class="secondary hidden" type="button">Hapus semua tanda masalah</button><button id="masalahBatal" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
   <details class="extra" id="photoDetails"><summary>Foto bukti kondisi (opsional)</summary><div id="photoBox" class="status"><p>Foto terkirim otomatis. Sebelum hasil dikirim ke SO Utama, foto masih bisa dihapus atau diganti.</p><input id="photoInput" type="file" accept="image/*" capture="environment" multiple class="hidden"><button id="choosePhoto" type="button" class="secondary">Ambil / Pilih Foto</button><div id="photoDraftList"></div><button id="uploadPhoto" type="button" disabled>Kirim ulang foto</button><div id="photoMsg" class="status hidden"></div></div></details>
   <details class="extra"><summary>Fitur pemindaian tambahan</summary><label>Barcode dari foto</label><input id="barcodePhoto" type="file" accept="image/*" capture="environment"><div id="barcodePhotoMsg" class="status hidden"></div><label>Baca teks label (OCR)</label><input id="labelOCRPhoto" type="file" accept="image/*" capture="environment"><div id="labelOCRMsg" class="status hidden"></div></details>
   <button id="finishScanner" type="button" onclick="finishScanner()">Kirim Hasil ke SO Utama</button><button class="secondary" id="disconnect">Keluar dari Scanner</button>
@@ -487,7 +488,7 @@ function renderItems(){
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dihitung":"",ket=lain.get(String(x.id));
-  return '<div class="item item-row"'+(ket?' data-ada="1"':'')+'><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,satu?"":x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'" data-ok="'+(saved&&!pending?1:"")+'">'+status+'</span>'+'<button type="button" class="foto-n" data-foto="'+esc(x.id)+'" hidden></button>'+(masalahBaca(record)?'<span class="masalah-n">'+esc(masalahTeks(record))+'</span>':"")+(ket?'<span class="rak-lain">Sudah '+esc(ket.join(", "))+'</span>':"")+'</div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>';
+  return '<div class="item item-row"'+(ket?' data-ada="1"':'')+'><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,satu?"":x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'" data-ok="'+(saved&&!pending?1:"")+'">'+status+'</span>'+'<button type="button" class="foto-n" data-foto="'+esc(x.id)+'" hidden></button>'+(masalahDaftar(record).length?'<span class="masalah-n">'+esc(masalahTeks(record))+'</span>':"")+(ket?'<span class="rak-lain">Sudah '+esc(ket.join(", "))+'</span>':"")+'</div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
  fotoTanda();
 }
@@ -495,17 +496,27 @@ function renderItems(){
 /* Kondisi barang dan barang di luar daftar. Keduanya pilihan; barang normal tetap cukup diisi jumlahnya. */
 const SERVIS="Servis / retur",MASALAH=["Barang rusak","Kemasan rusak","Tidak lengkap","Perlu pemeriksaan",SERVIS];
 const temuanId=k=>/^temp:/.test(k||"")?"scanner-extra-"+String(k).slice(5,37):"";
-function masalahBaca(e){
- if(!e)return null;
- const q=Number(e.quantity)||0,sv=Number(e.serviceQty)||0,jenis=e.condition&&e.condition!=="Normal"?e.condition:sv?SERVIS:"";if(!jenis||!q)return null;
- const m=/^(\d+) unit(?: · )?([\s\S]*)$/.exec(e.note||"");
- return{jenis,unit:Math.min(q,jenis===SERVIS?sv:m?Number(m[1]):q),catatan:m?m[2]:e.note||""};
+/* Satu barang bisa punya beberapa kerusakan berbeda. Satu: "2 unit · mati". Lebih: "3 unit · 1× Barang rusak: mati; 2× Barang rusak: retak". */
+function masalahDaftar(e){
+ if(!e)return[];
+ const q=Number(e.quantity)||0,sv=Number(e.serviceQty)||0,jenis=e.condition&&e.condition!=="Normal"?e.condition:sv?SERVIS:"";if(!jenis||!q)return[];
+ const m=/^(\d+) unit(?: · )?([\s\S]*)$/.exec(e.note||""),isi=m?m[2]:e.note||"";
+ if(m&&/^\d+× /.test(isi)){const L=isi.split(/; (?=\d+× )/).map(t=>/^(\d+)× ([^:]+)(?:: ([\s\S]*))?$/.exec(t));if(L.every(x=>x&&MASALAH.includes(x[2])))return L.map(x=>({jenis:x[2],unit:Number(x[1]),catatan:x[3]||""}))}
+ return[{jenis,unit:Math.min(q,jenis===SERVIS?sv:m?Number(m[1]):q),catatan:isi}];
 }
-const masalahTeks=e=>{const m=masalahBaca(e);return m?m.jenis+" · "+m.unit+" unit":""};
-function masalahIsi(jenis,unit,catatan){return{serviceQty:jenis===SERVIS?unit:0,condition:jenis===SERVIS?"Normal":jenis,note:[unit+" unit",catatan].filter(Boolean).join(" · ")}}
+const masalahUnit=L=>L.reduce((n,x)=>n+x.unit,0);
+const masalahTeks=e=>{const M=new Map();masalahDaftar(e).forEach(x=>M.set(x.jenis,(M.get(x.jenis)||0)+x.unit));return[...M].map(([j,n])=>j+" · "+n+" unit").join(", ")};
+function masalahTulis(L){
+ if(!L.length)return{serviceQty:0,condition:"Normal",note:""};
+ const bersih=t=>String(t||"").replace(/;\s*(?=\d+× )/g,", ").trim(),n=masalahUnit(L);
+ return{serviceQty:masalahUnit(L.filter(x=>x.jenis===SERVIS)),condition:L.find(x=>x.jenis==="Barang rusak")?.jenis||L.find(x=>x.jenis!==SERVIS)?.jenis||"Normal",
+  note:[n+" unit",L.length===1?bersih(L[0].catatan):L.map(x=>x.unit+"× "+x.jenis+(bersih(x.catatan)?": "+bersih(x.catatan):"")).join("; ")].filter(Boolean).join(" · ")};
+}
+function masalahIsi(jenis,unit,catatan){return masalahTulis([{jenis,unit,catatan}])}
+/* Jumlah fisik berubah: tanda masalah tetap ikut, tidak melebihi jumlah fisik. */
 function masalahBawa(e,quantity){
- const m=quantity>0?masalahBaca(e):null;
- return m?masalahIsi(m.jenis,Math.max(1,Math.min(m.unit,quantity)),m.catatan):{serviceQty:0,condition:"Normal",note:""};
+ let sisa=quantity;const L=[];if(quantity>0)masalahDaftar(e).forEach(x=>{const u=Math.min(x.unit,sisa);if(u>0){L.push({...x,unit:u});sisa-=u}});
+ return masalahTulis(L);
 }
 function hitunganKini(itemId,locationId){
  const v=document.querySelector('[data-qty-for="'+CSS.escape(String(itemId))+'"]')?.value?.trim()||"";
@@ -519,30 +530,50 @@ function catatanKirim(payload){
  });
  scanSaveChain=jalan.catch(()=>false);return jalan;
 }
-let masalahItem="",masalahFisik=0;
+let masalahItem="",masalahFisik=0,masalahL=[];
+const masalahSisa=()=>Math.max(0,masalahFisik-masalahUnit(masalahL));
 /* Fisik tetap penuh; petugas melihat berapa yang masih bisa dijual. */
-function masalahJual(){const u=Number($("masalahUnit").value),j=$("masalahJenis").value,ok=Number.isSafeInteger(u)&&u>=1&&u<=masalahFisik;$("masalahJual").textContent=!ok?"":"Fisik tetap "+masalahFisik+". "+(["Barang rusak","Tidak lengkap",SERVIS].includes(j)?u+" tidak bisa dijual, "+(masalahFisik-u)+" bisa dijual.":"Semua masih bisa dijual.")}
+function masalahJual(){
+ const u=Number($("masalahUnit").value),sisa=masalahSisa(),T=["Barang rusak","Tidak lengkap",SERVIS],ok=!sisa||Number.isSafeInteger(u)&&u>=1&&u<=sisa;
+ const n=masalahUnit(masalahL.filter(x=>T.includes(x.jenis)))+(sisa&&(!masalahL.length||$("masalahCatatan").value.trim())&&T.includes($("masalahJenis").value)?u:0);
+ $("masalahJual").textContent=!ok?"":"Fisik tetap "+masalahFisik+". "+(n?n+" tidak bisa dijual, "+(masalahFisik-n)+" bisa dijual.":"Semua masih bisa dijual.");
+}
+const masalahEntri=()=>{const it=ctx?.items.find(x=>String(x.id)===masalahItem),lok=$("location").value;return it&&(pendingFor(it.id,lok)||stagedFor(it.id,lok))};
+function masalahGambar(){
+ const sisa=masalahSisa(),ada=masalahL.length;
+ $("masalahAda").innerHTML=masalahL.map((x,i)=>'<div class="masalah-baris"><span><b>'+x.unit+' unit · '+esc(x.jenis)+'</b>'+(x.catatan?'<small>'+esc(x.catatan)+'</small>':'')+'</span><button type="button" class="secondary" data-masalah-buang="'+i+'" aria-label="Hapus kerusakan '+(i+1)+'">Hapus</button></div>').join("");
+ $("masalahForm").classList.toggle("hidden",!sisa);$("masalahSimpan").classList.toggle("hidden",!sisa);$("masalahLagi").classList.toggle("hidden",sisa<2);
+ $("masalahUnit").value="1";$("masalahUnit").max=String(sisa);$("masalahCatatan").value="";$("masalahHapus").classList.toggle("hidden",ada<2);$("masalahBatal").textContent=ada?"Tutup":"Batal";masalahJual();
+}
 async function masalahForm(id){
- await flushPhysicalSaves();
- const it=ctx?.items.find(x=>String(x.id)===String(id)),lok=$("location").value,e=it&&(pendingFor(id,lok)||stagedFor(id,lok));if(!e)return;
+ await flushPhysicalSaves();masalahItem=String(id);
+ const it=ctx?.items.find(x=>String(x.id)===masalahItem),e=masalahEntri();if(!e)return;
  if(!(Number(e.quantity)>0))return msg("saveMsg","Jumlah fisiknya 0, jadi tidak ada unit yang bisa ditandai bermasalah.");
- const m=masalahBaca(e);masalahItem=String(id);masalahFisik=Number(e.quantity)||0;
+ masalahFisik=Number(e.quantity)||0;masalahL=masalahDaftar(e);
  $("masalahBarang").textContent=it.nama+" · fisik "+e.quantity;
- $("masalahJenis").innerHTML=MASALAH.map(x=>'<option'+(m?.jenis===x?" selected":"")+'>'+x+'</option>').join("");
- $("masalahUnit").value=String(m?.unit||1);$("masalahUnit").max=String(e.quantity);$("masalahCatatan").value=m?.catatan||"";masalahJual();
- $("masalahHapus").classList.toggle("hidden",!m);$("masalahMsg").classList.add("hidden");$("masalahBox").classList.remove("hidden");
+ $("masalahJenis").innerHTML=MASALAH.map(x=>'<option>'+x+'</option>').join("");
+ masalahGambar();$("masalahMsg").classList.add("hidden");$("masalahBox").classList.remove("hidden");
 }
-async function masalahSimpan(hapus){
- const it=ctx?.items.find(x=>String(x.id)===masalahItem),lok=$("location").value,e=it&&(pendingFor(it.id,lok)||stagedFor(it.id,lok)),petugas=$("petugas").value.trim(),unit=Number($("masalahUnit").value);
+async function masalahKirim(L,teks,tetap){
+ const it=ctx?.items.find(x=>String(x.id)===masalahItem),lok=$("location").value,e=masalahEntri(),petugas=$("petugas").value.trim();
  if(!e||scannerFinished)return;if(!petugas)return msg("masalahMsg","Isi nama petugas dulu.");
- const q=Number(e.quantity)||0;if(!hapus&&(!Number.isSafeInteger(unit)||unit<1||unit>q))return msg("masalahMsg","Jumlahnya harus 1 sampai "+q+".");
- const isi=hapus?{serviceQty:0,condition:"Normal",note:""}:masalahIsi($("masalahJenis").value,unit,$("masalahCatatan").value.trim());
- $("masalahSimpan").disabled=$("masalahHapus").disabled=true;
+ const q=Number(e.quantity)||0,isi=masalahTulis(L);if(masalahUnit(L)>q)return msg("masalahMsg","Jumlahnya melebihi fisik ("+q+").");
+ if(isi.note.length>480)return msg("masalahMsg","Catatannya terlalu panjang. Persingkat dulu.");
+ const B=[...$("masalahBox").querySelectorAll("button")];B.forEach(b=>b.disabled=true);
  try{const t=await catatanKirim({action:"save",itemId:it.id,locationId:lok,quantity:q,partial:!!e.partial,outsideWarehouse:!!e.outsideWarehouse,supplierId:it.supplierId||"",categoryId:it.categoryId||"",...isi,device:"HP Petugas · "+petugas});
-  $("masalahBox").classList.add("hidden");renderItems();msg("saveMsg",(hapus?"Tanda masalah dihapus. ":"Masalah dicatat: "+it.nama+". ")+t)}
+  masalahL=L;masalahFisik=q;renderItems();msg("saveMsg",teks+" "+it.nama+". "+t);
+  if(tetap){masalahGambar();msg("masalahMsg",teks+" "+t);if(masalahSisa())$("masalahCatatan").focus()}else $("masalahBox").classList.add("hidden")}
  catch(x){msg("masalahMsg","Belum tersimpan: "+(x.message||"coba lagi"))}
- finally{$("masalahSimpan").disabled=$("masalahHapus").disabled=false}
+ finally{B.forEach(b=>b.disabled=false)}
 }
+function masalahSimpan(hapus,lagi){
+ if(hapus)return masalahKirim([],"Tanda masalah dihapus.",false);
+ const unit=Number($("masalahUnit").value),sisa=masalahSisa(),jenis=$("masalahJenis").value,catatan=$("masalahCatatan").value.trim();
+ if(!Number.isSafeInteger(unit)||unit<1||unit>sisa)return msg("masalahMsg","Jumlahnya harus 1 sampai "+sisa+".");
+ const L=masalahL.map(x=>({...x})),sama=L.find(x=>x.jenis===jenis&&x.catatan.toLowerCase()===catatan.toLowerCase());if(sama)sama.unit+=unit;else L.push({jenis,unit,catatan});
+ return masalahKirim(L,"Kerusakan dicatat.",lagi);
+}
+const masalahBuang=i=>masalahKirim(masalahL.filter((x,n)=>n!==i),"Kerusakan dihapus.",true);
 const kataNama=s=>String(s||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1);
 /* Barang di daftar yang kode atau namanya mirip, supaya petugas tidak mencatat barang yang sama dua kali. */
 function temuanMirip(nama,kode){
@@ -745,7 +776,7 @@ function openItemCameraMode(itemId){
 }
 function closeItemCameraMode(){$("itemCameraMode").classList.add("hidden")}
 $("cameraModeCancel").onclick=closeItemCameraMode;
-$("masalahUnit").oninput=$("masalahJenis").onchange=masalahJual;$("masalahBuka").onclick=()=>{closeItemCameraMode();masalahForm(cameraTargetItemId)};$("masalahSimpan").onclick=()=>masalahSimpan(false);$("masalahHapus").onclick=()=>masalahSimpan(true);$("masalahBatal").onclick=()=>$("masalahBox").classList.add("hidden");
+$("masalahUnit").oninput=$("masalahCatatan").oninput=$("masalahJenis").onchange=masalahJual;$("masalahBuka").onclick=()=>{closeItemCameraMode();masalahForm(cameraTargetItemId)};$("masalahSimpan").onclick=()=>masalahSimpan(false);$("masalahLagi").onclick=()=>masalahSimpan(false,true);$("masalahAda").onclick=e=>{const b=e.target.closest("[data-masalah-buang]");if(b)masalahBuang(Number(b.dataset.masalahBuang))};$("masalahHapus").onclick=()=>masalahSimpan(true);$("masalahBatal").onclick=()=>$("masalahBox").classList.add("hidden");
 $("temuanBuka").onclick=()=>temuanForm();$("temuanBatal").onclick=temuanTutup;$("temuanSimpan").onclick=temuanSimpan;$("temuanNama").oninput=$("temuanKode").oninput=temuanCek;
 $("temuanMirip").onclick=e=>{const b=e.target.closest("[data-mirip]");if(b)temuanPilih(b.dataset.mirip)};
 $("temuanList").onclick=e=>{const f=e.target.closest("[data-temuan-foto]"),u=e.target.closest("[data-temuan-ubah]");if(f)temuanFoto(temuanDaftar()[f.dataset.temuanFoto]);else if(u)temuanForm(temuanDaftar()[u.dataset.temuanUbah])};

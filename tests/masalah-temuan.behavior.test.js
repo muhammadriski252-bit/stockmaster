@@ -19,6 +19,16 @@ describe('Ada masalah dan barang temuan di HP petugas', () => {
     expect(polos(a.masalahBawa(e, 0))).toEqual({ serviceQty: 0, condition: 'Normal', note: '' });
     expect(polos(a.masalahBawa({ quantity: 4, note: 'Dihitung ulang, tetap 4' }, 5))).toEqual({ serviceQty: 0, condition: 'Normal', note: '' });
   });
+  it('satu barang bisa menyimpan beberapa kerusakan berbeda dan terbaca sama di app utama', () => {
+    const a = app(), L = [{ jenis: 'Barang rusak', unit: 1, catatan: 'mati; 2× jatuh' }, { jenis: a.SERVIS, unit: 2, catatan: 'kabel' }], e = { quantity: 4, ...a.masalahTulis(L) };
+    expect(polos(e)).toEqual({ quantity: 4, serviceQty: 2, condition: 'Barang rusak', note: '3 unit · 1× Barang rusak: mati, 2× jatuh; 2× Servis / retur: kabel' });
+    expect(a.masalahDaftar(e).map(x => [x.jenis, x.unit, x.catatan])).toEqual([['Barang rusak', 1, 'mati, 2× jatuh'], [a.SERVIS, 2, 'kabel']]);
+    expect(a.masalahTeks(e)).toBe('Barang rusak · 1 unit, Servis / retur · 2 unit');
+    expect(a.masalahBawa(e, 2).note).toBe('2 unit · 1× Barang rusak: mati, 2× jatuh; 1× Servis / retur: kabel');
+    const i = ix.indexOf('const RUSAK_JENIS='), c = createContext({});
+    runInContext(ix.slice(i, ix.indexOf('function rusakDiSO(', i)), c);
+    expect(c.rusakRinci(e).map(x => x.unit)).toEqual([1, 2]);
+  });
   it('servis dikirim sebagai jumlah servis, tidak melebihi fisik', () => {
     const a = app(), e = { quantity: 4, ...a.masalahIsi(a.SERVIS, 2, '') };
     expect(polos(e)).toEqual({ quantity: 4, serviceQty: 2, condition: 'Normal', note: '2 unit' });

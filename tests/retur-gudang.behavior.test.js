@@ -22,7 +22,7 @@ describe('catat retur dari buku', () => {
     expect([c('gt1'), c('besar kipas'), c('kipas'), c('tidak ada'), c(' ')]).toEqual([['i1'], ['i1'], ['i1', 'i2'], [], []]);
   });
   it('banyak barang dari supplier berbeda tersimpan sekali, lengkap dengan asal dan tanggal buku', () => {
-    const a = jalan({}, `bukuMuat();BK.tanggal='2026-12-20';bukuPilih('i1');BK.jumlah='2';BK.alasan='Mati';bukuTambah();BK.asal='Customer';BK.pelanggan='Bu Ani';bukuPilih('i2');BK.alasan='Retak';bukuTambah();bukuSimpan();BK.tanggal`);
+    const a = jalan({}, `bukuMuat();BK.tanggal='2026-12-20';bukuPilih('i1');BK.jumlah='2';BK.alasan='Mati';bukuSamakan();bukuTambah();BK.asal='Customer';BK.pelanggan='Bu Ani';bukuPilih('i2');BK.alasan='Retak';bukuTambah();bukuSimpan();BK.tanggal`);
     expect(a.S.notes.map(n => [n.jenis, n.nama, n.supplier, n.jumlah, n.asal, n.metode, n.kerusakan, n.tanggal, n.status])).toEqual([[G, 'Kipas Angin Besar', 'PT A', 2, 'Toko', 'Retur', 'Mati', '2026-12-20', 'Baru'], [G, 'Kipas Dinding', 'PT B', 1, 'Bu Ani', 'Retur', 'Retak', '2026-12-20', 'Baru']]);
     expect(a.simpan).toHaveLength(1);
     expect(a.hasil).toBe('2026-12-20');
@@ -82,5 +82,30 @@ describe('fisik tetap penuh, yang rusak hanya tidak bisa dijual', () => {
   it('unit yang dipecah tidak kembali menjadi dobel saat hasil SO disinkron lagi', () => {
     const a = jalan(data(), 'rusakSusul();S.notes[0].jumlah=2;S.notes.push({...S.notes[0],id:"p",jumlah:1,pecahDari:S.notes[0].id});const n=syncSORusakNotes(S.sos[0]);n+"|"+S.notes.map(x=>x.jumlah)');
     expect(a.hasil).toBe('0|2,1');
+  });
+});
+
+describe('barang sama, kerusakan tiap unit boleh berbeda', () => {
+  const e = { id: 'e1', itemId: 'i1', quantity: 5, serviceQty: 1, condition: 'Barang rusak', note: '4 unit · 1× Barang rusak: mati; 1× Servis / retur: kabel putus; 2× Kemasan rusak: penyok' };
+  const so = () => ({ sos: [{ id: 'x', no: 'SO-1', done: true }], scans: [{ soId: 'x', entries: [e] }] });
+  it('hasil SO menjadi satu catatan per kerusakan, dan kemasan rusak tetap bisa dijual', () => {
+    const a = jalan(so(), 'const u=rusakJumlah(S.scans[0].entries[0]);rusakSusul();u+"/"+rusakSusul()');
+    expect(a.hasil).toBe('2/0');
+    expect(a.S.notes.map(n => [n.id, n.jumlah, n.kerusakanItem])).toEqual([['scanrusak_e1', 1, 'Barang rusak: mati'], ['scanrusak_e1_2', 1, 'Servis / retur: kabel putus']]);
+  });
+  it('buku meminta kerusakan tiap unit; yang sama digabung, yang berbeda dipisah', () => {
+    const a = jalan({}, `bukuMuat();bukuPilih('i1');BK.jumlah='3';BK.alasan='Mati';bukuTambah();const kosong=BK.rows.length;BK.lain=['retak','mati'];bukuTambah();bukuSimpan();kosong`);
+    expect(a.hasil).toBe(0);
+    expect(a.pesan[0]).toContain('unit 2');
+    expect(a.S.notes.map(n => [n.sku, n.jumlah, n.sisaPenampungan, n.kerusakan])).toEqual([['GT1', 2, 2, 'Mati'], ['GT1', 1, 1, 'retak']]);
+  });
+  it('catatan lama dapat dipisah tanpa mengubah jumlah, dan sinkron SO tidak menimpanya', () => {
+    const lama = { sos: [{ id: 'x', no: 'SO-1', done: true }], scans: [{ soId: 'x', entries: [{ id: 'e1', itemId: 'i1', quantity: 3, condition: 'Barang rusak', note: '3 unit · rusak' }] }] };
+    const a = jalan(lama, `rusakSusul();notePisahSimpan('scanrusak_e1',['mati','retak','']);const n=S.notes.length;notePisahSimpan('scanrusak_e1',['mati','retak','mati']);rusakSusul();n`);
+    expect(a.hasil).toBe(1);
+    expect(a.S.notes.map(n => [n.jumlah, n.kerusakanItem])).toEqual([[2, 'mati'], [1, 'retak']]);
+    const b = jalan({ notes: [g('a', 'i1', 2, { kerusakan: 'x', sisaPenampungan: 2 })] }, `notePisahSimpan('a',['mati','retak']);gudangSiap()[0].unit`);
+    expect(b.hasil).toBe(2);
+    expect(b.S.notes.map(n => [n.jumlah, n.kerusakan])).toEqual([[1, 'mati'], [1, 'retak']]);
   });
 });
