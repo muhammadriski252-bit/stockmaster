@@ -417,6 +417,8 @@ html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) #acti
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) .location-row b{display:block;margin-bottom:6px}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #tanpaRak{grid-column:1/-1;width:100%!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) #tanpaRak{display:none!important}
+html:not(#_):not(#__):not(#___) body:has(#belumSaja) .foto-n{display:inline-block;width:auto!important;min-height:30px!important;margin:6px 6px 0 0!important;padding:3px 10px!important;font-size:12px!important;font-weight:700;border-radius:999px!important;background:#e6efff!important;color:#1f4fae!important;box-shadow:none!important}
+html:not(#_):not(#__):not(#___) body:has(#belumSaja) .foto-n[hidden]{display:none!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #categoryLabel{display:none!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;margin:0 0 8px}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp>*{min-height:46px!important;margin:0!important;padding:8px 10px!important;font-size:14px!important;line-height:1.2!important}
