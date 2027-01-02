@@ -22,9 +22,10 @@ function app({ sos = [], snaps = [], gagal } = {}) {
 const DYN = 'PT DYNASTI INDOMEGAH', ICO = 'PT ICONIC ELECTRONIC';
 
 describe('Snapshot dan SO sekaligus dari banyak file', () => {
-  it('satu kali simpan: tiap file jadi Snapshot, tiap supplier jadi satu SO, tak ada barang tertinggal', async () => {
+  it('dipisah per supplier, satu kali simpan: tiap file jadi Snapshot, tiap supplier jadi satu SO, tak ada barang tertinggal', async () => {
     const a = app();
     await a.sksBaca([berkas('DYN.xlsx', [['A1', 'x', '3', DYN, 'M', ''], ['A2', 'x', '0', DYN, '', '']]), berkas('CAMPUR.xlsx', [['B1', 'x', '-2', ICO, '', ''], ['C1', 'x', '5', '', '', '']])]);
+    a.ui.sks.cara = 'sup';
     expect(a.S().snaps).toHaveLength(0);
     expect(a.sksHTML()).toContain('SO-PT-DYNASTI-INDOMEGAH-001');
     a.sksSimpan();
@@ -33,6 +34,17 @@ describe('Snapshot dan SO sekaligus dari banyak file', () => {
     expect(S.sos.map(s => [s.no, s.snap, Array.from(s.lines, l => l.sku + ':' + l.sys).join()])).toEqual([['SO-PT-DYNASTI-INDOMEGAH-001', 'SNP-001', 'A1:3,A2:0'], ['SO-PT-ICONIC-ELECTRONIC-001', 'SNP-002', 'B1:-2'], ['SO-001', 'SNP-002', 'C1:5']]);
     expect(S.imports).toHaveLength(2);
     expect(a.log.save).toEqual(['snapshot_dan_so']);
+  });
+  it('bawaan: satu file satu SO. Beberapa supplier memakai kode merek, nomor pratinjau sama dengan hasil', async () => {
+    const a = app();
+    await a.sksBaca([berkas('DYN.xlsx', [['A1', 'x', '3', DYN, '', '']]), berkas('ALIISTO 01-01-2027.xlsx', [['A2', 'x', '1', DYN, '', ''], ['B1', 'x', '-2', ICO, '', ''], ['C1', 'x', '5', '', '', '']])]);
+    expect(Array.from(a.sksSiap().so, g => g.no)).toEqual(['SO-PT-DYNASTI-INDOMEGAH-001', 'SO-ALIISTO-001']);
+    a.ui.sks.files[1].merek = 'Aliisto Baru'; a.ui.sks.lepas.add('1|');
+    const lihat = Array.from(a.sksSiap().so, g => g.no); expect(a.sksHTML()).toContain('SO-ALIISTO-BARU-001'); a.sksSimpan();
+    expect(a.S().sos.map(s => s.no)).toEqual(lihat);
+    expect(a.S().sos.map(s => [s.snap, Array.from(s.lines, l => l.sku).join()])).toEqual([['SNP-001', 'A1'], ['SNP-002', 'A2,B1']]);
+    expect(a.S().sos[1].sup).toBe(`Merek: Aliisto Baru · Supplier: ${DYN}, ${ICO}`);
+    expect(a.S().snaps[1].lines).toHaveLength(3);
   });
   it('hanya stok tidak nol: Snapshot tetap utuh, SO tanpa barang nol', async () => {
     const a = app();

@@ -13,7 +13,7 @@ function app({ nama = NAMA, lines = [], j = 'sup', sos = [], brand = '', kode = 
   const ui = {}, p = { sn: 'n', j, md: 'semua', brand, allSup: true, set: new Set(lines.map(l => l.supplier)) };
   const ctx = { S, ui, pk: () => p, soLines: () => lines, snapSupplier: l => l.supplier, brandForSnap: () => brand, brandSuppliers: () => [...p.set], itemForSnap: () => ({}),
     uid: () => 'u' + ++id, alert: a => log.ask.push(a), ask: (m, f) => { log.ask.push(m); log.ya = f; }, toast: t => log.toast.push(t), audit: (...a) => log.audit.push(a), save: a => log.save.push(a), render() {} };
-  return { S, ui, log, p, ...new Script(`(()=>{${blok};return{newSO,kodeSO,soInfo}})()`).runInNewContext(ctx) };
+  return { S, ui, log, p, ...new Script(`(()=>{${blok};return{newSO,kodeSO,soInfo,merekFile}})()`).runInNewContext(ctx) };
 }
 
 describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
@@ -27,8 +27,8 @@ describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
     const M = app({ nama: ['PT. MAJU', 'PT MAJU', '3 RODA'] }).kodeSO();
     expect(['PT. MAJU', 'PT MAJU', '3 RODA'].map(n => M(n).kode).sort()).toEqual(['PT-MAJU', 'PT-MAJU-2', 'S-3-RODA']);
   });
-  it('tiga supplier menjadi tiga sesi setelah disetujui, tanpa barang hilang atau tercampur', () => {
-    const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b'), B(NAMA[0], 'c'), B(NAMA[2], 'd')], a = app({ lines });
+  it('bila dipisah, tiga supplier menjadi tiga sesi setelah disetujui, tanpa barang hilang atau tercampur', () => {
+    const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b'), B(NAMA[0], 'c'), B(NAMA[2], 'd')], a = app({ lines }); a.p.pisah = true;
     a.newSO();
     expect(a.S.sos).toHaveLength(0);
     expect(a.log.ask[0]).toContain('SO-PT-DYNASTI-INDOMEGAH-001');
@@ -40,6 +40,14 @@ describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
     expect(a.log.save).toEqual(['buat_so']);
     expect(a.ui.so).toBe(null);
     expect(a.S.suppliers[0].kode).toBe(undefined);
+  });
+  it('beberapa supplier dalam satu snapshot menjadi satu SO merek, kodenya dari nama file', () => {
+    const L = [B(NAMA[1], 'b'), B(NAMA[0], 'a'), B('', 'c')], a = app({ lines: L });
+    a.S.snaps[0].file = 'ALIISTO 01-01-2027.xlsx'; a.newSO();
+    expect(a.S.sos.map(s => [s.no, s.sup, s.lines.length, s.scope.brand])).toEqual([['SO-ALIISTO-001', `Merek: ALIISTO · Supplier: ${NAMA[0]}, ${NAMA[1]}, Tanpa supplier`, 3, 'ALIISTO']]);
+    expect(a.ui.so).toBe(0); expect(a.log.ask).toEqual([]);
+    const b = app({ lines: L.slice(0, 2) }); b.newSO(); expect(b.S.sos[0].no).toBe('SO-PT-DYNASTI-INDOMEGAH-PT-ICONIC-ELECTRONIC-INDONESIA-001');
+    const c = app({ lines: NAMA.slice(0, 4).map((n, i) => B(n, 'k' + i)) }); c.newSO(); expect(c.S.sos[0].no).toMatch(/-DAN-3-SUPPLIER-001$/);
   });
   it('satu supplier langsung dibuat dan dibuka; nomornya lanjut sendiri', () => {
     const a = app({ lines: [B(NAMA[0], 'a')], sos: [{ no: 'SO-006' }, { no: 'SO-PT-DYNASTI-INDOMEGAH-004' }, { no: 'SO-PT-ICONIC-ELECTRONIC-INDONESIA-009' }] });
@@ -68,5 +76,9 @@ describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
     const a = app({ lines: [B('', 'a'), B('TOKO BARU "X"', 'b')], j: 'merekSup', brand: 'Z' }); a.p.pisah = true;
     a.newSO(); a.log.ya();
     expect(a.S.sos.map(s => s.no)).toEqual(['SO-001', 'SO-TOKO-BARU-X-001']);
+  });
+  it('nama merek dibaca dari nama file tanpa tanggal', () => {
+    const f = app().merekFile;
+    expect(['ALIISTO 01-01-2027.xlsx', 'PANASONIC 29-12.xlsx', 'PANGAN BUMI BORNEO 02-01-2027.xlsx', 'stok sharp (2).csv', '2027-01-02.xlsx', 'LEMARI 3 PINTU 2.1.27.xls'].map(f)).toEqual(['ALIISTO', 'PANASONIC', 'PANGAN BUMI BORNEO', 'sharp', '', 'LEMARI 3 PINTU']);
   });
 });
