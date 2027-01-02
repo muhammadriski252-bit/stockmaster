@@ -10,7 +10,7 @@ const jalan = (S, kode, beda = {}) => {
   const ctx = { S: { notes: [], pairs: [], ...S }, audit: () => {}, save: () => {}, render: () => {}, toast: () => {}, selUsul: () => {}, ui: {}, $: () => null, pendamping: () => false,
     ask: (t, ya) => { ctx.tanya = t; ya(); }, isSel: n => n.jenis === 'Selisih barang', sg: x => (x > 0 ? '+' : '') + x, pairTotal: total, pairStale: () => [],
     PR: () => ctx.S.pairs, srcOne: k => (k in (beda.sel || {}) ? { key: k, sel: beda.sel[k] } : null),
-    freeOf: s => Math.abs(s.sel) - ctx.S.pairs.filter(p => !p.del).flatMap(p => p.rows).filter(r => r.key === s.key).reduce((n, r) => n + r.jumlah, 0) };
+    freeOf: s => Math.abs(s.sel) - ctx.S.pairs.filter(p => !p.del).flatMap(p => p.rows).filter(r => r.key === s.key).reduce((n, r) => n + r.jumlah, 0), Date, uid: () => 'u', live: () => [], ...(({ sel, ...lain }) => lain)(beda) };
   const hasil = new Script(`${blok}\n${kode}`).runInNewContext(ctx);
   return { hasil, S: ctx.S, tanya: ctx.tanya };
 };
@@ -77,5 +77,37 @@ describe('daftar Penanganan Barang yang ringkas', () => {
   it('tetap menyediakan semua aksi baris', () => {
     const f = html.slice(html.indexOf('function noteRows()'), html.indexOf('function noteOpen('));
     ['riwayat(', 'arcBuka(', 'notePhotos(', 'noteDel(', 'noteRestoreDamaged(', 'noteBox(', 'noteReturn(', 'selUsul('].forEach(k => expect(f).toContain(k));
+  });
+});
+
+describe('Penanganan Barang saling terhubung', () => {
+  const rusak = { id: 'r', jenis: 'Barang rusak', nama: 'A', itemId: 'i', jumlah: 3, status: 'Dikirim untuk Service', penangananRinci: [{ tindakan: 'Service', jumlah: 3 }] };
+  const kirim = (id, jumlah, n = {}) => ({ id, jenis: S_, sourceRusakId: 'r', jumlah, metodeItem: 'Retur', status: 'Baru', tanggal: '2020-01-01', ...n });
+  it('barang rusak mengikuti kirimannya dan kembali ke status semula bila kiriman dihapus', () => {
+    const st = (...L) => jalan({ notes: [{ ...rusak }, ...L] }, "rusakKirimStatus('r')").S.notes[0].status;
+    expect(st(kirim('a', 2))).toBe('Diproses');
+    expect(st(kirim('a', 2, { metodeItem: 'Service' }))).toBe('Dikirim untuk Service');
+    expect(st(kirim('a', 2, { status: 'Selesai' }), kirim('b', 1))).toBe('Diproses');
+    expect(st(kirim('a', 2, { status: 'Selesai' }), kirim('b', 1, { jumlahKembali: 1 }))).toBe('Selesai');
+    const a = jalan({ notes: [{ ...rusak }, kirim('a', 2)] }, "rusakKirimStatus('r');S.notes[1].del='x';rusakKirimStatus('r')");
+    expect(a.S.notes[0].status).toBe('Dikirim untuk Service');
+  });
+  it('sisa kirim dihitung dari semua kiriman yang masih ada', () => {
+    const sisa = (...L) => jalan({ notes: [{ ...rusak }, ...L] }, 'noteSisaKirim(S.notes[0])').hasil;
+    expect([sisa(), sisa(kirim('a', 2)), sisa(kirim('a', 2), kirim('b', 1)), sisa(kirim('a', 2, { del: 'x' }))]).toEqual([3, 1, 0, 3]);
+  });
+  it('formulir kirim terisi dari catatan asal, atau menjelaskan bila belum ada supplier', () => {
+    const buka = it => { const pesan = []; let awal; jalan({ notes: [{ ...rusak }, kirim('a', 1)], items: [it] }, "noteKirim('r')", { noteBox: (_, a) => { awal = a; }, alert: t => pesan.push(t) }); return { pesan, baris: awal?.nd.serviceRows[0] }; };
+    expect(buka({ id: 'i', supplierId: 's' }).baris).toMatchObject({ itemId: 'i', qty: 2, metode: 'Service', sourceRusakId: 'r' });
+    expect(buka({ id: 'i' })).toMatchObject({ pesan: [expect.stringContaining('belum punya supplier')], baris: undefined });
+  });
+  it('daftar Perlu dikerjakan memisahkan pekerjaan dan melewati yang selesai', () => {
+    const notes = [{ ...rusak }, { ...rusak, id: 'p', status: 'Menunggu Pemeriksaan' }, { id: 'g', jenis: G_, jumlah: 1, status: 'Baru' }, kirim('a', 1, { sourceRusakId: 'z' }), kirim('b', 1, { status: 'Selesai' }), { id: 's', jenis: 'Selisih barang', jumlah: 1, status: 'Baru' }];
+    const a = jalan({ notes }, 'PERLU.map(p=>p[0]+perluIsi(p[0]).map(x=>x.id).join("")).join(" ")').hasil;
+    expect(a).toBe('tutup selisihs periksap kirimr gudangg lamaa pindah');
+  });
+  it('kode rak yang dikenal disamakan, rak belum terdaftar tetap diterima', () => {
+    const k = v => jalan({}, `lokKode(${JSON.stringify(v)})`, { live: () => [{ kode: 'R-01', nama: 'Rak 1' }] }).hasil;
+    expect([k('r-01'), k('rak 1'), k('Rak baru')]).toEqual(['R-01', 'R-01', 'Rak baru']);
   });
 });

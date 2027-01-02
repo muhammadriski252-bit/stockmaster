@@ -457,3 +457,5 @@ html:not(#_):not(#__) :is(.pn-banyak,.pn-cek,#nt_items) input[type=checkbox]{wid
 .pn-aksi details>div{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
 html:not(#_):not(#__):not(#___) #main button.pn-sup{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:4px;text-align:left;border-radius:18px!important;white-space:normal;height:auto!important;padding:14px 16px!important}
 html:not(#_):not(#__):not(#___) #main button.pn-sup :is(small,span,.mu){color:var(--mu)!important}
+html:not(#_):not(#__):not(#___) #main .pn-perlu>button{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;margin:8px 0 0;min-height:44px;height:auto!important;padding:8px 14px!important;border-radius:14px!important;text-align:left;white-space:normal}
+.pn-perlu>button>b{min-width:2ch;font-size:18px}
