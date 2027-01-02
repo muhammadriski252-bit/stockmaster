@@ -363,3 +363,7 @@ html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka{display:bl
 html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka b{color:#1e2a44!important}
 html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka span{color:#5b6884!important}
 html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka:hover{border-color:#3b74db!important;background:#f3f7ff!important}
+/* SKU yang bisa ditekan: tetap tampak sebagai teks, bukan tombol penuh */
+html:not(#_):not(#__):not(#___):not(#____) .sb-sku{display:inline!important;width:auto!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important;color:#1d4fa8!important;font:inherit!important}
+.bk-beda{margin-top:4px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.bk-nama{font-size:inherit}
