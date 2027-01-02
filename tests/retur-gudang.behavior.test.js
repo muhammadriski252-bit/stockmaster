@@ -10,7 +10,7 @@ const jalan = (S, kode, beda = {}) => {
   const ctx = { S: { notes: [], suppliers: [{ id: 's1', nama: 'PT A' }, { id: 's2', nama: 'PT B' }], sos: [], scans: [], items: [{ id: 'i1', nama: 'Kipas Angin Besar', sku: 'GT1', supplierId: 's1' }, { id: 'i2', nama: 'Kipas Dinding', sku: 'GT12', supplierId: 's2' }, { id: 'i3', nama: 'Lampu', sku: 'GT3' }], ...S },
     localStorage: { getItem: k => simpanan.get(k) ?? null, setItem: (k, v) => simpanan.set(k, v), removeItem: k => simpanan.delete(k) },
     Date, JSON, day: () => '2027-01-02', uid: (n => () => 'u' + ++n)(0), skey: s => String(s ?? '').trim().toLowerCase(), itemBarcodes: () => [], live: k => ctx.S[k].filter(x => !x.del),
-    supName: id => ctx.S.suppliers.find(s => s.id === id)?.nama || '', alert: t => pesan.push(t), toast: () => {}, audit: () => {}, save: t => simpan.push(t), render: () => {}, pal: () => {}, pendamping: () => false, $: () => null, isSel: () => false, ...beda };
+    supName: id => ctx.S.suppliers.find(s => s.id === id)?.nama || '-', alert: t => pesan.push(t), toast: () => {}, audit: () => {}, save: t => simpan.push(t), render: () => {}, pal: () => {}, pendamping: () => false, $: () => null, isSel: () => false, ...beda };
   const hasil = new Script(`${ambil('penanganan-status')}\n${ambil('retur-gudang')}\n${kode}`).runInNewContext(ctx);
   return { hasil, S: ctx.S, pesan, simpan, simpanan };
 };
@@ -21,18 +21,31 @@ describe('catat retur dari buku', () => {
     const c = t => [...jalan({}, `bukuCari(${JSON.stringify(t)}).map(x=>x.id)`).hasil];
     expect([c('gt1'), c('besar kipas'), c('kipas'), c('tidak ada'), c(' ')]).toEqual([['i1'], ['i1'], ['i1', 'i2'], [], []]);
   });
-  it('banyak barang dari supplier berbeda tersimpan sekali, lengkap dengan asal dan tanggal buku', () => {
-    const a = jalan({}, `bukuMuat();BK.tanggal='2026-12-20';bukuPilih('i1');BK.jumlah='2';BK.alasan='Mati';bukuSamakan();bukuTambah();BK.asal='Customer';BK.pelanggan='Bu Ani';bukuPilih('i2');BK.alasan='Retak';bukuTambah();bukuSimpan();BK.tanggal`);
-    expect(a.S.notes.map(n => [n.jenis, n.nama, n.supplier, n.jumlah, n.asal, n.metode, n.kerusakan, n.tanggal, n.status])).toEqual([[G, 'Kipas Angin Besar', 'PT A', 2, 'Toko', 'Retur', 'Mati', '2026-12-20', 'Baru'], [G, 'Kipas Dinding', 'PT B', 1, 'Bu Ani', 'Retur', 'Retak', '2026-12-20', 'Baru']]);
+  it('barang milik supplier yang dipilih didahulukan, yang lain tetap bisa ditemukan', () => {
+    expect([...jalan({}, `bukuCari('kipas','s2').map(x=>x.id)`).hasil]).toEqual(['i2', 'i1']);
+  });
+  const isi = `const isi=(x,v)=>{const r=barisBaru(x);BK.baris.push(r);if(v)barisPilih(r.id,'q',v);return r};bukuMuat();`;
+  it('banyak barang dari supplier berbeda tersimpan sekali, supplier terisi sendiri', () => {
+    const a = jalan({}, `${isi}BK.tanggal='2026-12-20';isi({jumlah:'2',alasan:'Mati',lain:['mati']},'i1');isi({});isi({alasan:'Retak',khusus:{tanggal:'2026-12-21',asal:'Customer',pelanggan:'Bu Ani',metode:'Service'}},'i2');bukuSimpan();BK.baris.length`);
+    expect(a.S.notes.map(n => [n.jenis, n.nama, n.supplier, n.jumlah, n.asal, n.metode, n.kerusakan, n.tanggal, n.status])).toEqual([[G, 'Kipas Angin Besar', 'PT A', 2, 'Toko', 'Retur', 'Mati', '2026-12-20', 'Baru'], [G, 'Kipas Dinding', 'PT B', 1, 'Bu Ani', 'Service', 'Retak', '2026-12-21', 'Baru']]);
     expect(a.simpan).toHaveLength(1);
-    expect(a.hasil).toBe('2026-12-20');
+    expect(a.hasil).toBe(0);
     expect(a.simpanan.size).toBe(0);
   });
-  it('isian kurang ditolak, dan daftar yang belum disimpan tidak hilang', () => {
-    const a = jalan({}, `bukuMuat();bukuPilih('i1');BK.jumlah='0';bukuTambah();BK.jumlah='1';bukuTambah();BK.alasan='Mati';bukuTambah();BK=null;bukuMuat().rows.length`);
-    expect(a.pesan).toHaveLength(2);
-    expect(a.hasil).toBe(1);
-    expect(jalan({}, `bukuMuat();bukuPilih('i1');BK.alasan='x';bukuTambah();bukuPilih('i2');bukuSimpan();S.notes.length`).hasil).toBe(0);
+  it('satu baris kurang: tidak ada yang tersimpan, nomor barisnya disebut, dan draf tidak hilang', () => {
+    const a = jalan({}, `${isi}isi({alasan:'Mati'},'i1');isi({q:'barang aneh',alasan:'x'});bukuSimpan();bukuSimpanDraf();BK=null;bukuIsi().length`);
+    expect(a.pesan[0]).toContain('Baris 2: pilih barangnya');
+    expect([a.S.notes.length, a.hasil]).toEqual([0, 2]);
+    for (const [x, t] of [[`{jumlah:'0',alasan:'x'}`, 'qty'], [`{}`, 'kerusakannya']]) expect(jalan({}, `${isi}isi(${x},'i1');bukuSimpan()`).pesan[0]).toContain(t);
+  });
+  it('barang tanpa supplier meminta supplier, lalu masuk kelompok supplier itu', () => {
+    const a = jalan({}, `${isi}const r=isi({alasan:'x'},'i3');bukuSimpan();barisPilih(r.id,'qs','s2');bukuSimpan();gudangSiap()[0].nama`);
+    expect(a.pesan).toHaveLength(1);
+    expect(a.hasil).toBe('PT B');
+  });
+  it('draf bentuk lama tetap terbaca', () => {
+    const a = jalan({}, `localStorage.setItem('sm-buku-retur',JSON.stringify({tanggal:'2027-01-01',rows:[{itemId:'i1',nama:'K',jumlah:2,alasan:'Mati',asal:'Bu Ani',metode:'Service',tanggal:'2026-12-30'}]}));bukuMuat();bukuSimpan()`);
+    expect(a.S.notes.map(n => [n.jumlah, n.kerusakan, n.asal, n.metode, n.tanggal])).toEqual([[2, 'Mati', 'Bu Ani', 'Service', '2026-12-30']]);
   });
 });
 
@@ -65,7 +78,7 @@ describe('barang rusak adalah hasil SO', () => {
     expect(jalan(data(), 'rusakSusul();S.notes[0].del="z";rusakSusul();S.notes.length+"|"+S.notes[0].del').hasil).toBe('2|z');
   });
   it('tidak menambah isi gudang sampai dimasukkan, lalu catatan SO-nya tertutup dan bisa terbuka lagi', () => {
-    const a = jalan(data(), 'bukuBox=()=>{};rusakSusul();const awal=gudangSiap().length;rusakKeGudang("scanrusak_e1");bukuTambah();bukuSimpan();awal', {});
+    const a = jalan(data(), 'bukuBox=()=>{};rusakSusul();const awal=gudangSiap().length;rusakKeGudang("scanrusak_e1");bukuSimpan();awal', {});
     expect(a.hasil).toBe(0);
     const [r1, r2, gd] = a.S.notes;
     expect([gd.jenis, gd.jumlah, gd.asalRusakId, r1.status, r1.hasil, r2.status]).toEqual([G, 2, 'scanrusak_e1', 'Selesai', 'Masuk Retur Gudang', 'Baru']);
@@ -94,7 +107,7 @@ describe('barang sama, kerusakan tiap unit boleh berbeda', () => {
     expect(a.S.notes.map(n => [n.id, n.jumlah, n.kerusakanItem])).toEqual([['scanrusak_e1', 1, 'Barang rusak: mati'], ['scanrusak_e1_2', 1, 'Servis / retur: kabel putus']]);
   });
   it('buku meminta kerusakan tiap unit; yang sama digabung, yang berbeda dipisah', () => {
-    const a = jalan({}, `bukuMuat();bukuPilih('i1');BK.jumlah='3';BK.alasan='Mati';bukuTambah();const kosong=BK.rows.length;BK.lain=['retak','mati'];bukuTambah();bukuSimpan();kosong`);
+    const a = jalan({}, `bukuMuat();const r=barisBaru({jumlah:'3',alasan:'Mati'});BK.baris.push(r);barisPilih(r.id,'q','i1');bukuSimpan();const kosong=S.notes.length;r.lain=['retak','mati'];bukuSimpan();kosong`);
     expect(a.hasil).toBe(0);
     expect(a.pesan[0]).toContain('unit 2');
     expect(a.S.notes.map(n => [n.sku, n.jumlah, n.sisaPenampungan, n.kerusakan])).toEqual([['GT1', 2, 2, 'Mati'], ['GT1', 1, 1, 'retak']]);

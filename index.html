@@ -2587,62 +2587,124 @@ const noteTombol=(x,sm)=>!noteTuntas(x)?sm(`noteTutup('${x.id}')`,"Selesai"):x.t
 /* Alur utama retur: buku manual → Retur Gudang (penampungan) → Retur Supplier (dikirim). Hasil SO hanya pengingat. */
 const GUD="Retur/Service ke gudang",UNIT_MAKS=20;
 let BK=null,KR=null;
-const bukuBaru=()=>({tanggal:day(Date.now()),asal:"Toko",pelanggan:"",metode:"Retur",itemId:"",jumlah:1,alasan:"",lain:[],rows:[]});
-function bukuSimpanDraf(){try{BK?.rows.length?localStorage.setItem("sm-buku-retur",JSON.stringify(BK)):localStorage.removeItem("sm-buku-retur")}catch(e){}}
-function bukuMuat(){if(BK)return BK;try{const d=JSON.parse(localStorage.getItem("sm-buku-retur")||"null");if(d&&Array.isArray(d.rows))BK={...bukuBaru(),...d}}catch(e){}return BK||(BK=bukuBaru())}
+/* supName memberi "-" bila kosong; di sini kosong harus tetap kosong. */
+const supNama=id=>id?supName(id):"";
+const bukuBaru=()=>({tanggal:day(Date.now()),asal:"Toko",pelanggan:"",metode:"Retur",baris:[],aktif:""});
+const barisBaru=(x={})=>({id:uid(),supplierId:"",qs:"",itemId:"",q:"",jumlah:"1",alasan:"",lain:[],...x});
+const barisTerisi=r=>!!(r.itemId||String(r.q||"").trim()||String(r.alasan||"").trim());
+const bukuIsi=()=>bukuMuat().baris.filter(barisTerisi);
+function bukuSimpanDraf(){try{BK&&BK.baris.some(barisTerisi)?localStorage.setItem("sm-buku-retur",JSON.stringify(BK)):localStorage.removeItem("sm-buku-retur")}catch(e){}}
+/* Draf bentuk lama (daftar "rows") dipindah ke tabel agar isian yang belum disimpan tidak hilang. */
+function bukuMuat(){
+ if(BK)return BK;try{const d=JSON.parse(localStorage.getItem("sm-buku-retur")||"null");if(d&&Array.isArray(d.baris))BK={...bukuBaru(),...d};else if(d&&Array.isArray(d.rows))BK={...bukuBaru(),tanggal:d.tanggal||day(Date.now()),baris:d.rows.map(r=>{const it=S.items.find(i=>i.id===r.itemId);return barisBaru({itemId:r.itemId,q:it?.nama||r.nama||"",supplierId:it?.supplierId||"",jumlah:String(r.jumlah),alasan:r.alasan,lain:Array(Math.max(0,Math.min(UNIT_MAKS,Number(r.jumlah)||1)-1)).fill(r.alasan),khusus:{tanggal:r.tanggal,asal:r.asal==="Toko"?"Toko":"Customer",pelanggan:["Toko","Customer"].includes(r.asal)?"":r.asal,metode:r.metode},...(r.asalRusakId?{asalRusakId:r.asalRusakId}:{})})})}}catch(e){}
+ return BK||(BK=bukuBaru());
+}
 const bukuSama=(x,q)=>[...itemBarcodes(x),x.sku,x.kode].some(v=>v&&skey(v)===q);
-/* Semua kata harus ada; kode yang persis sama didahulukan. */
-function bukuCari(t){const q=skey(t);if(!q)return [];const k=q.split(/\s+/),L=live("items"),p=L.filter(x=>bukuSama(x,q));return p.length?p:L.filter(x=>{const h=[x.nama,x.alias,x.sku,x.kode,x.barcode].join(" ").toLowerCase();return k.every(z=>h.includes(z))}).slice(0,8)}
+/* Semua kata harus ada; kode yang persis sama didahulukan, lalu barang milik supplier yang sedang dipilih. */
+function bukuCari(t,sid){const q=skey(t);if(!q)return [];const k=q.split(/\s+/),L=live("items"),p=L.filter(x=>bukuSama(x,q));if(p.length)return p;const A=L.filter(x=>{const h=[x.nama,x.alias,x.sku,x.kode,x.barcode].join(" ").toLowerCase();return k.every(z=>h.includes(z))});return(sid?[...A.filter(x=>x.supplierId===sid),...A.filter(x=>x.supplierId!==sid)]:A).slice(0,8)}
+function bukuCariSup(t){const k=skey(t).split(/\s+/).filter(Boolean);return k.length?live("suppliers").filter(x=>{const n=String(x.nama||"").toLowerCase();return k.every(z=>n.includes(z))}).slice(0,8):[]}
 const gudangAda=id=>(S.notes||[]).filter(n=>!n.del&&n.jenis===GUD&&n.itemId===id).reduce((a,n)=>a+noteSisaKirim(n),0);
-function bukuBox(itemId){
- if(pendamping())return;const b=bukuMuat(),p=$("pal"),pil=(k,v)=>`<button type="button" class="${b[k]===v?"":"g"}" aria-pressed="${b[k]===v}" onclick="bukuAtur('${k}','${v}')">${v}</button>`;if(itemId)b.itemId=itemId;
+const barisCari=id=>BK?.baris.find(r=>r.id===id),barisEl=id=>$("br_"+id);
+/* Tabel seperti buku: supplier, barang, qty, kerusakan. Semua baris disimpan sekali. */
+function bukuBox(){
+ if(pendamping())return;const b=bukuMuat(),p=$("pal"),pil=(k,v)=>`<button type="button" class="${b[k]===v?"":"g"}" aria-pressed="${b[k]===v}" onclick="bukuAtur('${k}','${v}')">${v}</button>`;
+ const mau=typeof innerWidth==="number"&&innerWidth>700?5:1;while(b.baris.length<mau||barisTerisi(b.baris.at(-1)))b.baris.push(barisBaru());
  const riw=[...new Set((S.notes||[]).filter(n=>!n.del&&n.jenis===GUD).map(n=>n.kerusakan).filter(Boolean))].slice(-30);
- p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb pn-buku"><b>Catat retur dari buku</b><div class="row"><label>Tanggal di buku<br><input id="bk_tgl" type="date" max="${day(Date.now())}" value="${esc(b.tanggal)}" onchange="BK.tanggal=this.value"></label></div>
-<div class="row pn-pil"><span class="mu">Asal</span>${pil("asal","Toko")}${pil("asal","Customer")}</div><div class="row pn-pil"><span class="mu">Tindakan</span>${pil("metode","Retur")}${pil("metode","Service")}</div>
-${b.asal==="Customer"?`<input id="bk_plg" aria-label="Nama customer" placeholder="Nama customer (boleh kosong)" value="${esc(b.pelanggan)}" oninput="BK.pelanggan=this.value" style="width:100%;margin-bottom:8px">`:""}
-<input id="bk_q" aria-label="Cari barang" autocomplete="off" placeholder="Nama, SKU, atau barcode" oninput="bukuHasil()" onkeydown="if(event.key==='Enter'){event.preventDefault();bukuEnter()}" style="width:100%"><div class="row" style="margin:8px 0 0">${scanBtn("buku")}</div><div id="bk_hasil"></div><div id="bk_list"></div>
-<datalist id="bk_alasan_l">${riw.map(v=>`<option value="${esc(v)}"></option>`).join("")}</datalist><div class="row" style="justify-content:flex-end;margin:10px 0 0"><button class="g" onclick="pal(0)">Tutup</button><button id="bk_simpan" onclick="bukuSimpan()">Simpan</button></div></div>`;
- bukuHasil();bukuDaftar();if(!b.itemId)$("bk_q")?.focus();
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb pn-buku bt"><div class="bt-atas"><b>Catat retur dari buku</b><span class="mu">Isi ke bawah seperti di buku. Simpan sekali di akhir.</span></div>
+<div class="bt-umum"><label>Tanggal<input id="bk_tgl" type="date" max="${day(Date.now())}" value="${esc(b.tanggal)}" onchange="BK.tanggal=this.value;bukuSimpanDraf();bukuInfoSemua()"></label><div class="row pn-pil"><span class="mu">Asal</span>${pil("asal","Toko")}${pil("asal","Customer")}</div><div class="row pn-pil"><span class="mu">Tindakan</span>${pil("metode","Retur")}${pil("metode","Service")}</div>${b.asal==="Customer"?`<input id="bk_plg" aria-label="Nama customer" placeholder="Nama customer (boleh kosong)" value="${esc(b.pelanggan)}" oninput="BK.pelanggan=this.value;bukuSimpanDraf()" onchange="bukuInfoSemua()">`:""}</div>
+<div class="bt-kepala" aria-hidden="true"><span>No</span><span>Supplier</span><span>Nama barang</span><span>Qty</span><span>Kerusakan</span><span></span></div><div id="bk_baris">${b.baris.map(barisHtml).join("")}</div>
+<div class="row" style="margin:10px 0 0"><button type="button" class="g" onclick="barisTambah()">${ico("plus")} Tambah baris</button>${scanBtn("buku")}</div>
+<datalist id="bk_alasan_l">${riw.map(v=>`<option value="${esc(v)}"></option>`).join("")}</datalist><div class="bt-bawah"><button class="g" onclick="pal(0);render()">Tutup</button><button id="bk_simpan" onclick="bukuSimpan()">Simpan</button></div></div>`;
+ b.baris.forEach(r=>barisSegar(r.id));bukuHitung();
 }
-function bukuAtur(k,v){BK[k]=v;bukuBox()}
-function bukuHasil(){
- const e=$("bk_hasil"),it=BK.itemId&&S.items.find(x=>x.id===BK.itemId);if(!e)return;const t=$("bk_q")?.value||"";
- if(it&&!t){const ada=gudangAda(it.id);e.innerHTML=`<div class="card" style="padding:10px;margin:8px 0"><div class="row" style="justify-content:space-between;margin:0"><span><b>${esc(it.nama)}</b><small class="mu" style="display:block">${esc([it.sku||it.kode,supName(it.supplierId)||"Belum ada supplier"].filter(Boolean).join(" · "))}${ada?" · sudah ada "+ada+" di gudang":""}</small></span><button type="button" class="g" onclick="BK.itemId='';BK.asalRusakId='';bukuHasil();$('bk_q').focus()">Ganti</button></div><div class="row" style="margin:8px 0 0;align-items:flex-end;flex-wrap:nowrap"><label style="flex:0 0 84px">Jumlah<input id="bk_jml" type="number" inputmode="numeric" min="1" step="1" value="${esc(BK.jumlah)}" oninput="BK.jumlah=this.value;bukuUnit()" onkeydown="if(event.key==='Enter'){event.preventDefault();$('bk_alasan').focus()}" style="width:100%"></label><label style="flex:1;min-width:0"><span id="bk_unit1">Kerusakan</span><input id="bk_alasan" list="bk_alasan_l" value="${esc(BK.alasan)}" placeholder="Contoh: mati, retak" oninput="BK.alasan=this.value" onkeydown="bukuLanjut(event)" style="width:100%"></label></div><div id="bk_unit"></div><button type="button" style="margin-top:8px;width:100%" onclick="bukuTambah()">Tambah ke daftar</button></div>`;bukuUnit();return}
- const A=bukuCari(t);e.innerHTML=!t.trim()?"":A.length?A.map(x=>`<button type="button" class="g pn-pilih" onclick="bukuPilih('${esc(x.id)}')"><b>${esc(x.nama)}</b><small class="mu">${esc([x.sku||x.kode,supName(x.supplierId)].filter(Boolean).join(" · "))}</small></button>`).join(""):'<p class="mu">Tidak ada di Data Barang. Periksa ejaan atau kodenya.</p>';
+function bukuAtur(k,v){BK[k]=v;bukuSimpanDraf();bukuBox()}
+function barisHtml(r,i){
+ const s=(k,l,x="")=>`<label class="bt-${k}"><span>${l}</span><input data-k="${k}" autocomplete="off" aria-label="${l} baris ${i+1}" oninput="barisIsi('${r.id}','${k}',this.value)" onfocus="barisFokus('${r.id}','${k}')" onblur="barisLepas('${r.id}')" onkeydown="barisTombol(event,'${r.id}','${k}')" ${x}></label>`;
+ return `<div class="bt-baris" id="br_${r.id}"><span class="bt-no">${i+1}</span>${s("qs","Supplier",`placeholder="Supplier" value="${esc(supNama(r.supplierId)||r.qs||"")}"`)}${s("q","Nama barang",`placeholder="Nama, SKU, atau barcode" value="${esc(r.q)}"`)}${s("jumlah","Qty",`type="number" inputmode="numeric" min="1" step="1" value="${esc(r.jumlah)}"`)}${s("alasan","Kerusakan",`list="bk_alasan_l" placeholder="Contoh: mati" value="${esc(r.alasan)}"`)}<button type="button" class="g bt-x" aria-label="Hapus baris ${i+1}" onclick="barisBuang('${r.id}')">×</button><div class="bt-saran"></div><div class="bt-unit"></div><div class="bt-info"></div></div>`;
 }
+/* Tanggal, asal, dan tindakan di atas berlaku untuk semua baris, kecuali baris yang diatur sendiri. */
+const barisUmum=r=>r.khusus||{tanggal:BK.tanggal,asal:BK.asal,pelanggan:BK.pelanggan,metode:BK.metode};
+const barisBanyak=r=>{const n=Number(r.jumlah);return Number.isInteger(n)&&n>1&&n<=UNIT_MAKS?n:1};
+const barisSebab=r=>[r.alasan,...Array.from({length:barisBanyak(r)-1},(_,i)=>r.lain?.[i]||"")];
+function barisIsi(id,k,v){
+ const r=barisCari(id);if(!r)return;r[k]=v;barisEl(id)?.classList.remove("salah");
+ if(k==="qs"){r.supplierId="";r.supOtomatis=false;barisSaran(id,"qs")}
+ if(k==="q"){if(r.itemId){r.itemId="";r.asalRusakId=""}barisSaran(id,"q")}
+ if(k==="jumlah")barisUnit(id);if(k!=="alasan")barisInfo(id);bukuHitung();bukuSimpanDraf();
+}
+function barisFokus(id,k){const r=barisCari(id);if(!r)return;BK.aktif=id;if(k==="jumlah")barisEl(id).querySelector('[data-k="jumlah"]').select();if(k==="q"&&!r.itemId||k==="qs"&&!r.supplierId)barisSaran(id,k);else barisSaran(id,"")}
+/* Jeda singkat supaya ketukan pada saran sempat terbaca. */
+function barisLepas(id){setTimeout(()=>{const e=barisEl(id);if(e&&!e.contains(document.activeElement))barisSaran(id,"")},200)}
+let BS={id:"",k:"",L:[],i:0};
+function barisSaran(id,k){
+ const e=barisEl(id)?.querySelector(".bt-saran"),r=barisCari(id);if(!e||!r)return;const t=k?String(r[k]||""):"",L=!k||!t.trim()?[]:k==="qs"?bukuCariSup(t):bukuCari(t,r.supplierId);
+ if(k||BS.id===id)BS={id,k,L,i:0};
+ e.innerHTML=L.length?L.map((x,i)=>`<button type="button" class="g pn-pilih${i?"":" on"}" onmousedown="event.preventDefault()" onclick="barisPilih('${id}','${k}','${esc(x.id)}',true)"><b>${esc(x.nama)}</b>${k==="q"?`<small class="mu">${esc([x.sku||x.kode,supNama(x.supplierId)||"Belum ada supplier"].filter(Boolean).join(" · "))}</small>`:""}</button>`).join(""):k&&t.trim()?`<p class="mu">${k==="qs"?"Supplier tidak ada. Periksa ejaannya.":"Tidak ada di Data Barang. Periksa ejaan atau kodenya."}</p>`:"";
+}
+function barisPilih(id,k,v,lanjut){
+ const r=barisCari(id),e=barisEl(id);if(!r)return;const set=(k,t)=>{const x=e?.querySelector(`[data-k="${k}"]`);if(x)x.value=t};
+ if(k==="qs"){r.supplierId=v;r.qs=supNama(v);r.supOtomatis=false;set("qs",r.qs);const it=S.items.find(x=>x.id===r.itemId);if(it?.supplierId&&it.supplierId!==v){r.itemId="";r.q="";r.asalRusakId="";set("q","")}}
+ else{const it=S.items.find(x=>x.id===v);if(!it)return;r.itemId=v;r.q=it.nama;r.asalRusakId="";set("q",r.q);if(it.supplierId){r.supplierId=it.supplierId;r.supOtomatis=true}else if(r.supOtomatis)r.supplierId="";r.qs=supNama(r.supplierId)||"";set("qs",r.qs)}
+ e?.classList.remove("salah");barisSaran(id,"");barisInfo(id);bukuHitung();bukuSimpanDraf();if(lanjut)barisKe(id,k==="qs"?(r.itemId?"jumlah":"q"):r.supplierId?"jumlah":"qs");
+}
+function barisKe(id,k){const x=barisEl(id)?.querySelector(`[data-k="${k}"]`);x?.focus();x?.scrollIntoView?.({block:"nearest"})}
+/* Enter selalu maju: supplier, barang, qty, kerusakan tiap unit, lalu baris berikutnya. */
+function barisTombol(ev,id,k){
+ const r=barisCari(id),saran=BS.id===id&&BS.k===k&&BS.L.length&&(k==="q"?!r.itemId:k==="qs"&&!r.supplierId);
+ if(saran&&(ev.key==="ArrowDown"||ev.key==="ArrowUp")){ev.preventDefault();BS.i=(BS.i+(ev.key==="ArrowDown"?1:-1)+BS.L.length)%BS.L.length;barisEl(id).querySelectorAll(".bt-saran button").forEach((b,i)=>{b.classList.toggle("on",i===BS.i);if(i===BS.i)b.scrollIntoView({block:"nearest"})});return}
+ if(ev.key==="Tab"&&!ev.shiftKey&&saran)return barisPilih(id,k,BS.L[BS.i].id);
+ if(ev.key!=="Enter")return;ev.preventDefault();
+ if(saran)return barisPilih(id,k,BS.L[BS.i].id,true);
+ if(k==="qs")return barisKe(id,"q");if(k==="q")return r.itemId&&barisKe(id,"jumlah");if(k==="jumlah")return barisKe(id,"alasan");
+ const A=[...barisEl(id).querySelectorAll('[data-k="alasan"],[data-unit]')],b=A[A.indexOf(ev.target)+1];b?b.focus():barisMaju(id);
+}
+function barisMaju(id){
+ const i=BK.baris.findIndex(r=>r.id===id),r=BK.baris[i];if(!r)return;let n=BK.baris[i+1];if(!n)n=barisTambah(true);
+ if(!barisTerisi(n)&&!n.supplierId&&r.supplierId){n.supplierId=r.supplierId;n.qs=supNama(r.supplierId);n.supOtomatis=true;const x=barisEl(n.id)?.querySelector('[data-k="qs"]');if(x)x.value=n.qs}
+ barisKe(n.id,"q");
+}
+function barisTambah(diam){const r=barisBaru();BK.baris.push(r);$("bk_baris")?.insertAdjacentHTML("beforeend",barisHtml(r,BK.baris.length-1));if(diam!==true)barisKe(r.id,"qs");return r}
+function barisBuang(id){const i=BK.baris.findIndex(r=>r.id===id);if(i<0)return;BK.baris.splice(i,1);bukuSimpanDraf();bukuBox()}
 /* Jumlah lebih dari 1: kerusakan diisi per unit, karena barang sama belum tentu rusaknya sama. */
-const bukuBanyak=()=>{const n=Number(BK.jumlah);return Number.isInteger(n)&&n>1&&n<=UNIT_MAKS?n:1};
-function bukuUnit(){
- const e=$("bk_unit"),n=bukuBanyak(),L=BK.lain||(BK.lain=[]);if(!e)return;$("bk_unit1").textContent=n>1?"Kerusakan unit 1":"Kerusakan";
- e.innerHTML=n<2?(Number(BK.jumlah)>UNIT_MAKS?`<small class="mu">Lebih dari ${UNIT_MAKS} unit: dicatat dengan satu kerusakan. Kalau berbeda, masukkan bertahap.</small>`:""):Array.from({length:n-1},(_,i)=>`<label style="display:block;margin:8px 0 0">Kerusakan unit ${i+2}<input data-unit="${i}" list="bk_alasan_l" value="${esc(L[i]||"")}" oninput="BK.lain[${i}]=this.value" onkeydown="bukuLanjut(event)" style="width:100%"></label>`).join("")+`<button type="button" class="g" style="margin-top:8px" onclick="bukuSamakan()">Semua sama dengan unit 1</button>`;
+function barisUnit(id){
+ const r=barisCari(id),e=barisEl(id)?.querySelector(".bt-unit");if(!e)return;const n=barisBanyak(r),L=r.lain||(r.lain=[]);
+ e.innerHTML=n<2?(Number(r.jumlah)>UNIT_MAKS?`<small class="mu">Lebih dari ${UNIT_MAKS} unit: dicatat dengan satu kerusakan. Kalau berbeda, bagi jadi beberapa baris.</small>`:""):Array.from({length:n-1},(_,i)=>`<label>Kerusakan unit ${i+2}<input data-unit="${i}" list="bk_alasan_l" value="${esc(L[i]||"")}" oninput="barisLain('${id}',${i},this.value)" onfocus="BK.aktif='${id}'" onkeydown="barisTombol(event,'${id}','unit')"></label>`).join("")+`<button type="button" class="g" onclick="barisSamakan('${id}')">Semua sama dengan unit 1</button>`;
 }
-function bukuSamakan(){if(!String(BK.alasan).trim())return alert("Isi kerusakan unit 1 dulu.");BK.lain=Array(bukuBanyak()-1).fill(BK.alasan);bukuUnit()}
-function bukuLanjut(ev){if(ev.key!=="Enter")return;ev.preventDefault();const A=[$("bk_alasan"),...document.querySelectorAll("#bk_unit [data-unit]")],b=A[A.indexOf(ev.target)+1];b?b.focus():bukuTambah()}
-function bukuPilih(id){BK.asalRusakId="";BK.itemId=id;BK.jumlah=1;BK.alasan="";BK.lain=[];const q=$("bk_q");if(q)q.value="";bukuHasil();const j=$("bk_jml");j?.focus();j?.select?.()}
-function bukuEnter(){const A=bukuCari($("bk_q").value);if(A.length===1)bukuPilih(A[0].id);else if(A.length)toast("Ada "+A.length+" barang yang cocok. Pilih salah satu.")}
-function bukuKode(code){bukuMuat();if($("pal").hidden||!$("bk_q"))bukuBox();const A=live("items").filter(x=>bukuSama(x,skey(code)));if(A.length===1)return bukuPilih(A[0].id);$("bk_q").value=code;bukuHasil()}
-function bukuTambah(){
- const b=BK,it=S.items.find(x=>x.id===b.itemId),n=Number(b.jumlah);if(!it)return alert("Pilih barangnya dulu.");
- if(!Number.isInteger(n)||n<1)return alert("Isi jumlah dengan angka bulat lebih dari 0.");const sebab=[b.alasan,...Array.from({length:bukuBanyak()-1},(_,i)=>b.lain?.[i]||"")],kosong=sebab.findIndex(t=>!String(t).trim());if(kosong>=0)return alert(sebab.length>1?"Isi kerusakan unit "+(kosong+1)+". Kalau sama, tekan Semua sama dengan unit 1.":"Isi kerusakannya dulu.");
- (sebab.length>1?unitKelompok(sebab):[{alasan:b.alasan.trim(),jumlah:n}]).forEach(k=>b.rows.push({id:uid(),itemId:it.id,nama:it.nama,tanggal:b.tanggal,asal:b.asal==="Customer"?b.pelanggan.trim()||"Customer":"Toko",metode:b.metode,jumlah:k.jumlah,alasan:k.alasan,...(b.asalRusakId?{asalRusakId:b.asalRusakId}:{})}));b.asalRusakId="";b.lain=[];
- b.itemId="";b.jumlah=1;b.alasan="";b.pelanggan="";if($("bk_plg"))$("bk_plg").value="";bukuSimpanDraf();bukuHasil();bukuDaftar();$("bk_q")?.focus();
+function barisLain(id,i,v){const r=barisCari(id);if(!r)return;r.lain[i]=v;barisEl(id)?.classList.remove("salah");bukuSimpanDraf()}
+function barisSamakan(id){const r=barisCari(id);if(!r)return;if(!String(r.alasan).trim())return alert("Isi kerusakan unit 1 dulu.");r.lain=Array(barisBanyak(r)-1).fill(r.alasan);barisUnit(id);bukuSimpanDraf();if(barisEl(id))barisMaju(id)}
+function barisInfo(id){
+ const r=barisCari(id),e=barisEl(id)?.querySelector(".bt-info");if(!e)return;if(!barisTerisi(r)){e.innerHTML="";return}
+ const it=S.items.find(x=>x.id===r.itemId),u=barisUmum(r),ada=it?gudangAda(it.id):0;
+ e.innerHTML=`<span class="mu">${esc([it?it.sku||it.kode:"",it&&!r.supplierId?"Barang ini belum punya supplier, pilih dulu":"",ada?"sudah ada "+ada+" di gudang":""].filter(Boolean).join(" · "))}</span><button type="button" class="g" onclick="barisAtur('${id}')">${esc([u.asal==="Customer"?u.pelanggan||"Customer":"Toko",u.metode,String(u.tanggal).split("-").reverse().join("/")].join(" · "))} ✎</button>${r.buka?`<div class="bt-khusus"><input type="date" aria-label="Tanggal baris ini" max="${day(Date.now())}" value="${esc(u.tanggal)}" onchange="barisKhusus('${id}','tanggal',this.value)"><select aria-label="Asal baris ini" onchange="barisKhusus('${id}','asal',this.value)">${["Toko","Customer"].map(v=>`<option${u.asal===v?" selected":""}>${v}</option>`).join("")}</select>${u.asal==="Customer"?`<input aria-label="Nama customer baris ini" placeholder="Nama customer" value="${esc(u.pelanggan)}" onchange="barisKhusus('${id}','pelanggan',this.value)">`:""}<select aria-label="Tindakan baris ini" onchange="barisKhusus('${id}','metode',this.value)">${["Retur","Service"].map(v=>`<option${u.metode===v?" selected":""}>${v}</option>`).join("")}</select></div>`:""}`;
 }
-function bukuBuang(id){BK.rows=BK.rows.filter(r=>r.id!==id);bukuSimpanDraf();bukuDaftar()}
-function bukuDaftar(){
- const e=$("bk_list"),R=BK.rows,t=$("bk_simpan");if(t){t.disabled=!R.length;t.textContent=R.length?"Simpan "+R.length+" catatan":"Simpan"}if(!e)return;
- e.innerHTML=R.length?`<p style="margin:12px 0 4px"><b>Siap disimpan (${R.length})</b></p>`+R.slice().reverse().map(r=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin:0;padding:8px 0;border-top:1px solid var(--edge)"><span style="min-width:0"><b>${r.jumlah} × ${esc(r.nama)}</b><small class="mu" style="display:block">${esc([r.tanggal.split("-").reverse().join("/"),r.asal,r.metode,r.alasan].join(" · "))}</small></span><button type="button" class="g" aria-label="Buang ${esc(r.nama)}" onclick="bukuBuang('${r.id}')">×</button></div>`).join(""):"";
+function barisAtur(id){const r=barisCari(id);if(!r)return;r.buka=!r.buka;barisInfo(id)}
+function barisKhusus(id,k,v){const r=barisCari(id);if(!r)return;r.khusus={...barisUmum(r),[k]:v};bukuSimpanDraf();barisInfo(id)}
+function bukuInfoSemua(){BK.baris.forEach(r=>barisInfo(r.id))}
+function barisSegar(id){barisUnit(id);barisInfo(id)}
+function bukuHitung(){const n=BK.baris.filter(barisTerisi).length,t=$("bk_simpan");if(t){t.disabled=!n;t.textContent=n?"Simpan semua ("+n+" barang)":"Simpan semua"}}
+function bukuKode(code){
+ bukuMuat();if($("pal").hidden||!$("bk_baris"))bukuBox();const a=barisCari(BK.aktif),r=a&&!barisTerisi(a)?a:BK.baris.find(x=>!barisTerisi(x))||barisTambah(true),A=live("items").filter(x=>bukuSama(x,skey(code)));
+ if(A.length===1)return barisPilih(r.id,"q",A[0].id,true);r.q=code;const x=barisEl(r.id)?.querySelector('[data-k="q"]');if(x)x.value=code;barisKe(r.id,"q");barisSaran(r.id,"q");bukuHitung();
+}
+/* Semua baris diperiksa dulu; kalau ada yang kurang, tidak ada yang tersimpan. */
+function barisKurang(r){
+ const u=barisUmum(r),n=Number(r.jumlah),s=barisSebab(r),k=s.findIndex(t=>!String(t).trim());
+ if(!r.itemId||!S.items.some(x=>x.id===r.itemId))return["pilih barangnya dari daftar yang muncul","q"];if(!r.supplierId)return["pilih suppliernya","qs"];if(!Number.isInteger(n)||n<1)return["isi qty dengan angka bulat lebih dari 0","jumlah"];
+ if(k>=0)return[s.length>1?"isi kerusakan unit "+(k+1)+", atau tekan Semua sama dengan unit 1":"isi kerusakannya","alasan",k];if(!u.tanggal)return["isi tanggalnya","q"];return null;
 }
 function bukuSimpan(){
- const b=BK;if(!b?.rows.length||pendamping())return;if(b.rows.some(r=>!r.tanggal))return alert("Isi tanggal di buku.");
- if(b.itemId)return alert("Barang yang sedang diisi belum masuk daftar. Tekan Tambah ke daftar, atau Ganti untuk membatalkan.");
- const at=new Date().toISOString(),batchId=uid();S.notes||(S.notes=[]);
- b.rows.forEach(r=>{const it=S.items.find(x=>x.id===r.itemId)||{},x={id:uid(),batchId,jenis:GUD,itemId:r.itemId,nama:it.nama||r.nama,sku:it.sku||it.kode||"",supplierId:it.supplierId||"",supplier:it.supplierId?supName(it.supplierId):"",at,tanggal:r.tanggal,jumlah:r.jumlah,jumlahDiserahkan:0,sisaPenampungan:r.jumlah,metode:r.metode,kerusakan:r.alasan,asal:r.asal,status:"Baru",pic:"",hasil:"",riwayat:[{at,status:"Baru",ket:r.asalRusakId?"Dari catatan Barang rusak":"Dicatat dari buku, asal "+r.asal,pic:""}]};if(r.asalRusakId)x.asalRusakId=r.asalRusakId;S.notes.push(x);rusakMasukGudang(x,true);audit("tambah","notes",x.id,{},{jenis:x.jenis,barang:x.nama,jumlah:x.jumlah,asal:x.asal})});
- const n=b.rows.length;BK={...bukuBaru(),tanggal:b.tanggal};bukuSimpanDraf();save("catat_retur_gudang");pal(0);render();toast(n+" catatan masuk Retur Gudang.");
+ const b=BK;if(!b||pendamping())return;const R=b.baris.filter(barisTerisi);if(!R.length)return;
+ const salah=R.map(r=>[r,barisKurang(r)]).filter(z=>z[1]);b.baris.forEach(r=>barisEl(r.id)?.classList.toggle("salah",salah.some(z=>z[0]===r)));
+ if(salah.length){const[r,[t,k,unit]]=salah[0];unit?barisEl(r.id)?.querySelector(`[data-unit="${unit-1}"]`)?.focus():barisKe(r.id,k);return alert("Baris "+(b.baris.indexOf(r)+1)+": "+t+"."+(salah.length>1?" Ada "+(salah.length-1)+" baris lain yang belum lengkap.":"")+" Belum ada yang disimpan.")}
+ const at=new Date().toISOString(),batchId=uid();S.notes||(S.notes=[]);let n=0;
+ R.forEach(r=>{const it=S.items.find(x=>x.id===r.itemId),u=barisUmum(r),asal=u.asal==="Customer"?String(u.pelanggan||"").trim()||"Customer":"Toko",sid=it.supplierId||r.supplierId,s=barisSebab(r);
+  (s.length>1?unitKelompok(s):[{alasan:s[0].trim(),jumlah:Number(r.jumlah)}]).forEach(k=>{const x={id:uid(),batchId,jenis:GUD,itemId:it.id,nama:it.nama,sku:it.sku||it.kode||"",supplierId:sid,supplier:supNama(sid),at,tanggal:u.tanggal,jumlah:k.jumlah,jumlahDiserahkan:0,sisaPenampungan:k.jumlah,metode:u.metode,kerusakan:k.alasan,asal,status:"Baru",pic:"",hasil:"",riwayat:[{at,status:"Baru",ket:r.asalRusakId?"Dari catatan Barang rusak":"Dicatat dari buku, asal "+asal,pic:""}]};if(r.asalRusakId)x.asalRusakId=r.asalRusakId;S.notes.push(x);rusakMasukGudang(x,true);audit("tambah","notes",x.id,{},{jenis:x.jenis,barang:x.nama,jumlah:x.jumlah,asal});n++})});
+ BK=bukuBaru();bukuSimpanDraf();save("catat_retur_gudang");pal(0);render();toast(R.length+" barang masuk Retur Gudang"+(n>R.length?", jadi "+n+" catatan karena kerusakannya berbeda":"")+".");
 }
 /* Isi gudang yang belum dikirim, dikelompokkan per supplier. */
 function gudangSiap(){
  const M=new Map();(S.notes||[]).filter(n=>!n.del&&n.jenis===GUD&&noteSisaKirim(n)>0).forEach(n=>{const sid=S.items.find(i=>i.id===n.itemId)?.supplierId||n.supplierId||"",k=S.suppliers.some(z=>z.id===sid&&!z.del)?sid:"";if(!M.has(k))M.set(k,[]);M.get(k).push(n)});
- return [...M].map(([sid,rows])=>({sid,nama:sid?supName(sid):"Belum ada supplier",rows,unit:+rows.reduce((a,n)=>a+noteSisaKirim(n),0).toFixed(3),lama:Math.max(...rows.map(noteHari))})).sort((a,b)=>(!a.sid)-(!b.sid)||a.nama.localeCompare(b.nama,"id"));
+ return [...M].map(([sid,rows])=>({sid,nama:sid?supNama(sid):"Belum ada supplier",rows,unit:+rows.reduce((a,n)=>a+noteSisaKirim(n),0).toFixed(3),lama:Math.max(...rows.map(noteHari))})).sort((a,b)=>(!a.sid)-(!b.sid)||a.nama.localeCompare(b.nama,"id"));
 }
 /* Pengingat dari SO: hanya dibaca dari hasil hitung HP, tidak pernah masuk penampungan sendiri. */
 function soRetur(){
@@ -2655,7 +2717,7 @@ function syncSORusakNotes(so){
  soRetur().filter(z=>z.so.id===so.id).forEach(({e,ke,unit,jenis,catatan,rak})=>{
   const id="scanrusak_"+e.id+(ke?"_"+(ke+1):""),pecahan=S.notes.filter(n=>!n.del&&n.pecahDari===id).reduce((a,n)=>a+(Number(n.jumlah)||0),0),target=Math.max(1,unit-pecahan),it=S.items.find(i=>i.id===e.itemId)||{},alasan=[jenis,catatan].filter(Boolean).join(": "),old=S.notes.find(n=>n.id===id);ada.add(id);
   if(old){if(!old.del&&!noteTuntas(old)&&(Number(old.jumlah)!==target||!old.kerusakanDiubah&&old.alasan!==alasan)){old.jumlah=target;if(!old.kerusakanDiubah)old.alasan=old.kerusakanItem=alasan;noteJejak(old,old.status||"Baru","Diperbarui dari hasil SO")}return}
-  const x={id,batchId:"SO:"+so.id,jenis:"Barang rusak",itemId:e.itemId,nama:it.nama||e.name||"Barang",sku:it.sku||it.kode||e.sku||"",supplierId:it.supplierId||"",supplier:it.supplierId?supName(it.supplierId):e.supplierName||"",at,tanggal:day(Date.now()),jumlah:unit,alasan,kerusakanItem:alasan,ref:so.no||"",lokasi:rak,fisikRak:Number(e.quantity),sourceSOId:so.id,sourceSONo:so.no||"",dariHitungan:true,status:"Baru",pic:e.by||"",hasil:"",riwayat:[{at,status:"Baru",ket:"Otomatis dari "+(so.no||"Stock Opname")+(rak?", rak "+rak:""),pic:e.by||""}]};
+  const x={id,batchId:"SO:"+so.id,jenis:"Barang rusak",itemId:e.itemId,nama:it.nama||e.name||"Barang",sku:it.sku||it.kode||e.sku||"",supplierId:it.supplierId||"",supplier:it.supplierId?supNama(it.supplierId):e.supplierName||"",at,tanggal:day(Date.now()),jumlah:unit,alasan,kerusakanItem:alasan,ref:so.no||"",lokasi:rak,fisikRak:Number(e.quantity),sourceSOId:so.id,sourceSONo:so.no||"",dariHitungan:true,status:"Baru",pic:e.by||"",hasil:"",riwayat:[{at,status:"Baru",ket:"Otomatis dari "+(so.no||"Stock Opname")+(rak?", rak "+rak:""),pic:e.by||""}]};
   S.notes.push(x);audit("tambah","notes",id,{},{jenis:x.jenis,barang:x.nama,jumlah:unit,so:so.no});baru++;
  });
  S.notes.filter(n=>n.dariHitungan&&!n.del&&n.sourceSOId===so.id&&!noteTuntas(n)&&!ada.has(n.id)).forEach(n=>{n.del=at;noteJejak(n,n.status||"Baru","Tidak lagi dicatat rusak di hasil SO")});
@@ -2713,8 +2775,9 @@ function rusakSusul(){return [...new Set(soRetur().map(z=>z.so))].filter(so=>so.
 /* Barang rusak yang memang mau diretur: disalin ke daftar Retur Gudang, catatan SO-nya ditutup saat disimpan. */
 function rusakKeGudang(id){
  const n=(S.notes||[]).find(x=>x.id===id&&!x.del&&x.jenis==="Barang rusak");if(!n||noteTuntas(n)||pendamping())return;if(!S.items.some(i=>i.id===n.itemId))return alert("Barang ini tidak ada di Data Barang.");
- const b=bukuMuat();if(b.rows.some(r=>r.asalRusakId===id)){bukuBox();return toast("Barang ini sudah ada di daftar. Tinggal Simpan.")}
- b.asal="Toko";b.itemId=n.itemId;b.jumlah=noteSisaKirim(n)||Number(n.jumlah)||1;b.alasan=rusakSebab(n);b.lain=Array(Math.max(0,b.jumlah-1)).fill(b.alasan);b.asalRusakId=id;bukuBox();
+ const b=bukuMuat();if(b.baris.some(r=>r.asalRusakId===id)){bukuBox();return toast("Barang ini sudah ada di tabel. Tinggal Simpan.")}
+ const it=S.items.find(i=>i.id===n.itemId),j=noteSisaKirim(n)||Number(n.jumlah)||1,a=rusakSebab(n),r=barisBaru({itemId:it.id,q:it.nama,supplierId:it.supplierId||"",supOtomatis:true,jumlah:String(j),alasan:a,lain:Array(Math.max(0,Math.min(j,UNIT_MAKS)-1)).fill(a),asalRusakId:id,khusus:{tanggal:day(Date.now()),asal:"Toko",pelanggan:"",metode:"Retur"}}),k=b.baris.findIndex(x=>!barisTerisi(x));
+ k<0?b.baris.push(r):b.baris.splice(k,1,r);bukuSimpanDraf();bukuBox();
 }
 /* Catatan gudang dihapus atau dipulihkan: catatan rusak asalnya ikut terbuka atau tertutup lagi. */
 function rusakMasukGudang(g,masuk){
@@ -2723,7 +2786,7 @@ function rusakMasukGudang(g,masuk){
  else if(!masuk&&n.tutupManual&&n.status==="Selesai"&&!S.notes.some(z=>z!==g&&z.id!==g.id&&!z.del&&z.asalRusakId===n.id)){delete n.tutupManual;if(n.hasil==="Masuk Retur Gudang")n.hasil="";noteJejak(n,"Menunggu Pemeriksaan","Catatan Retur Gudang dihapus")}
 }
 function gudangKartu(){
- const A=gudangSiap(),P=(S.notes||[]).filter(n=>!n.del&&n.jenis==="Barang rusak"&&n.sourceSOId&&!noteTuntas(n)).length,admin=!pendamping(),draf=admin?bukuMuat().rows.length:0;
+ const A=gudangSiap(),P=(S.notes||[]).filter(n=>!n.del&&n.jenis==="Barang rusak"&&n.sourceSOId&&!noteTuntas(n)).length,admin=!pendamping(),draf=admin?bukuIsi().length:0;
  return `<div class="card"><div class="row" style="margin:0">${admin?`<button onclick="bukuBox()">${ico("plus")} Catat dari buku${draf?" ("+draf+" belum disimpan)":""}</button>`:""}<button class="g" onclick="noteBox()">Formulir lengkap</button></div></div>
 <div class="card pn-perlu"><b>Siap dikirim ke supplier</b>${A.length?A.map(g=>`<button type="button" class="g" onclick="gudangKirim('${esc(g.sid)}')"><b>${g.unit}</b><span>${esc(g.nama)}<small class="mu" style="display:block">${g.rows.length} barang · paling lama ${g.lama} hari di gudang</small></span><span>Kirim ›</span></button>`).join(""):'<p class="mu" style="margin:6px 0 0">Gudang kosong. Semua sudah dikirim.</p>'}</div>
 ${P?`<div class="card pn-perlu"><b>Pengingat dari SO</b><button type="button" class="g" onclick="noteOpen('Barang rusak')"><b>${P}</b><span>Barang rusak hasil SO, belum masuk gudang</span><span aria-hidden="true">›</span></button></div>`:""}`;
