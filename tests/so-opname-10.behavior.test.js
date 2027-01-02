@@ -181,7 +181,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
       const alerts = [], asks = [];
       const so = { id: 'SO-BLOCK', no: 'SO-BLOCK', done: false, lines: [line] };
       const sandbox = {
-        S: { sos: [so] }, pendamping: () => false, aktif: s => s.lines,
+        S: { sos: [so] }, pendamping: () => false, aktif: s => s.lines, selisihBelumPutus: () => false, selPutusan: () => null,
         alert: m => alerts.push(m), ask: (...args) => asks.push(args),
         soEligibility: () => ({ blocking: [], warnings: [], counts: { barang: 1, selisih: 0, tidakDitemukan: 0, nolOtomatis: 0, nomorSeri: 0, aksesoriTidakLengkap: 0 } }),
         scannerAdminAccessCall: async () => ({ sessions: [] }),

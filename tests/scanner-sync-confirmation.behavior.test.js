@@ -32,7 +32,7 @@ function runDoneSO(sessions, fail = false) {
     { nama: 'Barang Uji', sys: 1, final: 0, rounds: [{ v: 1 }], recount: false, auto: false }
   ] };
   const sandbox = {
-    S: { sos: [so] }, pendamping: () => false, aktif: s => s.lines,
+    S: { sos: [so] }, pendamping: () => false, aktif: s => s.lines, selisihBelumPutus: () => false, selPutusan: () => null,
     soEligibility: () => ({ blocking: [], warnings: [], counts: { barang: 1, selisih: 0, tidakDitemukan: 0, nolOtomatis: 0, nomorSeri: 0, aksesoriTidakLengkap: 0 } }),
     scannerAdminAccessCall: async () => { if (fail) throw new Error('offline'); return { sessions }; },
     alert: m => alerts.push(m), ask: (...a) => asks.push(a), AU: { email: 'admin@test' }

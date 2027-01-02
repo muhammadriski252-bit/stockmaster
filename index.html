@@ -877,13 +877,15 @@ async function doneSO(i,sesudah){
    }
  }catch(e){return alert("Status sinkronisasi HP tidak dapat diverifikasi. Finalisasi ditahan demi keamanan data.\n\n"+(e.message||"Periksa koneksi Admin lalu coba lagi."));}
  const summary="Pemeriksaan kelayakan: LOLOS\n"+c.barang+" barang · "+c.selisih+" selisih · "+c.tidakDitemukan+" tidak ditemukan · "+c.nolOtomatis+" nol otomatis · "+c.nomorSeri+" nomor seri/IMEI\n"+(c.aksesoriTidakLengkap?c.aksesoriTidakLengkap+" barang aksesori tidak lengkap\n":"")+(w.length?"\nPERINGATAN (tidak memblokir):\n"+w.slice(0,8).join("\n")+(w.length>8?"\nDan "+(w.length-8)+" peringatan lainnya.":""):"\nTidak ada peringatan tambahan.");
- ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+(siap.size?"\n\n"+siap.size+" hasil yang hitungannya pasti otomatis dijadikan final.":"")+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
+ ask("Selesaikan dan arsipkan sesi "+s.no+"?\n\n"+summary+(siap.size?"\n\n"+siap.size+" hasil yang hitungannya pasti otomatis dijadikan final.":"")+(aktif(s).some(selisihBelumPutus)?"\n\nPERHATIAN: "+aktif(s).filter(selisihBelumPutus).length+" selisih belum dijawab. Lebih mudah dijawab sekarang daripada nanti di arsip.":"")+"\n\nSetelah diarsipkan, data hitung hanya dapat diperbaiki melalui menu Arsip Opname → Koreksi.",()=>{
   /* Hitungan baru bisa masuk selama konfirmasi terbuka. */
   const baru=s.done||s.del?"Sesi ini sudah selesai atau dihapus.":aktif(s).some(l=>l.recount)?"Ada barang yang baru ditandai Perlu Recount.":soTertahan(s);if(baru){render();return alert("Keadaan sesi baru berubah. Belum diarsipkan.\n\n"+baru)}
   finOtomatis(s);
   audit("pemeriksaan kelayakan SO","sos",s.id,{}, {status:"Lolos",ringkasan:c,peringatan:w.length});
   s.lines.forEach(l=>{l.supplier=supOf(s,l);l.lokasi=shouldLoc(s,l);l.fx=fleksi(l)?"Ya":""});
   s.initialResult=s.initialResult||snapshotInitialSO(s);s.done=true;s.doneAt=new Date().toISOString();s.approval={stage:"Menunggu Pemeriksaan",locked:false,history:[{stage:"Menunggu Pemeriksaan",at:s.doneAt,who:AU&&AU.email||"Admin",note:"Hasil SO diarsipkan dan menunggu pemeriksaan Admin."}]};const autoSelisih=syncSODiffNotes(s);
+  /* Jawaban saat pengecekan langsung dipakai catatan Penanganan Barang yang baru dibuat. */
+  s.lines.forEach((l,j)=>{const k=l.batal?null:selPutusan(l),n=k&&(S.notes||[]).find(n=>!n.del&&n.sourceAuto&&n.sourceSOId===s.id&&Number(n.sourceLineIndex)===j);if(n)selCatat(n,s,k)});
   audit("selesai","sos",s.id,{},{nomor:s.no,barang:L.length,catatanSelisihOtomatis:autoSelisih});save("selesai_so");
   if(typeof scannerAdminAccessCall==="function"){
    scannerAdminAccessCall({action:"prune_photos",soId:s.id}).then(r=>{
@@ -1002,7 +1004,7 @@ else if(m==="Katalog Foto")h+=katPage();
 else if(m==="Supplier"||m==="Kategori")h+=masterDataPage(m);
 else if(m==="Snapshot Stok"){const wz=W&&W.jenis==="snapshot",snaps=live("snaps"),rows=snaps.reduce((a,s)=>a+s.lines.length,0),rejected=snaps.reduce((a,s)=>a+(s.hasil?.ditolak||0),0),unlinked=snaps.reduce((a,s)=>a+(s.hasil?.tidakAda||0),0),negative=snaps.reduce((a,s)=>a+s.lines.filter(l=>l.stok<0).length,0),zero=snaps.reduce((a,s)=>a+s.lines.filter(l=>l.stok===0).length,0),latest=snaps.slice().sort((a,b)=>new Date(b.at)-new Date(a.at))[0];h+=`<section class="dash-hero" style="margin-bottom:14px"><div class="dash-hero-copy"><div class="dash-eyebrow">KONTROL STOK · DATA PEMBANDING</div><h2>Snapshot Stok</h2><p>Kelola riwayat saldo stok yang menjadi dasar pembentukan sesi Stock Opname. Setiap snapshot tersimpan sebagai catatan tersendiri.</p></div><div class="dash-hero-mark">${ico("camera")}</div></section><div class="dash-stats" style="margin-bottom:14px"><div class="tile"><span>Total snapshot</span><b>${snaps.length.toLocaleString("id-ID")}</b><small>Riwayat impor tersimpan</small></div><div class="tile"><span>Total baris stok</span><b>${rows.toLocaleString("id-ID")}</b><small>Gabungan seluruh snapshot</small></div><div class="tile"><span>Baris ditolak</span><b>${rejected.toLocaleString("id-ID")}</b><small>Data tidak valid saat impor</small></div><div class="tile"><span>SKU belum terhubung</span><b>${unlinked.toLocaleString("id-ID")}</b><small>Tidak ditemukan di katalog</small></div></div><div class="card"><div class="row" style="justify-content:space-between"><div><b>Impor Snapshot baru</b><div class="mu" style="font-size:12px">Format Excel atau CSV. Snapshot lama tidak akan ditimpa.</div></div><span class="tg">DATA PEMBANDING</span></div><p class="mu" style="margin:6px 0 12px">Stok negatif tetap dipertahankan. Stok kosong atau bukan angka ditolak dan dilaporkan, bukan diubah menjadi nol. Pencocokan barang dilakukan melalui SKU ke ID barang dalam katalog. SKU yang ganda di file atau cocok ke beberapa barang katalog akan ditolak agar saldo tidak salah terhubung.</p>${wz||ui.sks?"":`<div class="row" style="margin:0">${pendamping()?"":`<button onclick="sksMulai()">${ico("plus")} Snapshot + SO sekaligus</button>`}<button class="${pendamping()?"":"g"}" onclick="wizStart('snapshot')">Impor Snapshot saja</button><button class="g" onclick="dlTpl('snapshot')">Unduh template Snapshot</button><button class="g" onclick="snMulai()">Input manual</button></div>`}</div>`+(wz?wizHTML():sksHTML())+`<div class="dash-layout" style="grid-template-columns:1fr 1fr"><div class="dash-panel"><div class="dash-panel-head"><div><b>Pemeriksaan saldo</b><small>Akumulasi seluruh snapshot tersimpan</small></div></div><div class="dash-mini"><div><b>${negative.toLocaleString("id-ID")}</b><span>Stok negatif</span></div><div><b>${zero.toLocaleString("id-ID")}</b><span>Stok nol</span></div><div><b>${unlinked.toLocaleString("id-ID")}</b><span>Belum terhubung</span></div></div></div><div class="dash-panel"><div class="dash-panel-head"><div><b>Snapshot terakhir</b><small>Impor paling baru</small></div></div>${latest?`<b>${esc(latest.nomor)}</b><div class="mu" style="font-size:12px">${new Date(latest.at).toLocaleString("id-ID")} · ${latest.lines.length.toLocaleString("id-ID")} baris</div><button class="g" style="margin-top:10px" onclick="snBuka('${latest.id}')">Buka snapshot terakhir</button>`:`<div class="dash-empty">Belum ada snapshot. Impor file atau input manual untuk memulai.</div>`}</div></div><div class="card"><div class="row" style="justify-content:space-between"><div><b>Riwayat Snapshot</b><div class="mu" style="font-size:12px">Snapshot bersifat tetap dan dapat dibuka untuk melihat rincian barang.</div></div><span class="tg">${snaps.length.toLocaleString("id-ID")} SNAPSHOT</span></div>${table(["Nomor","Waktu impor","File sumber","Format","Baris valid","Ditolak","Tidak ada di katalog","Negatif","Nol","Aksi"],snaps.slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).map(s=>`<tr><td><b>${esc(s.nomor)}</b>${ketTxt(s)}</td><td>${new Date(s.at).toLocaleString("id-ID")}</td><td>${esc(s.file||"-")}</td><td>${s.fmt===2?"Format baru":"Format lama"}</td><td>${s.lines.length.toLocaleString("id-ID")}</td><td>${s.hasil?s.hasil.ditolak:"-"}</td><td>${s.hasil?s.hasil.tidakAda:"-"}</td><td>${s.lines.filter(l=>l.stok<0).length}</td><td>${s.lines.filter(l=>l.stok===0).length}</td><td><button class="g" style="padding:4px 10px" onclick="snBuka('${s.id}')">Lihat rincian</button> ${ketActs("snaps",s.id)}</td></tr>`).join(""))}</div>`+impHist()+sampah("snaps")}
 else if(m==="Stock Opname"){if(ui.so==null){const sp=[...new Set(S.snaps.flatMap(s=>s.lines.map(l=>l.supplier)).filter(Boolean))];h+=kerjaKartu()+soOverviewPanel()+soForm()+`<div class="card">${table(["No","Snapshot","Kelompok","Barang","Status",""],S.sos.map((s,i)=>s.del||s.done?"":`<tr><td>${s.no}${ketTxt(s)}</td><td>${s.snap}</td><td>${esc(s.sup)}</td><td>${aktif(s).length}</td><td><span class="tg ${s.done?"ok":"wa"}">${s.done?"Selesai":"Berjalan"}</span></td><td>${s.done?`<button class="g" onclick="arcBuka('${s.id}')">Lihat</button>`:`<button class="g" onclick="ui.so=${i};render()">Buka</button>`} ${ketActs("sos",s.id)}</td></tr>`).join(""))}<p class="mu" style="margin-bottom:0">Hanya sesi berjalan. Sesi selesai ada di Arsip Opname.</p><button class="g" onclick="go('Arsip Opname')">Buka Arsip (${live("sos").filter(s=>s.done).length})</button></div>`+sampah("sos")}
-else{const i=ui.so,s=S.sos[i],soStats=prog(s);h+=`<section class="card so-active-head"><div class="so-active-line"><div><b>${s.no}</b><div class="mu so-meta">Snapshot ${s.snap} · Patokan saldo terkunci · Barang tambahan: ${s.lines.filter(l=>l.luar&&!l.batal).length}</div></div><div class="so-progress">${soStats}</div></div><div class="so-main-actions">${typeof cekHasil==="function"&&!pendamping()?`<button onclick="cekHasil('${s.id}')">Cek Hasil Scanner</button>`:""}<button class="g" onclick="ui.so=null;render()">← Kembali</button><button class="g" onclick="autoZero(${i})">Sisa otomatis nol</button>${finTombol(i,s)}<button onclick="doneSO(${i})">Selesaikan Sesi</button></div></section><details class="so-fold"><summary>Analisis & fitur lanjutan</summary><div class="so-fold-body">${soInsightPanel(i,s)}${so100Panel(i,s)}</div></details><details class="so-fold"><summary>Tambah barang / hasil Scanner HP</summary><div class="so-fold-body">${addBox(i)}${typeof scannerAdminSOCard==="function"?scannerAdminSOCard(s):""}</div></details>${soBar(s)}<details class="so-fold so-location-fold"><summary>Progres pemeriksaan lokasi rak</summary><div class="so-fold-body">${soLocationProgress(i,s)}</div></details><div class="card sok so-items-card"><div class="so-items-heading"><b>Daftar barang SO</b><span class="mu">${soPage(s).total.toLocaleString("id-ID")} barang sesuai filter</span></div>${table(["Kode","Nama","Sistem","Hitung baru","Putaran","Fisik","Status",""],soPage(s).rows.map(([l,j])=>{const st=stat(l);return `<tr><td>${esc(l.kode)}</td><td><b>${esc(l.nama)}</b>${rsTanda(l)}${l.luar?` <span class="tg wa" title="${esc(l.snapshotSource||"Barang tambahan SO")}">Barang tambahan SO</span><div class="mu" style="font-size:11px">${esc(l.snapshotSource||"Di luar daftar awal")}</div>`:""}${l.unregistered?' <span class="tg er">Belum terdaftar</span>':l.registeredFromTemp?' <span class="tg ok">Sudah masuk katalog</span>':""}${l.temuNama?`<div class="mu" style="font-size:12px">${(s.done?l.fx==="Ya":fleksi(l))?"Terakhir terlihat di":"Ditemukan di"} ${esc(l.temuNama)}</div>`:""}${tanda(s,l)}</td><td>${l.sys??"Saldo Belum Tersedia"}</td><td><input id="c${j}" type="number" onchange="cnt(${i},${j})"> <button class="g" style="padding:2px 10px" onclick="notFound(${i},${j})">Tidak ditemukan</button></td><td>${l.rounds.map((r,k)=>`<button class="g" style="padding:2px 10px" onclick="fin(${i},${j},${k})">${r.n}:${r.nf&&!nihil(l)?"tidak ada":r.v}${l.final===k?" ✓":""}</button>`).join(" ")}</td><td>${l.auto?"0 (otomatis)":phys(l)??"-"}</td><td><span class="tg ${st[1]}">${st[0]}${takAda(l)&&l.sys!=null?" -"+l.sys:""}</span></td><td><button class="g" style="padding:2px 10px" onclick="buktiBox(${i},${j})">Bukti${l.note||photos(soKey(s,j)).length?" ●":""}</button>${l.unregistered&&!s.done&&!pendamping()?` <button class="g" style="padding:2px 10px" onclick="registerTempOut(${i},${j})">Daftarkan</button>`:""}${l.luar&&!s.done?` <button class="g" style="padding:2px 10px" onclick="cancelOut(${i},${j})">Batalkan</button>`:""}</td></tr>`}).join(""))}<p class="mu" style="margin-bottom:0">Putaran baru tidak menimpa yang lama. Klik putaran untuk memilihnya sebagai hasil final.</p></div>`}}
+else{const i=ui.so,s=S.sos[i],soStats=prog(s);h+=`<section class="card so-active-head"><div class="so-active-line"><div><b>${s.no}</b><div class="mu so-meta">Snapshot ${s.snap} · Patokan saldo terkunci · Barang tambahan: ${s.lines.filter(l=>l.luar&&!l.batal).length}</div></div><div class="so-progress">${soStats}</div></div><div class="so-main-actions">${typeof cekHasil==="function"&&!pendamping()?`<button onclick="cekHasil('${s.id}')">Cek Hasil Scanner</button>`:""}<button class="g" onclick="ui.so=null;render()">← Kembali</button><button class="g" onclick="autoZero(${i})">Sisa otomatis nol</button>${finTombol(i,s)}<button onclick="doneSO(${i})">Selesaikan Sesi</button></div></section>${dsSiap(s)&&!pendamping()?dsKartu(s.id):""}<details class="so-fold"><summary>Analisis & fitur lanjutan</summary><div class="so-fold-body">${soInsightPanel(i,s)}${so100Panel(i,s)}</div></details><details class="so-fold"><summary>Tambah barang / hasil Scanner HP</summary><div class="so-fold-body">${addBox(i)}${typeof scannerAdminSOCard==="function"?scannerAdminSOCard(s):""}</div></details>${soBar(s)}<details class="so-fold so-location-fold"><summary>Progres pemeriksaan lokasi rak</summary><div class="so-fold-body">${soLocationProgress(i,s)}</div></details><div class="card sok so-items-card"><div class="so-items-heading"><b>Daftar barang SO</b><span class="mu">${soPage(s).total.toLocaleString("id-ID")} barang sesuai filter</span></div>${table(["Kode","Nama","Sistem","Hitung baru","Putaran","Fisik","Status",""],soPage(s).rows.map(([l,j])=>{const st=stat(l);return `<tr><td>${esc(l.kode)}</td><td><b>${esc(l.nama)}</b>${rsTanda(l)}${l.luar?` <span class="tg wa" title="${esc(l.snapshotSource||"Barang tambahan SO")}">Barang tambahan SO</span><div class="mu" style="font-size:11px">${esc(l.snapshotSource||"Di luar daftar awal")}</div>`:""}${l.unregistered?' <span class="tg er">Belum terdaftar</span>':l.registeredFromTemp?' <span class="tg ok">Sudah masuk katalog</span>':""}${l.temuNama?`<div class="mu" style="font-size:12px">${(s.done?l.fx==="Ya":fleksi(l))?"Terakhir terlihat di":"Ditemukan di"} ${esc(l.temuNama)}</div>`:""}${tanda(s,l)}</td><td>${l.sys??"Saldo Belum Tersedia"}</td><td><input id="c${j}" type="number" onchange="cnt(${i},${j})"> <button class="g" style="padding:2px 10px" onclick="notFound(${i},${j})">Tidak ditemukan</button></td><td>${l.rounds.map((r,k)=>`<button class="g" style="padding:2px 10px" onclick="fin(${i},${j},${k})">${r.n}:${r.nf&&!nihil(l)?"tidak ada":r.v}${l.final===k?" ✓":""}</button>`).join(" ")}</td><td>${l.auto?"0 (otomatis)":phys(l)??"-"}</td><td><span class="tg ${st[1]}">${st[0]}${takAda(l)&&l.sys!=null?" -"+l.sys:""}</span></td><td><button class="g" style="padding:2px 10px" onclick="buktiBox(${i},${j})">Bukti${l.note||photos(soKey(s,j)).length?" ●":""}</button>${l.unregistered&&!s.done&&!pendamping()?` <button class="g" style="padding:2px 10px" onclick="registerTempOut(${i},${j})">Daftarkan</button>`:""}${l.luar&&!s.done?` <button class="g" style="padding:2px 10px" onclick="cancelOut(${i},${j})">Batalkan</button>`:""}</td></tr>`}).join(""))}<p class="mu" style="margin-bottom:0">Putaran baru tidak menimpa yang lama. Klik putaran untuk memilihnya sebagai hasil final.</p></div>`}}
 else if(m==="Scanner")h+=scannerPage();
 else if(m==="Cadangan Data"){const bk=S.meta.backups,last=bk.filter(x=>x.status==="Dibuat").slice(-1)[0],stale=!last||Date.now()-new Date(last.at)>7*864e5;
 h+=`<div class="card ${stale?"wa":""}"><b>Status cadangan</b><p style="margin:4px 0">Penyimpanan lokal (IndexedDB): <b class="${persist==="ok"?"ok":"er"}">${persist==="ok"?"aktif":"TIDAK aktif"}</b>${persist==="ok"?"":" — "+esc(perr)}<br>Cadangan terakhir: <b>${last?new Date(last.at).toLocaleString("id-ID"):"belum pernah"}</b>${stale?" — disarankan membuat cadangan sekarang.":""}<br>Perubahan belum tersinkronisasi: <b>${pend()}</b> (ikut tersimpan di file cadangan)<br>Lokasi tersimpan: <b>${(S.locs||[]).length}</b> · Metadata foto: <b>${(S.photos||[]).length}</b> · Catatan penanganan: <b>${(S.notes||[]).length}</b> · Audit: <b>${(S.audit||[]).length}</b> (gambar asli/thumbnail dicadangkan terpisah)</p><div class="row" style="margin:10px 0 0"><button onclick="exp()">${ico("db")} Ekspor cadangan (JSON)</button><button class="g" onclick="copyB()">Salin cadangan</button><button class="g" onclick="cekInteg()">Periksa integritas</button></div></div>`
@@ -1630,7 +1632,8 @@ const all=L.reduce((a,s)=>{const A=aktif(s).filter(l=>arcLine(s,l));a.items+=A.l
 return `<div class="row" style="margin:0 0 10px"><span class="tg">${L.length} sesi</span><span class="tg">${all.items} barang</span><span class="tg wa">${all.diff} selisih</span><span class="tg wa">${all.nf} diverifikasi tidak ditemukan</span><span class="tg ok">${all.rev} pernah dikoreksi</span></div><p class="mu" style="margin:0 0 8px">${L.length} sesi${L.length>100?", tampil 100 terbaru. Persempit filter.":""}</p>`+table(["No","Selesai","Snapshot","Kelompok","Barang","Selisih",""],L.slice(0,100).map(s=>{const A=aktif(s).filter(l=>arcLine(s,l)),d=A.filter(l=>phys(l)!=null&&l.sys!=null&&rnd(phys(l)-l.sys)!==0).length;return `<tr><td>${s.no}${ketTxt(s)}</td><td>${new Date(ended(s)).toLocaleDateString("id-ID")}</td><td>${s.snap}</td><td>${esc(s.sup)}</td><td>${A.length}</td><td>${d}</td><td><button class="g" style="padding:2px 10px" onclick="ui.arc='${s.id}';ui.ap=0;render()">Lihat</button> ${ketActs("sos",s.id)}</td></tr>`}).join(""))}
 function arcSet(k,v){af()[k]=v;$("al").innerHTML=arcRows()}
 /* Keputusan akhir Admin terpisah dari hasil hitung; setiap perubahan menambah riwayat. */
-function keputusanAdminTerakhir(l){const a=Array.isArray(l.keputusanAdmin)?l.keputusanAdmin:[];if(a.length)return a[a.length-1];if(!lastRev(l)&&stat(l)[0]==="Sesuai")return{at:null,status:"Disetujui",catatan:"Otomatis disetujui: hasil fisik sesuai dengan stok sistem dan belum pernah dikoreksi.",who:"Sistem",otomatis:true};return null}
+/* Jawaban yang diberikan sebelum arsip gugur sendiri bila hitungan fisiknya berubah. */
+function keputusanAdminTerakhir(l){const a=Array.isArray(l.keputusanAdmin)?l.keputusanAdmin:[];const k=a[a.length-1];if(k&&!(k.sebelumArsip&&k.fisik!==phys(l)))return k;if(!lastRev(l)&&stat(l)[0]==="Sesuai")return{at:null,status:"Disetujui",catatan:"Otomatis disetujui: hasil fisik sesuai dengan stok sistem dan belum pernah dikoreksi.",who:"Sistem",otomatis:true};return null}
 function keputusanAdminBox(i,j){
  const so=S.sos[i],l=so&&so.lines[j],p=$("pal");
  if(!so||!so.done||!l||l.batal)return;
@@ -1664,7 +1667,7 @@ const KA_ALASAN=[["Plus-minus","Disetujui","Plus-minus: tertukar dengan barang l
 function kaAlasan(n){const a=KA_ALASAN[n];if(!a)return;$("ka_status").value=a[1];$("ka_note").value=a[2]}
 const KB={id:null,pilih:new Set(),lihat:new Map()};
 function kaBanyak(id){
- const so=S.sos.find(s=>s.id===id&&!s.del);if(!so||!so.done)return;
+ const so=S.sos.find(s=>s.id===id&&!s.del);if(!so||!so.done&&!dsSiap(so))return;
  if(!AU||AU.role!=="admin")return alert("Hanya Admin yang dapat menetapkan keputusan akhir barang.");
  if(soIsLocked(so))return alert("Hasil SO sudah disahkan final dan terkunci.");
  const D=so.lines.map((l,j)=>({l,j})).filter(x=>!x.l.batal&&selisihBelumPutus(x.l)),p=$("pal");if(!D.length)return pal(0);
@@ -1683,7 +1686,7 @@ function kaBanyakCentang(j,ya){
  const b=$("kb_ok"),n=KB.pilih.size;b.disabled=!n;b.textContent=n?"Putuskan "+n+" barang":"Pilih barang dulu";
 }
 function kaBanyakSimpan(){
- const so=S.sos.find(s=>s.id===KB.id&&!s.del);if($("pal").hidden||!so||!so.done||!AU||AU.role!=="admin"||!KB.pilih.size)return;
+ const so=S.sos.find(s=>s.id===KB.id&&!s.del);if($("pal").hidden||!so||!so.done&&!dsSiap(so)||!AU||AU.role!=="admin"||!KB.pilih.size)return;
  if(soIsLocked(so))return alert("Hasil SO sudah disahkan final dan terkunci.");
  const v=$("kb_alasan").value,a=v===""?null:KA_ALASAN[v],ket=$("kb_note").value.trim();if(!a&&!ket)return alert("Tulis alasannya dulu.");
  const catatan=a?a[2]+(ket?". "+ket:""):ket,status=a?a[1]:"Disetujui";let n=0;
@@ -1839,7 +1842,7 @@ const rsNamaTeliti=so=>{const t=rsTeliti();return(so.lines||[]).filter(l=>!l.bat
 /* selisih-dua-arah:mulai */
 /* Keputusan selisih di SO dan catatannya di Penanganan Barang saling mengikuti. Stok dan hasil hitung tidak pernah diubah dari sini. */
 const SEL_ST={"Disetujui":"Selesai","Dikecualikan dengan alasan":"Selesai","Perlu Tindak Lanjut":"Diproses"};
-const selPutusan=l=>l&&Array.isArray(l.keputusanAdmin)&&l.keputusanAdmin.length?l.keputusanAdmin.at(-1):null;
+const selPutusan=l=>{const k=l&&Array.isArray(l.keputusanAdmin)&&l.keputusanAdmin.length?l.keputusanAdmin.at(-1):null;return k&&k.sebelumArsip&&k.fisik!==phys(l)?null:k};
 function selAsal(n){if(!n||n.del||!n.sourceAuto||!n.sourceSOId)return null;const i=S.sos.findIndex(s=>s.id===n.sourceSOId&&!s.del),j=Number(n.sourceLineIndex),so=S.sos[i],l=so&&so.lines&&so.lines[j];return l&&!l.batal?{i,j,so,l}:null}
 function selCatat(n,so,k){
  const baru=SEL_ST[k.status];if(!baru)return false;const dulu=n.status||"Baru";
@@ -1873,7 +1876,7 @@ function selBereskan(){
 /* Satu-satunya penulis keputusan, dipakai untuk satu barang maupun banyak. Pemanggil yang menyimpan. */
 function kaTulis(so,j,status,catatan){
  const l=so.lines[j],before=keputusanAdminTerakhir(l),at=new Date().toISOString(),fisik=phys(l),sys=l.sys??null;
- const entry={at,status,catatan,who:AU.email||"Admin",role:"admin",fisik,system:sys,selisih:sys==null||fisik==null?null:+(fisik-sys).toFixed(3),hasilSO:fisikTxt(l)};
+ const entry={at,status,catatan,who:AU.email||"Admin",role:"admin",fisik,system:sys,selisih:sys==null||fisik==null?null:+(fisik-sys).toFixed(3),hasilSO:fisikTxt(l),...(so.done?{}:{sebelumArsip:true})};
  (l.keputusanAdmin||(l.keputusanAdmin=[])).push(entry);
  audit("keputusan akhir Admin","sos",soKey(so,j),before?{status:before.status,catatan:before.catatan}:{status:"Belum diputuskan"},{status,catatan,fisik,system:sys,selisih:entry.selisih});
  const cat=(S.notes||[]).find(n=>!n.del&&n.sourceAuto&&n.sourceSOId===so.id&&Number(n.sourceLineIndex)===j);if(cat)selCatat(cat,so,entry);
@@ -1943,6 +1946,7 @@ function kerjaSesi(so,hp){
  add("ulang",L.filter(l=>l.recount).length,"barang perlu dihitung ulang","Lihat barang");
  add("final",p.siap.length,"barang sudah dihitung, hasil final kosong","Jadikan final");
  add("pilih",p.beda+p.basi,"barang hitungannya beda-beda, pilih final sendiri","Lihat barang");
+ if(!K.some(x=>["hitung","ulang","pilih"].includes(x.k)))add("putus",L.filter(selisihBelumPutus).length,"selisih belum dijawab","Jawab");
  if(!K.length&&L.length&&hp)add("selesai",1,"sesi siap diselesaikan","Buka sesi");
  return K;
 }
@@ -1973,7 +1977,8 @@ function jalurTahap(so,hp){
  if(ada("ulang"))return t(4,"ulang",ada("ulang").n+" barang perlu dihitung ulang");
  if(ada("pilih"))return t(4,"pilih",ada("pilih").n+" barang hitungannya beda-beda");
  if(ada("hitung"))return t(4,"kosong",ada("hitung").n+" barang belum dihitung");
- return t(4,"selesai","Semua barang sudah dihitung");
+ if(ada("putus"))return t(4,"jawab",ada("putus").n+" selisih belum dijawab. Jawab dulu, lalu arsipkan");
+ return t(4,"selesai","Semua barang sudah dihitung, tidak ada selisih yang belum dijawab");
 }
 /* jalur-tahap:selesai */
 /* Status HP dibaca dari server paling sering sekali per menit, lalu kartu digambar ulang tanpa mengganggu halaman. */
@@ -2001,7 +2006,7 @@ function jalurBaris(s,t){
  const aksi={baca:[b("Perbarui status","kerjaHP(true)")],link:[b("Kirim link",link)],tunggu:[b(jalurSimpanan()[s.id]?"Kirim ulang link":"Buat link baru",link)],
   cek:[b("Cek & terapkan",`cekHasil('${id}')`)],habis:[b("Buat link baru",`jalurLink(['${id}'],true)`),b("Lepas HP lama",`jalurLepas('${id}')`,1)],lihat:[b("Lihat hasil",`cekHasil('${id}')`),b("Link petugas lain",link,1)],
   ulang:[b("Lihat barang",lihat("ulang"))],pilih:[b("Lihat barang",lihat("pilih"))],kosong:[b("Lihat barang",lihat("hitung")),b("Anggap semua nol",`autoZero(${i})`,1)],
-  selesai:[b("Nyatakan selesai & arsipkan",`jalurSelesai('${id}')`)],final:[b("Jadikan final",`finSemua(${i})`)],putus:[],sah:[b("Sahkan",`jalurSah('${id}')`)]}[t.k];
+  jawab:[b("Jawab selisih",`dsMulai('${id}')`),b("Jawab sekaligus",`kaBanyak('${id}')`,1)],selesai:[b("Nyatakan selesai & arsipkan",`jalurSelesai('${id}')`)],final:[b("Jadikan final",`finSemua(${i})`)],putus:[],sah:[b("Sahkan",`jalurSah('${id}')`)]}[t.k];
  const D=t.k==="putus"?s.lines.map((l,j)=>({l,j})).filter(x=>!x.l.batal&&selisihBelumPutus(x.l)):[],saran=s.done&&t.k==="putus"?pairSaran(s.id).length:0;
  return `<div style="border-top:1px solid #e3e7f0;padding:12px 0"><div><b>${esc(s.no)}</b> <span class="mu" style="font-size:12px">${esc(s.sup||"Semua supplier")} · ${L.length.toLocaleString("id-ID")} barang</span></div>
  <ol aria-label="Langkah ${t.n} dari 5" style="display:flex;gap:4px;list-style:none;padding:0;margin:8px 0">${JALUR.map((x,n)=>`<li${n+1===t.n?' aria-current="step"':""} style="flex:1;min-width:0;border-top:4px solid ${n+1<t.n?"#0d9468":n+1===t.n?"#3f74d8":"#dbe2ef"};padding-top:4px;font-size:11px;line-height:1.25;${n+1===t.n?"font-weight:800":"color:var(--mu)"}">${x}</li>`).join("")}</ol>
@@ -2067,6 +2072,7 @@ function kerjaBuka(id,k){
  const i=S.sos.findIndex(x=>x.id===id&&!x.del),so=S.sos[i];if(!so){render();return toast("Sesi ini sudah tidak ada.")}
  if(k==="saran")return saranBuka();
  if(k==="kode")return go("Scanner",()=>{if(typeof scannerAdminListCodes==="function")scannerAdminListCodes()});
+ if(!so.done&&k==="putus")return dsBuka(id);
  if(so.done)return arcBuka(id,k==="final"?()=>finSemua(i):null,k==="putus"?"Belum diputuskan":k==="pilih"?"Final kosong":"");
  ui.so=i;ui.sp=0;ui.sq="";ui.ssup=null;ui.skat=null;ui.sb=k==="hitung";ui.sst=k==="ulang"?"recount":k==="pilih"?"tanpafinal":"";render();scrollTo(0,0);
  if(k==="final")finSemua(i);
@@ -2140,13 +2146,15 @@ function periksaSelesaikanBox(i,j){
  <div class="dash-mini"><div><b>${system==null?"-":qty(system)}</b><span>Saldo sistem</span></div><div><b>${fisik==null?"-":fisikTxt(l)}</b><span>Hasil fisik</span></div><div><b>${diff==null?"0":sg(diff)}</b><span>Selisih</span></div></div>
  <p style="margin:8px 0"><span class="tg ${st[1]}">${esc(st[0])}</span> <span class="tg ${diff===null?"ok":"wa"}">${esc(recon)}</span> ${unmatched?'<span class="tg er">Barang perlu dicocokkan</span>':""}</p>
  ${!needsReview&&!ka?'<p class="ok">Tidak ada masalah yang memerlukan tindakan. Hasil pemeriksaan dapat dilanjutkan ke pengesahan SO.</p>':""}
- ${ka?'<p class="mu">Keputusan Admin terakhir: <b>'+esc(ka.status)+'</b></p>':""}
- <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+ ${ka?'<p class="mu">Keputusan Admin terakhir: <b>'+esc(ka.status)+'</b>'+(ka.catatan&&!ka.otomatis?"<br>"+esc(ka.catatan):"")+'</p>':""}
+ ${diff!==null&&!ka&&admin&&!locked?`<div class="row" style="margin:10px 0 0"><button onclick="dsTanya('${esc(so.id)}',${j})">Jawab selisih ini</button></div>`:""}
+ <details style="margin-top:12px"${!ka&&diff===null&&needsReview?" open":""}><summary style="cursor:pointer;padding:4px 0">${ka?"Cek ulang":"Pilihan lain"}</summary>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
  ${(diff!==null||ka)?action("Keputusan",`keputusanAdminBox(${i},${j})`,!admin||locked):""}
  ${diff!==null?action("Rekonsiliasi",`rekonsiliasiBox(${i},${j})`,!admin):""}
  ${action("Koreksi / Verifikasi",`revBox(${i},${j})`,!admin)}
  ${diff!==null?action("Pasangkan Selisih",`pairFrom(${i},${j})`,!admin):""}
- </div>
+ </div></details>
  ${locked?'<p class="mu" style="margin-top:10px">SO sudah disahkan final. Koreksi resmi hanya dapat dilakukan melalui prosedur koreksi resmi Admin.</p>':!admin&&needsReview?'<p class="mu" style="margin-top:10px">Tindakan koreksi dan penyelesaian hanya tersedia untuk Admin.</p>':""}
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="g" onclick="pal(0)">Tutup</button></div></div>`;
 }
@@ -2483,7 +2491,7 @@ const PST="Sesuai secara Total (Pasangan Plus-Minus)",rnd=x=>+Number(x).toFixed(
 const PR=()=>S.pairs||(S.pairs=[]);
 function srcDiff(l){if(!l||l.batal||l.recount||l.sys==null)return null;const p=phys(l);if(p==null)return null;const d=rnd(p-l.sys);return d===0?null:d}
 function srcOne(key,d=S){if(key.startsWith("nt:")){const n=(d.notes||[]).find(x=>x.id===key.slice(3));if(!n||n.del||!isSel(n)||!Number(n.jumlah))return null;return{key,src:"note",soNo:"",itemId:n.itemId,nama:n.nama,sku:n.sku||"",supplier:n.supplier||"",sel:rnd(n.jumlah)}}
- const a=key.split(":"),s=a[0]==="so"&&d.sos.find(x=>x.id===a[1]&&x.done),l=s&&s.lines[Number(a[2])];if(!l)return null;const sel=srcDiff(l);
+ const a=key.split(":"),s=a[0]==="so"&&d.sos.find(x=>x.id===a[1]),l=s&&s.lines[Number(a[2])];if(!l)return null;const sel=srcDiff(l);
  return{key,src:"so",soNo:s.no,itemId:l.itemId,nama:l.nama,sku:l.sku||l.kode||"",supplier:d===S?supOf(s,l):l.supplier||"",sel:sel??0}}
 function pairSources(){const R=[];live("sos").forEach(s=>{if(!s.done)return;s.lines.forEach((l,j)=>{const sel=srcDiff(l);if(sel!==null)R.push({key:soKey(s,j),src:"so",soNo:s.no,itemId:l.itemId,nama:l.nama,sku:l.sku||l.kode||"",supplier:supOf(s,l),sel})})});
  (S.notes||[]).forEach(n=>{if(!n.del&&!n.sourceSOId&&isSel(n)&&Number(n.jumlah))R.push({key:"nt:"+n.id,src:"note",soNo:"",itemId:n.itemId,nama:n.nama,sku:n.sku||"",supplier:n.supplier||"",sel:rnd(n.jumlah)})});return R}
@@ -2613,8 +2621,8 @@ function saranBuka(){go("Penanganan Barang",()=>{ui.nt="pasangan";render();$("sa
 const DS_TUKAR="Plus-minus: tertukar dengan barang lain";
 function dsData(s){
  const R=s.lines.map((l,j)=>({l,j,sel:srcDiff(l)})).filter(x=>x.sel!=null).map(x=>{
-  const key=soKey(s,x.j),sisa=Math.max(0,freeOf({key,sel:x.sel})),P=PR().filter(p=>!p.del&&p.rows.some(r=>r.key===key)),ka=keputusanAdminTerakhir(x.l),cari=ka?.status==="Perlu Tindak Lanjut",tukar=/^Plus-minus/i.test(ka?.catatan||"");
-  return{...x,key,sisa,P,ka,cari,tukar,beres:!!ka&&!cari&&(sisa<=0||!tukar)}});
+  const key=soKey(s,x.j),sisa=Math.max(0,freeOf({key,sel:x.sel})),P=PR().filter(p=>!p.del&&p.rows.some(r=>r.key===key)),ka=keputusanAdminTerakhir(x.l),cari=ka?.status==="Perlu Tindak Lanjut",tukar=/^Plus-minus/i.test(ka?.catatan||""),rusak=P.filter(p=>p.rows.some(r=>srcOne(r.key)?.sel!==r.sel));
+  return{...x,key,sisa,P,ka,cari,tukar,rusak,beres:!!ka&&!rusak.length&&!cari&&(sisa<=0||!tukar)}});
  const jml=t=>rnd(R.filter(x=>x.sel*t>0).reduce((n,x)=>n+x.sisa,0)),beres=R.filter(x=>x.beres).length;
  return{R,plus:jml(1),minus:jml(-1),n:{belum:R.length-beres,beres,semua:R.length}};
 }
@@ -2632,39 +2640,60 @@ function dsJawaban(x){
  return[...A,["cari","Belum tahu, masih dicari","Tetap di daftar belum beres","Perlu Tindak Lanjut","Masih dicari"]];
 }
 function dsSesi(){return live("sos").filter(s=>s.done&&s.lines.some(l=>srcDiff(l)!=null)).sort((a,b)=>(soIsLocked(a)-soIsLocked(b))||String(ended(b)).localeCompare(String(ended(a))))}
+/* Selisih bisa dijawab sejak semua barang selesai dihitung, tidak perlu menunggu arsip. */
+const dsSiap=s=>!!s&&(s.done||s.lines.length>0&&!kerjaSesi(s,null).some(x=>["hitung","ulang","pilih"].includes(x.k)));
 /* daftar-selisih:selesai */
-function dsKartu(){
- const A=dsSesi();if(!A.length)return"";const s=A.find(x=>x.id===ui.dsSo)||A[0],d=dsData(s),f=ui.dsF||(d.n.belum?"belum":"semua"),kunci=soIsLocked(s)||pendamping(),beda=rnd(d.plus-d.minus),L=dsSaring(d.R,f),
+function dsKartu(tetap){
+ const A=tetap?S.sos.filter(x=>x.id===tetap&&x.lines.some(l=>srcDiff(l)!=null)):dsSesi();if(!A.length)return"";const s=A.find(x=>x.id===ui.dsSo)||A[0],d=dsData(s),f=ui.dsF||(d.n.belum?"belum":"semua"),kunci=soIsLocked(s)||pendamping(),beda=rnd(d.plus-d.minus),L=dsSaring(d.R,f),
  tg=(k,t)=>`<span class="tg ${k}">${t}</span>`,fb=(k,t)=>`<button class="${f===k?"":"g"}" aria-pressed="${f===k}" onclick="dsSet('dsF','${k}')">${t} (${d.n[k]})</button>`;
  const baris=x=>{const als=x.tukar?"":String(x.ka?.catatan||"");
   return `<div class="ds-b${x.beres?" ds-ok":""}"><span class="tg ${x.sel<0?"er":"wa"}">${sg(x.sel)}</span>
-  <div class="ds-n"><b>${esc(x.l.nama)}</b><div class="mu">${esc(x.l.sku||x.l.kode||"")} · sistem ${esc(x.l.sys)}, fisik ${esc(phys(x.l))} ${x.beres?"":tg(x.cari?"wa":"er",x.cari?"masih dicari":x.P.length&&x.sisa>0?"sisa "+x.sisa+" belum dijawab":"belum dijawab")}</div>${x.P.map(p=>`<button type="button" class="ds-p" onclick="pairView('${esc(p.id)}')">✓ Tertukar dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))} (${esc(p.no)})</button>`).join("")}${als&&!x.cari?`<div class="ds-t">✓ ${esc(als)}</div>`:""}</div>
+  <div class="ds-n"><b>${esc(x.l.nama)}</b><div class="mu">${esc(x.l.sku||x.l.kode||"")} · sistem ${esc(x.l.sys)}, fisik ${esc(phys(x.l))} ${x.beres?"":tg(x.cari?"wa":"er",x.rusak.length?"jumlah berubah, cek pasangannya":x.cari?"masih dicari":x.P.length&&x.sisa>0?"sisa "+x.sisa+" belum dijawab":"belum dijawab")}</div>${x.P.map(p=>`<button type="button" class="ds-p" onclick="pairView('${esc(p.id)}')">✓ Tertukar dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))} (${esc(p.no)})</button>`).join("")}${als&&!x.cari?`<div class="ds-t">✓ ${esc(als)}</div>`:""}</div>
   ${kunci?"<span></span>":`<button class="ds-k${x.beres?" g":""}" onclick="dsTanya('${esc(s.id)}',${x.j})">${x.beres?"Ubah":"Jawab"}</button>`}</div>`};
- return `<div class="card" id="daftar_selisih"><div class="row" style="justify-content:space-between;margin:0 0 4px"><b>Daftar selisih</b>${!kunci&&d.n.belum?`<button onclick="dsMulai('${esc(s.id)}')">Kerjakan ${d.n.belum} yang belum beres</button>`:""}</div>
- <p class="mu" style="margin:0 0 6px;font-size:13px">${d.n.belum?"Lihat barangnya di rak, lalu jawab satu pertanyaan per barang.":"Semua selisih sudah beres."+(kunci?"":" SO ini siap diperiksa dan disahkan.")}</p>
- <div class="row ds-f"><select aria-label="Sesi SO" onchange="ui.dsF='';dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select>${fb("belum","Belum beres")}${fb("beres","Beres")}${fb("semua","Semua")}</div>
+ return `<div class="card" id="daftar_selisih" data-so="${esc(tetap||"")}"><div class="row" style="justify-content:space-between;margin:0 0 4px"><b>Daftar selisih</b>${!kunci&&d.n.belum?`<button onclick="dsMulai('${esc(s.id)}')">Kerjakan ${d.n.belum} yang belum beres</button>`:!kunci&&!s.done?`<button onclick="jalurSelesai('${esc(s.id)}')">Nyatakan selesai & arsipkan</button>`:""}</div>
+ <p class="mu" style="margin:0 0 6px;font-size:13px">${d.n.belum?"Lihat barangnya di rak, lalu jawab satu pertanyaan per barang.":"Semua selisih sudah beres."+(kunci?"":s.done?" SO ini siap diperiksa dan disahkan.":" Tinggal diarsipkan.")}</p>
+ <div class="row ds-f">${tetap?"":`<select aria-label="Sesi SO" onchange="ui.dsF='';dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select>`}${fb("belum","Belum beres")}${fb("beres","Beres")}${fb("semua","Semua")}</div>
  ${d.n.belum&&beda?`<p class="mu" style="margin:0;font-size:12.5px">Minimal <b>${Math.abs(beda)} unit ${beda<0?"minus":"plus"}</b> tidak punya lawan di SO ini, jadi tidak semuanya bisa dijawab "tertukar".</p>`:""}
  ${L.length?`<div class="ds-g${[-1,1].every(t=>L.some(x=>x.sel*t>0))?" ds-2":""}">${[[-1,"Minus (kurang)"],[1,"Plus (lebih)"]].map(([t,n])=>{const K=L.filter(x=>x.sel*t>0);return K.length?`<div class="ds-s"><h4>${n} · ${K.length} barang</h4>${K.map(baris).join("")}</div>`:""}).join("")}</div>`:'<p class="mu">Tidak ada barang di pilihan ini.</p>'}</div>`;
 }
-function dsSet(k,v){ui[k]=v;const e=$("daftar_selisih");if(e)e.outerHTML=dsKartu()}
+function dsSet(k,v){ui[k]=v;const e=$("daftar_selisih");if(e)e.outerHTML=dsKartu(e.dataset.so)}
 /* Tanya jawab satu per satu. */
 const DT={id:"",j:-1,urut:false,lewat:new Set()};
-function dsAmbil(id,j){const s=S.sos.find(x=>x.id===id&&!x.del);if(!s||!s.done||!AU||AU.role!=="admin"||pendamping())return null;if(soIsLocked(s)){alert("Hasil SO sudah disahkan final dan terkunci.");return null}const d=dsData(s);return{s,d,i:S.sos.indexOf(s),x:d.R.find(y=>y.j===j)}}
+function dsAmbil(id,j){const s=S.sos.find(x=>x.id===id&&!x.del);if(!dsSiap(s)||!AU||AU.role!=="admin"||pendamping())return null;if(soIsLocked(s)){alert("Hasil SO sudah disahkan final dan terkunci.");return null}const d=dsData(s);return{s,d,i:S.sos.indexOf(s),x:d.R.find(y=>y.j===j)}}
 function dsMulai(id){DT.lewat=new Set();DT.urut=true;dsLanjut(id)}
 function dsLanjut(id){
  const a=dsAmbil(id);if(!a)return;const sisa=dsSaring(a.d.R,"belum").filter(x=>!DT.lewat.has(x.j));
  if(DT.urut&&sisa.length)return dsGambar(a.s,a.d,sisa[0],sisa.length);
- const urut=DT.urut;DT.urut=false;pal(0);render();if(urut)toast(a.d.n.belum?a.d.n.belum+" barang masih belum beres.":"Semua selisih sudah beres. SO siap disahkan.");
+ const urut=DT.urut;DT.urut=false;pal(0);render();
+ if(urut&&!a.s.done&&navigator.onLine&&jalurTahap(a.s,KH.isi[id]||null)?.k==="selesai")return jalurSelesai(id);
+ if(urut)toast(a.d.n.belum?a.d.n.belum+" barang masih belum beres.":"Semua selisih sudah beres. "+(a.s.done?"SO siap disahkan.":"SO siap diarsipkan."));
 }
 function dsTanya(id,j){const a=dsAmbil(id,j);if(!a||!a.x)return;DT.urut=false;dsGambar(a.s,a.d,a.x,0)}
 function dsGambar(s,d,x,n){
  DT.id=s.id;DT.j=x.j;const W=dsLawan(d.R,x),p=$("pal"),b=(t,k,fn,g=1)=>`<button type="button" class="ds-j${g?" g":""}" onclick="${fn}"><b>${t}</b><small>${k}</small></button>`,lawan=y=>b("Tertukar dengan "+esc(y.l.nama),esc(y.l.sku||y.l.kode||"")+" · "+(y.sel>0?"lebih ":"kurang ")+y.sisa,`dsPilih('tukar',${y.j})`);
  p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb ds-d" style="max-width:520px;width:95vw;max-height:90vh;overflow:auto">${n?`<div class="mu" style="font-size:12px">Tinggal ${n} barang</div>`:""}<b style="font-size:17px">${esc(x.l.nama)}</b><p style="margin:4px 0 10px">${esc(x.l.sku||x.l.kode||"")} · sistem <b>${esc(x.l.sys)}</b>, fisik <b>${esc(phys(x.l))}</b> · <span class="tg ${x.sel<0?"er":"wa"}">${x.sel<0?"kurang":"lebih"} ${Math.abs(x.sel)}</span>${x.P.length?`<br><span class="mu" style="font-size:12.5px">${x.P.map(q=>"Sudah tertukar dengan "+esc(q.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))+" ("+esc(q.no)+")").join("<br>")}${x.sisa>0?"<br>Yang ditanyakan: sisa "+x.sisa+" unit":""}</span>`:""}</p>
+ ${x.rusak.map(q=>`<p class="tg wa" style="display:block;white-space:normal;padding:8px 12px;margin:0 0 8px">Jumlah fisik berubah, jadi ${esc(q.no)} tidak cocok lagi. <button class="g" style="padding:4px 10px" onclick="dsLepas('${esc(q.id)}')">Lepas pasangan ini</button></p>`).join("")}
  <p style="margin:0 0 6px"><b>Di rak ternyata bagaimana?</b></p>
  ${dsJawaban(x).map(([k,t,ket])=>b(t,ket,`dsPilih('${k}')`)).join("")}
- ${b("Jumlahnya salah, saya betulkan","Isi jumlah fisik yang benar",`DT.urut=false;revBox(${S.sos.indexOf(s)},${x.j})`)}
+ ${b("Jumlahnya salah, saya betulkan","Isi jumlah fisik yang benar",s.done?`DT.urut=false;revBox(${S.sos.indexOf(s)},${x.j})`:"dsHitung()")}
  ${W.slice(0,3).map(lawan).join("")}${W.length>3?`<details style="margin-top:6px"><summary style="cursor:pointer;padding:6px 0">Tertukar dengan barang lain (${W.length-3} lagi)</summary>${W.slice(3).map(lawan).join("")}</details>`:""}
  <div class="row" style="justify-content:flex-end;margin:10px 0 0">${n?`<button class="g" onclick="DT.lewat.add(${x.j});dsLanjut('${esc(s.id)}')">Lewati</button>`:""}<button class="g" onclick="DT.urut=false;pal(0);render()">Tutup</button></div></div>`;
+}
+/* Sebelum arsip, angka yang dibetulkan Admin dicatat sebagai hitungan baru dan langsung jadi hasil final. */
+function dsHitung(){
+ const a=dsAmbil(DT.id,DT.j);if(!a||!a.x||a.s.done)return;const p=$("pal");
+ p.innerHTML=`<div class="pb" style="max-width:420px;width:95vw"><b>${esc(a.x.l.nama)}</b><p class="mu" style="margin:4px 0 10px">Sistem ${esc(a.x.l.sys)}, fisik sekarang ${esc(phys(a.x.l))}. Hitungan lama tetap tersimpan.</p><label>Jumlah fisik yang benar<br><input id="ds_v" type="number" min="0" step="any" inputmode="decimal" style="width:100%" onkeydown="if(event.key==='Enter')dsHitungSimpan()"></label><div class="row" style="justify-content:flex-end;margin:10px 0 0"><button class="g" onclick="dsKembali()">Kembali</button><button onclick="dsHitungSimpan()">Simpan</button></div></div>`;$("ds_v").focus();
+}
+function dsKembali(){const a=dsAmbil(DT.id,DT.j);if(a&&a.x)dsGambar(a.s,a.d,a.x,DT.urut?dsSaring(a.d.R,"belum").filter(x=>!DT.lewat.has(x.j)).length:0);else dsLanjut(DT.id)}
+function dsHitungSimpan(){
+ const a=dsAmbil(DT.id,DT.j);if(!a||!a.x||a.s.done||$("pal").hidden)return;const t=$("ds_v").value,v=Number(t),l=a.x.l,lama=phys(l);
+ if(t===""||!Number.isFinite(v)||v<0)return alert("Isi jumlah fisik, 0 atau lebih.");if(v===lama)return alert("Sama dengan hitungan sekarang.");
+ const at=new Date().toISOString();l.rounds.push({n:l.rounds.length+1,v,at});l.final=l.rounds.length-1;delete l.finalMassal;l.recount=false;l.auto=false;
+ audit("hitung fisik","sos",soKey(a.s,DT.j),{jumlah:lama},{jumlah:v,putaran:l.rounds.length,waktu:at,dari:"Daftar selisih"});save("hitung");dsKembali();
+}
+function dsLepas(id){
+ const a=dsAmbil(DT.id,DT.j),p=a&&a.x&&a.x.rusak.find(q=>q.id===id);if(!p||$("pal").hidden)return;
+ p.del=new Date().toISOString();(p.riwayat||(p.riwayat=[])).push({at:p.del,ket:"Dilepas karena jumlah fisik berubah"});audit("hapus","pairs",p.id,{no:p.no},{});save("hapus_pasangan");dsKembali();
 }
 function dsPilih(k,j2){
  const a=dsAmbil(DT.id,DT.j);if(!a||!a.x||$("pal").hidden)return;const{s,x}=a,cek=l=>{l.cekRak={at:new Date().toISOString(),who:AU?.email||"",fisik:phys(l)}};
@@ -2682,8 +2711,10 @@ function dsPilih(k,j2){
  if(k==="tukar"&&!DT.urut){const z=dsData(s).R.find(w=>w.j===x.j);if(z&&!z.beres){render();return dsTanya(s.id,x.j)}}
  if(DT.urut)dsLanjut(s.id);else{pal(0);render()}
 }
-function dsBuka(id){go("Penanganan Barang",()=>{ui.nt="pasangan";ui.dsSo=id;ui.dsF="";render();$("daftar_selisih")?.scrollIntoView({block:"start"})})}
-function dsTombol(s){if(!s.done||pendamping())return"";const n=s.lines.filter(l=>srcDiff(l)!=null).length;return n?`<button class="g" style="padding:7px 14px" onclick="dsBuka('${esc(s.id)}')">Daftar selisih (${n})</button>`:""}
+function dsBuka(id){
+ const i=S.sos.findIndex(s=>s.id===id&&!s.del);if(i>=0&&!S.sos[i].done)return go("Stock Opname",()=>{ui.so=i;ui.dsF="";render();$("daftar_selisih")?.scrollIntoView({block:"start"})});
+ go("Penanganan Barang",()=>{ui.nt="pasangan";ui.dsSo=id;ui.dsF="";render();$("daftar_selisih")?.scrollIntoView({block:"start"})})}
+function dsTombol(s){if(!dsSiap(s)||pendamping())return"";const n=s.lines.filter(l=>srcDiff(l)!=null).length;return n?`<button class="g" style="padding:7px 14px" onclick="dsBuka('${esc(s.id)}')">Daftar selisih (${n})</button>`:""}
 function pairFrom(i,j){const s=S.sos[i];if(!s||!s.done)return;go("Penanganan Barang",()=>{ui.nt="pasangan";render();pairBox();pairAdd(soKey(s,j))})}
 window.addEventListener("online",render);window.addEventListener("offline",render);
 $("main").innerHTML='<div class="card">Menyiapkan penyimpanan dan memeriksa sesi akun…</div>';
@@ -3112,7 +3143,7 @@ const pendamping=()=>!!AU&&AU.role!=="admin";
 const addPhoto0=addPhoto;addPhoto=function(id,inp){if(pendamping()&&!id.startsWith("so:"))return toast("Hanya Admin yang bisa melakukan ini.");return addPhoto0(id,inp)};
 
 /* Pendamping: tindakan Admin dibatasi di antarmuka. Penolakan di server wajib diverifikasi lewat RLS/RPC. */
-["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","saranPakai","saranLewati","dsMulai","dsTanya","dsPilih","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
+["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","saranPakai","saranLewati","dsMulai","dsTanya","dsPilih","dsHitungSimpan","dsLepas","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
 
 /* Dua orang menghitung sesi yang sama: gabungkan putaran, tidak ada yang dibuang */
 const rkey=r=>r?[r.at,r.v,!!r.nf].join("|"):"";

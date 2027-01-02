@@ -36,6 +36,11 @@ describe('Jalur SO: satu langkah berikutnya untuk tiap sesi', () => {
     expect(T(so([L(1), L(1, { recount: true })]), [])).toEqual([4, 'ulang']);
     expect(T(so([{ ...L(1), rounds: [{ v: 1 }, { v: 2 }] }]), [])).toEqual([4, 'pilih']);
   });
+  it('selisih dijawab sebelum arsip; setelah terjawab baru bisa diarsipkan', () => {
+    expect(T(so([L(3)]), [])).toEqual([4, 'jawab']);
+    expect(T(so([L(3), L(null)]), [])).toEqual([4, 'kosong']);
+    expect(T(so([L(3, { putus: { status: 'Disetujui' } })]), [])).toEqual([4, 'selesai']);
+  });
   it('setelah arsip: putuskan selisih dulu, baru sahkan; yang sah hilang dari jalur', () => {
     const d = v => so([L(v, { final: 0 })], { done: true });
     expect(T(d(3))).toEqual([5, 'putus']);
