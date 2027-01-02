@@ -341,7 +341,7 @@ describe('Scanner HP — perilaku input dan kamera', () => {
     const button = d.querySelector('#locationScanQuick');
     expect(button).not.toBeNull();
     expect(button.closest('details')).toBeNull();
-    expect(button.textContent).toContain('Scan Lokasi');
+    expect(button.textContent).toContain('Scan QR rak');
     button.click();
     expect(button.getAttribute('aria-pressed')).toBe('true');
     expect(button.textContent).toContain('Arahkan kamera');

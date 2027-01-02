@@ -87,13 +87,13 @@
   for(const r of baris){
    const q=r.querySelector(".physical-input");if(!q)continue;
    if(q.getAttribute("enterkeyhint")!=="next")q.setAttribute("enterkeyhint","next");
-   const ada=q.value.trim()!=="";if(ada)isi++;
+   const ada=q.value.trim()!==""||r.dataset.ada==="1";if(ada)isi++;
    const sembunyi=saring.checked&&ada&&aman(r)&&!r.contains(document.activeElement);
    if(r.hidden!==sembunyi)r.hidden=sembunyi;
    if(!sembunyi)tampil++;
   }
   bar.hidden=!baris.length;habis.hidden=!baris.length||tampil>0;
-  const t="Terisi "+isi+" dari "+baris.length;if(teks.textContent!==t)teks.textContent=t;
+  const t="Terisi "+isi+" dari "+baris.length;if(teks.textContent!==t)teks.textContent=t;bar.style.setProperty("--isi",(baris.length?isi/baris.length*100:0)+"%");
  }
  daftar.addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.classList.contains("physical-input"))return;

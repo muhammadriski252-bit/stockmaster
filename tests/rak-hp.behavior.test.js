@@ -19,6 +19,11 @@ describe('Rak di HP petugas', () => {
     const a = hp(); a.sel.value = 'r2'; await a.c.rakGanti(); expect(a.log).toEqual(['simpan', 'gambar']);
     const b = hp(a.simpan); b.c.rakPulih(R(3)); expect(b.sel.value).toBe('r2'); b.c.rakPulih({ locations: [{ id: 'x' }, { id: 'y' }] }); expect(b.sel.value).toBe('');
   });
+  it('menekan kotak terkunci membawa petugas ke pilihan rak; setelah rak dipilih tidak mengganggu', () => {
+    const a = hp(); Object.assign(a.c, { scannerFinished: false }); a.sel.scrollIntoView = a.sel.focus = () => a.log.push('ke rak');
+    a.sel.value = ''; expect(a.c.rakMinta()).toBe(true); expect(a.log).toContain('ke rak'); expect(a.sel.textContent).toContain('Pilih rak dulu');
+    a.sel.value = 'r1'; expect(a.c.rakMinta()).toBe(false);
+  });
   it('daftar rak terlihat dan kamera tidak menyala sendiri', () => {
     expect(html.indexOf('<select id="location"')).toBeLessThan(html.indexOf('id="legacyControls"'));
     expect(html.match(/startCamera\("location"\)/g)).toHaveLength(1);

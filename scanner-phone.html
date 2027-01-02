@@ -141,11 +141,12 @@ details.extra[open] summary{margin-bottom:10px}
 <section id="work" class="hidden">
  <div class="card scanner-main">
   <div class="scanner-head"><b id="soTitle">Sesi aktif</b><span class="pill">SO AKTIF</span></div>
-  <label>Nama petugas</label><input id="petugas" maxlength="60" autocomplete="name" placeholder="Nama petugas">
-  <div class="location-row"><div><b>Lokasi aktif</b><div id="activeLocation" class="muted">Pilih rak dulu, lalu isi jumlah</div><select id="location" aria-label="Pilih rak"></select></div><button id="locationScanQuick" class="secondary" type="button" aria-pressed="false">📍 Scan Lokasi</button></div>
-  <label id="categoryLabel">Kategori</label><select id="category"></select>
+  <div id="soInfo" class="muted"></div>
+  <label for="petugas">Nama petugas</label><input id="petugas" maxlength="60" autocomplete="name" placeholder="Nama petugas">
+  <div class="location-row"><div><b>Rak yang dihitung</b><div id="activeLocation" class="muted">Pilih rak dulu</div><select id="location" aria-label="Pilih rak"></select></div><button id="locationScanQuick" class="secondary" type="button" aria-pressed="false">Scan QR rak</button></div>
+  <label id="categoryLabel">Kategori</label><div class="saring-hp"><select id="category" aria-label="Kategori"></select>
   <input id="search" placeholder="Cari nama atau kode barang..." autocomplete="off" aria-label="Cari barang">
-  <button id="belumSaja" class="secondary" type="button" aria-pressed="false">Tampilkan yang belum dihitung</button>
+  <button id="belumSaja" class="secondary" type="button" aria-pressed="false">Tampilkan yang belum dihitung</button></div>
   <div id="items" class="item-list"></div>
   <div id="cekKirim" class="hidden" style="border:2px solid #3f74d8;border-radius:12px;padding:12px;margin-top:10px"></div>
   <div id="saveMsg" class="status hidden" aria-live="polite"></div>
@@ -371,7 +372,11 @@ async function finalizeReview(){
 window.openReview=openReview;window.correctReview=correctReview;window.finalizeReview=finalizeReview;
 function fill(select,rows,label,first){$(select).innerHTML=(first?'<option value="">'+first+'</option>':"")+rows.map(x=>'<option value="'+String(x.id).replace(/"/g,"&quot;")+'">'+String(label(x)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>').join("")}
 const physicalSaveTimers=new Map(),sedangSimpan=new Map();
-function setItemStatus(itemId,text){const el=document.querySelector('[data-status-for="'+CSS.escape(String(itemId))+'"]');if(el)el.textContent=text;}
+function setItemStatus(itemId,text){const el=document.querySelector('[data-status-for="'+CSS.escape(String(itemId))+'"]');if(el){el.textContent=text;el.dataset.ok=/^Tersimpan/.test(text)?"1":""}}
+/* Satu supplier cukup ditulis sekali di atas; SO merek dari beberapa supplier tetap menulisnya di tiap barang. */
+function satuSupplier(){const n=new Set((ctx?.items||[]).map(x=>x.supplierName||""));return n.size===1?[...n][0]:""}
+/* Hitungan barang yang sama di rak lain, supaya tidak dihitung dua kali. */
+function rakLain(locationId){const m=new Map(),L=new Map((ctx?.locations||[]).map(x=>[String(x.id),x]));cekBaris().forEach(x=>{if(String(x.locationId)===String(locationId))return;const k=String(x.itemId),l=L.get(String(x.locationId));if(!m.has(k))m.set(k,[]);m.get(k).push((Number(x.quantity)||0)+" di "+(l?.kode||l?.nama||"rak lain"))});return m}
 function stagedFor(itemId,locationId){return (Array.isArray(ctx?.stagedEntries)?ctx.stagedEntries:[]).find(x=>String(x.itemId||"")===String(itemId)&&String(x.locationId||"")===String(locationId)&&!x.deletedAt)||null;}
 function pendingFor(itemId,locationId){return pendingRows().find(x=>String(x.itemId||"")===String(itemId)&&String(x.locationId||"")===String(locationId))||null;}
 function schedulePhysicalSave(itemId,value,locationId){
@@ -399,7 +404,7 @@ function savePhysicalCount(itemId,quantity,locationId){
  scanSaveChain=scanSaveChain.then(async()=>{
   try{
    if(!navigator.onLine||antreDulu(payload)){const n=queuePending(payload);setItemStatus(itemId,navigator.onLine?"Menunggu dikirim":"Menunggu koneksi ("+n+")");return false}
-   const saved=await call(payload);mergeLocalDraft(payload,saved);setItemStatus(itemId,"Tersimpan otomatis");const photoBtn=document.querySelector('[data-photo-for="'+CSS.escape(String(itemId))+'"]');if(photoBtn)photoBtn.disabled=false;return true;
+   const saved=await call(payload);mergeLocalDraft(payload,saved);setItemStatus(itemId,"Tersimpan");const photoBtn=document.querySelector('[data-photo-for="'+CSS.escape(String(itemId))+'"]');if(photoBtn)photoBtn.disabled=false;return true;
   }catch(err){
    if(err instanceof TypeError){try{const n=queuePending(payload);setItemStatus(itemId,"Menunggu koneksi ("+n+")")}catch(q){setItemStatus(itemId,"Gagal disimpan");msg("saveMsg",q.message)}}
    else{setItemStatus(itemId,"Gagal disimpan");msg("saveMsg","Gagal menyimpan "+item.nama+": "+err.message)}
@@ -420,10 +425,11 @@ function takeItemPhoto(itemId){
 function renderItems(){
  const cid=$("category").value,q=$("search").value.toLowerCase().trim(),locationId=$("location").value;
  const belum=hanyaBelum?new Set(cekBelum().map(x=>x.id)):null,rows=(ctx?.items||[]).filter(x=>(!belum||belum.has(x.id))&&(!cid||x.categoryId===cid)&&(!q||[x.nama,x.sku,x.merek,x.barcode,x.kode,...(x.barcodes||[])].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.nama||"").localeCompare(String(b.nama||""),"id",{numeric:true,sensitivity:"base"}));
+ const satu=satuSupplier(),lain=rakLain(locationId);$("work").classList.toggle("tanpa-rak",!locationId);
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
-  const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dicatat":"Pilih rak dulu";
-  return '<div class="item item-row"><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'">· '+status+'</span></div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'>📷</button></div>';
+  const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dihitung":"",ket=lain.get(String(x.id));
+  return '<div class="item item-row"'+(ket?' data-ada="1"':'')+'><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,satu?"":x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'" data-ok="'+(saved&&!pending?1:"")+'">'+status+'</span>'+(ket?'<span class="rak-lain">Sudah '+esc(ket.join(", "))+'</span>':"")+'</div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
 }
 
@@ -528,7 +534,7 @@ window.readLabelOCR=readLabelOCR;
 function updateActiveLocation(){
  const el=$("activeLocation");if(!el)return;
  const loc=ctx?.locations?.find(x=>x.id===$("location").value);
- el.textContent=loc?(loc.kode?loc.kode+" · ":"")+(loc.nama||"Lokasi aktif"):"Pilih rak dulu, lalu isi jumlah";
+ el.textContent=loc?(loc.kode?loc.kode+" · ":"")+(loc.nama||"Lokasi aktif"):"Pilih rak dulu";
  if(ctx)renderItems();
 }
 /* rak-hp:mulai */
@@ -537,13 +543,15 @@ const rakKunci=()=>"stockmaster_scanner_rak_v1:"+String(ctx?.so?.id||"");
 function rakIngat(id){try{localStorage.setItem(rakKunci(),id)}catch{}}
 function rakPulih(data){const L=data.locations||[];let id="";try{id=localStorage.getItem(rakKunci())||""}catch{}$("location").value=L.length===1?L[0].id:L.some(x=>x.id===id)?id:"";updateActiveLocation()}
 async function rakGanti(){rakIngat($("location").value);await flushPhysicalSaves();updateActiveLocation()}
+/* Kotak jumlah terkunci ditekan: bawa petugas ke pilihan rak. */
+function rakMinta(){if(scannerFinished||$("location").value)return false;const k=$("location");k.scrollIntoView({block:"center"});k.focus({preventScroll:true});$("activeLocation").textContent="Kotak jumlah masih terkunci. Pilih rak dulu di sini.";return true}
 /* rak-hp:selesai */
 function scanLocationCode(raw){
  const value=String(raw||"").trim().toLowerCase();if(!value)return false;
  const loc=ctx?.locations?.find(x=>[x.kode,x.barcode,x.barcodeLokasi,x.qr,x.id].some(v=>String(v||"").trim().toLowerCase()===value));
  if(!loc){msg("cameraMsg","Kode lokasi tidak ditemukan pada daftar lokasi SO: "+raw);return false}
  $("location").value=loc.id;rakIngat(loc.id);cameraScanMode="item";stopCamera();updateActiveLocation();
- $("locationScanQuick").textContent="📍 Scan Lokasi";$("locationScanQuick").setAttribute("aria-pressed","false");
+ $("locationScanQuick").textContent="Scan QR rak";$("locationScanQuick").setAttribute("aria-pressed","false");
  msg("cameraMsg","Lokasi aktif: "+(loc.kode?loc.kode+" · ":"")+(loc.nama||"")+". Hitungan barang tidak berubah.");return true;
 }
 function setLocationScanMode(enabled){if(!enabled){cameraScanMode="manual";$("locationScanQuick").setAttribute("aria-pressed","false");stopCamera();return}cameraScanMode="location";$("locationScanQuick").setAttribute("aria-pressed","true");$("locationScanQuick").textContent="Arahkan kamera ke QR Lokasi…";updateActiveLocation();startCamera("location")}
@@ -682,11 +690,11 @@ $("connect").onclick=async()=>{
    data=cached;offline=true;
   }
   ctx=data;ctx.stagedEntries=Array.isArray(data.stagedEntries)?data.stagedEntries:[];
-  scannerFinished=!!data.syncConfirmed;$("petugas").value=localStorage.getItem("stockmaster_scanner_petugas")||"";$("soTitle").textContent="SO · "+data.so.no;
+  scannerFinished=!!data.syncConfirmed;$("petugas").value=localStorage.getItem("stockmaster_scanner_petugas")||"";$("soTitle").textContent=data.so.no;$("soInfo").textContent=[satuSupplier(),(data.items||[]).length+" barang"].filter(Boolean).join(" · ");
   const preferred=["DIVAN","HEADBOARD","SPRINGBED","MATRAS"];
   const categoryRows=[...new Map((data.items||[]).filter(x=>x.categoryId&&x.categoryName).map(x=>[String(x.categoryId),{id:String(x.categoryId),nama:x.categoryName}])).values()].sort((a,b)=>{const ia=preferred.indexOf(String(a.nama||"").trim().toUpperCase()),ib=preferred.indexOf(String(b.nama||"").trim().toUpperCase());if(ia>=0||ib>=0)return (ia<0?999:ia)-(ib<0?999:ib);return String(a.nama||"").localeCompare(String(b.nama||""),"id")});
   fill("category",categoryRows,x=>x.nama,"Semua Kategori");$("category").disabled=false;$("categoryInfo").textContent="Kategori hanya mencakup barang dalam sesi SO ini. Petugas bebas memilih urutan kategori.";$("categoryInfo").classList.add("hidden");fill("location",data.locations,x=>(x.kode?x.kode+" · ":"")+x.nama,"Pilih rak");rakPulih(data);
-  $("access").classList.add("hidden");$("work").classList.remove("hidden");$("locationScanQuick").textContent="📍 Scan Lokasi";renderItems();
+  $("access").classList.add("hidden");$("work").classList.remove("hidden");$("locationScanQuick").textContent="Scan QR rak";renderItems();
   await restoreOfflineQueue();await restoreOfflinePhotos();
   if(offline){msg("saveMsg","MODE OFFLINE AKTIF · Data sesi tersimpan di perangkat. Hitungan dan foto akan masuk antrean lokal sampai koneksi kembali. SO utama tetap belum berubah.");cameraScanMode="item";return}
   await syncPending();await syncPendingPhotos();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
@@ -704,7 +712,7 @@ if(sharedScannerCode){
   $("connect").click();
 }
 
-$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("location").onchange=rakGanti;let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
+$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("location").onchange=rakGanti;$("items").addEventListener("click",e=>{if(e.target.closest(".item-row"))rakMinta()});let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
 $("belumSaja").onclick=()=>cekHanyaBelum(!hanyaBelum);$("cekKirim").addEventListener("click",e=>{const b=e.target.closest("[data-cek]");if(b)cekKlik(b.dataset.cek)});
 $("items").addEventListener("input",e=>{const input=e.target.closest("[data-qty-for]");if(input)schedulePhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("change",e=>{const input=e.target.closest("[data-qty-for]");if(input)commitPhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
