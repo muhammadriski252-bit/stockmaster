@@ -1195,7 +1195,7 @@ const C128="212222,222122,222221,121223,121322,131222,122213,122312,132212,22121
 function c128(txt){const v=[104];for(const ch of String(txt)){const c=ch.charCodeAt(0)-32;if(c<0||c>95)return"";v.push(c)}let s=104;for(let i=1;i<v.length;i++)s+=v[i]*i;v.push(s%103,106);let x=10,r="";v.forEach(n=>{[...C128[n]].forEach((w,i)=>{w=+w;if(i%2===0)r+=`<rect x="${x}" y="0" width="${w}" height="50"/>`;x+=w})});return`<svg viewBox="0 0 ${x+10} 50" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barcode ${esc(txt)}" style="width:100%;height:16mm;display:block"><rect x="0" y="0" width="${x+10}" height="50" fill="#fff"/><g fill="#000">${r}</g></svg>`}
 function cetakLabel(id){
  const ids=Array.isArray(id)?new Set(id):id?new Set([id]):null;
- const L=live("locs").filter(x=>(x.status||"Aktif")==="Aktif"&&(!ids||ids.has(x.id)));
+ const L=live("locs").filter(x=>(x.status||"Aktif")==="Aktif"&&(ids?ids.has(x.id):x.id!=="loc_auto_belum_ada_rak"));
  if(!L.length)return alert("Belum ada lokasi aktif untuk dicetak.");
  const bad=L.filter(x=>!c128(x.kode));
  if(bad.length)return alert("Kode lokasi hanya boleh huruf, angka, dan tanda baca biasa. Perbaiki: "+bad.map(x=>x.kode).join(", "));
@@ -1743,7 +1743,7 @@ const LS={pilih:new Set()};
 function lsUsulan(){
  const akhir=new Map(),I=new Map(),R=new Map();
  doneList().filter(soIsLocked).forEach(so=>{const rakSO=new Set();let n=0;so.lines.forEach(l=>{
-  if(!l||l.batal||!l.itemId)return;const C=(l.locationCounts||[]).filter(x=>x.locationId&&x.complete!==false&&Number(x.quantity)>0).sort((a,b)=>b.quantity-a.quantity);if(!C.length)return;
+  if(!l||l.batal||!l.itemId)return;const C=(l.locationCounts||[]).filter(x=>x.locationId&&x.locationId!=="loc_auto_belum_ada_rak"&&x.complete!==false&&Number(x.quantity)>0).sort((a,b)=>b.quantity-a.quantity);if(!C.length)return;
   C.forEach(x=>rakSO.add(x.locationId));n++;akhir.set(l.itemId,{so,l,C})});
   R.set(so.id,n>=8&&rakSO.size===1)});
  if(!akhir.size)return[];
@@ -3175,13 +3175,23 @@ async function photoSync(){
  await put("sync",SY);
  return bad
 }
+/* tanpa-rak:mulai */
+/* Lokasi khusus selama label rak belum terpasang. Dibuat sekali oleh Admin dengan ID tetap; yang sudah dihapus tidak dibuat lagi. */
+const TANPA_RAK="loc_auto_belum_ada_rak";
+function tanpaRakBuat(){
+ if(S.meta?.tanpaRak||S.locs.some(x=>x.id===TANPA_RAK||String(x.kode||"").toUpperCase()==="BELUM-ADA-RAK"))return false;
+ const kode="BELUM-ADA-RAK",nama="Belum ada rak";S.meta=S.meta||{};S.meta.tanpaRak=true;
+ S.locs.push({id:TANPA_RAK,kode,nama,jenis:"Lantai",area:"Belum ada rak",rak:"",tingkat:"",ket:"Dipakai petugas selama label rak belum terpasang. Bukan tempat fisik.",status:"Aktif",generatedBy:"STOCKMASTER_AUTO_LOCATION",generatedCode:kode});
+ audit("buat lokasi otomatis","locs",TANPA_RAK,{},{kode,nama});return true;
+}
+/* tanpa-rak:selesai */
 async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syMsg="Offline. Menunggu internet.";return syShow()}
  syBusy=true;syncStartedAt=Date.now();syncProgress("Memeriksa akses akun");
  try{const verifiedRole=await(await api("/rest/v1/rpc/my_role",{method:"POST",body:"{}"})).json();if(!["admin","pendamping"].includes(verifiedRole)){const e=Error("Peran akun tidak valid atau belum diberikan. Hubungi Admin Supabase.");e.status=403;throw e}
   const nextScope="u:"+AU.uid+":"+verifiedRole;if(nextScope!==storageScope){AU.role=verifiedRole;storageScope=nextScope;await put("auth",AU);if(verifiedRole==="admin")await migrateLegacyForAdmin(AU.uid);SY=freshSync();await load();SY=await getK("sync")||freshSync();render()}else{AU.role=verifiedRole;await put("auth",AU)}
   betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
-  if(cur==="Akun dan Pengaturan")render();syncProgress("Mengambil perubahan dari server");let ch=await pull();syncProgress("Memeriksa master barang & supplier");ch=await reconcileMaster()||ch;syncProgress("Memeriksa konflik data");ch=!!gabungKonflik()||ch;syncProgress("Menyiapkan pengiriman data");let bad=await push();if(gabungKonflik()){ch=true;syncProgress("Mengirim ulang hasil penyelesaian konflik");bad+=await push()}const pb=await photoSync(),nc=Object.keys(SY.conf).length;
+  if(cur==="Akun dan Pengaturan")render();syncProgress("Mengambil perubahan dari server");let ch=await pull();if(verifiedRole==="admin")ch=tanpaRakBuat()||ch;syncProgress("Memeriksa master barang & supplier");ch=await reconcileMaster()||ch;syncProgress("Memeriksa konflik data");ch=!!gabungKonflik()||ch;syncProgress("Menyiapkan pengiriman data");let bad=await push();if(gabungKonflik()){ch=true;syncProgress("Mengirim ulang hasil penyelesaian konflik");bad+=await push()}const pb=await photoSync(),nc=Object.keys(SY.conf).length;
   if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
   syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.${syTolak.length?" Ditolak server: "+syTolak.slice(0,3).join(", ")+(syTolak.length>3?" dan "+(syTolak.length-3)+" lainnya":"")+".":""}`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
   syState=bad||pb?"gagal":"ok";syAt=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -3288,7 +3298,7 @@ function mergeSO(sid,lokal,server){
 function gabungKonflik(){let n=0;for(const[key,c]of Object.entries(SY.conf)){if(c.kind!=="sos")continue;const l=local().get(key);if(!l)continue;const m=mergeSO(c.id,l.x,c.data);if(!m)continue;place("sos",m);SY.rev[key]=[c.rev,hsh(canon(c.data))];delete SY.conf[key];n++}return n}
 
 /* ---- salah lokasi dan verifikasi hilang ---- */
-const salahLok=(s,l)=>{if(s.done?l.fx==="Ya":fleksi(l))return false;const h=shouldLoc(s,l),found=(l.locationCounts||[]).map(x=>x.locationName).filter(Boolean);if(!found.length&&l.temuNama)found.push(l.temuNama);return!!(h&&found.some(n=>n!==h))};
+const salahLok=(s,l)=>{if(s.done?l.fx==="Ya":fleksi(l))return false;const h=shouldLoc(s,l),found=(l.locationCounts||[]).map(x=>x.locationName).filter(Boolean);if(!found.length&&l.temuNama)found.push(l.temuNama);return!!(h&&found.some(n=>n!==h&&n!=="Belum ada rak"))};
 const hilangSah=l=>!!(l.hilang&&!l.hilang.batal&&eff(l)?.nf);
 const tanda=(s,l)=>(salahLok(s,l)?' <span class="tg wa">Salah lokasi</span>':"")+((l.locationCounts||[]).some(x=>x.complete===false)?' <span class="tg wa">Belum selesai dihitung</span>':"")+(hilangSah(l)?' <span class="tg er">Hilang (terverifikasi)</span>':"");
 function verifHilang(i,j){const s=S.sos[i],l=s.lines[j];if(!s.done||l.batal||!takAda(l))return;

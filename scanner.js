@@ -542,7 +542,7 @@ async function scannerToCatalog(pid){
   audit("foto scanner ke katalog","items",itemId,{},{photoId:id});save("scanner_katalog");toast("Foto masuk katalog.");render();
 }
 async function scannerPrintQR(list){
-  const locations=list||scannerActiveLocations();
+  const locations=list||scannerActiveLocations().filter(x=>x.id!=="loc_auto_belum_ada_rak");
   if(!locations.length)return toast("Belum ada lokasi aktif untuk dibuatkan label.");
   const w=window.open("","_blank");
   if(!w)return toast("Izinkan pop-up untuk mencetak label QR rak.");

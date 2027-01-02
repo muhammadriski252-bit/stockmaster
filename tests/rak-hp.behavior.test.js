@@ -24,6 +24,12 @@ describe('Rak di HP petugas', () => {
     a.sel.value = ''; expect(a.c.rakMinta()).toBe(true); expect(a.log).toContain('ke rak'); expect(a.sel.textContent).toContain('Pilih rak dulu');
     a.sel.value = 'r1'; expect(a.c.rakMinta()).toBe(false);
   });
+  it('"Belum ada rak" paling atas; tombolnya hanya muncul bila lokasinya ada', async () => {
+    const a = hp(); let sembunyi; a.sel.classList = { toggle: (_, v) => { sembunyi = v; } }; a.c.scannerFinished = false;
+    expect(Array.from(a.c.rakUrut([{ id: 'r1' }, { id: 'loc_auto_belum_ada_rak' }]), x => x.id)).toEqual(['loc_auto_belum_ada_rak', 'r1']); expect(sembunyi).toBe(false);
+    a.c.rakUrut([{ id: 'r1' }]); expect(sembunyi).toBe(true);
+    await a.c.rakTanpa(); expect(a.sel.value).toBe('loc_auto_belum_ada_rak'); expect(a.simpan['stockmaster_scanner_rak_v1:s']).toBe('loc_auto_belum_ada_rak');
+  });
   it('daftar rak terlihat dan kamera tidak menyala sendiri', () => {
     expect(html.indexOf('<select id="location"')).toBeLessThan(html.indexOf('id="legacyControls"'));
     expect(html.match(/startCamera\("location"\)/g)).toHaveLength(1);
@@ -33,5 +39,14 @@ describe('Arsip memakai kartu langkah yang sama', () => {
   it('semua alat arsip tetap ada', () => {
     const r = app.slice(app.indexOf('function arcDetail(i)'), app.indexOf('function arcPage()'));
     for (const x of ['soLangkah(s)', 'approvalPanel(i,s)', 'Filter barang arsip', 'periksaSelesaikanBox(', 'buktiBox(', 'ui.arc=null;render()']) expect(r).toContain(x);
+  });
+});
+describe('Lokasi "Belum ada rak"', () => {
+  it('dibuat sekali saja, dan tidak kembali setelah dihapus', () => {
+    const c = createContext({ S: { locs: [{ id: 'r1', kode: 'R1' }] }, audit() {} });
+    runInContext(/\/\* tanpa-rak:mulai \*\/([\s\S]*?)\/\* tanpa-rak:selesai \*\//.exec(app)[1], c);
+    expect(c.tanpaRakBuat()).toBe(true); expect(c.tanpaRakBuat()).toBe(false); expect(c.S.locs).toHaveLength(2);
+    c.S.locs.pop(); expect(c.tanpaRakBuat()).toBe(false);
+    c.S.meta = {}; c.S.locs.push({ id: 'loc_auto_belum_ada_rak', del: 'x' }); expect(c.tanpaRakBuat()).toBe(false);
   });
 });

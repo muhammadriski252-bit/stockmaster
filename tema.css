@@ -415,6 +415,8 @@ html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp #search{grid-col
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .scanner-head{flex-wrap:nowrap!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) #activeLocation{display:none}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) .location-row b{display:block;margin-bottom:6px}
+html:not(#_):not(#__):not(#___) body:has(#belumSaja) #tanpaRak{grid-column:1/-1;width:100%!important}
+html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work:not(.tanpa-rak) #tanpaRak{display:none!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) #categoryLabel{display:none!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;margin:0 0 8px}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp>*{min-height:46px!important;margin:0!important;padding:8px 10px!important;font-size:14px!important;line-height:1.2!important}

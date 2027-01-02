@@ -45,6 +45,13 @@ describe('Lokasi rak dari SO yang sudah sah', () => {
     const a = lokasi([sah('1', [L('a', ['r1', 1], ['r2', 5]), L('b', ['r1', 0]), L('c', ['r1', 3, false]), L('d', ['rx', 2])])], brg('a', 'b', 'c', 'd'));
     expect(a.lsUsulan().map(x => [x.it.id, x.loc.id, x.rak])).toEqual([['a', 'r2', 2]]);
   });
+  it('"Belum ada rak" tidak pernah diusulkan dan tidak dianggap salah lokasi', () => {
+    const t = 'loc_auto_belum_ada_rak', a = lokasi([sah('1', [L('a', [t, 9]), L('b', [t, 9], ['r1', 1])])], brg('a', 'b')); a.S.locs.push({ id: t });
+    expect(a.lsUsulan().map(x => [x.it.id, x.loc.id])).toEqual([['b', 'r1']]);
+    const salah = new Script(/const salahLok=([\s\S]*?\});?\n/.exec(html)[1].replace(/;$/, '')).runInNewContext({ fleksi: () => false, shouldLoc: () => 'Rak 1' });
+    const l = n => ({ locationCounts: [{ locationName: n }] });
+    expect([salah({}, l('Belum ada rak')), salah({}, l('Rak 2')), salah({}, l('Rak 1'))]).toEqual([false, true, false]);
+  });
   it('hanya dari SO sah, memakai SO terbaru, dan barang fleksibel dilewati', () => {
     const I = brg('a', 'b'); I[1].flex = 'Ya';
     const a = lokasi([sah('1', [L('a', ['r1', 1]), L('b', ['r1', 1])]), sah('2', [L('a', ['r2', 1])]), sah('3', [L('a', ['r1', 9])], { sah: false })], I);
