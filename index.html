@@ -643,29 +643,19 @@ return `<div class="card"><div class="row" style="margin:0"><select onchange="so
 /* so-supplier:mulai */
 /* Nomor berikutnya = nomor tertinggi yang masih ada + 1. Sesi di tempat sampah masih memegang nomornya karena bisa dipulihkan; yang dihapus permanen tidak. Tiap kode supplier punya urutan sendiri. */
 function nomorSO(kode){const awal="SO-"+(kode?kode+"-":"");let top=0;(S.sos||[]).forEach(s=>{const v=String(s?.no??"");if(!v.startsWith(awal))return;const m=/^\d{1,6}$/.exec(v.slice(awal.length));if(m)top=Math.max(top,Number(m[0]))});return awal+String(top+1).padStart(3,"0")}
-/* Kode SO tiap supplier: dari kolom Kode supplier bila terisi, selain itu usulan pendek dari namanya yang tidak dipakai supplier lain. */
+/* Kode SO tiap supplier: nama lengkapnya, kecuali Admin mengisi kolom Kode supplier. Nama yang menjadi kode sama (beda tanda baca saja) diberi angka. */
 function kodeSO(){
- const kunci=n=>String(n||"").trim().toLocaleLowerCase("id-ID"),rapi=k=>{k=String(k||"").toUpperCase().replace(/[^A-Z0-9]/g,"");return(k&&!/^[A-Z]/.test(k)?"S"+k:k).slice(0,20)};
- const kata=n=>String(n||"").toUpperCase().split(/[^A-Z0-9]+/).filter(x=>x&&!["PT","CV","UD"].includes(x));
- const calon=n=>{const w=kata(n);return[w[0]?.length>2?w[0]:"",w.length>1?w[0]+w[1]:"",w.length>2?w[0]+w.at(-1):"",w.join("")].map(rapi)};
- const jumlah=new Map(),pakai=new Set(),rec=new Map();
- (S.suppliers||[]).forEach(x=>{if(!rec.has(kunci(x.nama))||!x.del)rec.set(kunci(x.nama),x);if(rapi(x.kode))pakai.add(rapi(x.kode));new Set(calon(x.nama)).forEach(k=>jumlah.set(k,(jumlah.get(k)||0)+1))});
- const hasil=new Map();
- return n=>{
-  const id=kunci(n);if(hasil.has(id))return hasil.get(id);
-  const x=rec.get(id)||null;let kode=rapi(x?.kode),baru=false;
-  if(!kode){
-   const C=calon(n).filter(k=>k.length>2&&!pakai.has(k));baru=true;
-   kode=C.find(k=>(jumlah.get(k)||0)<=(x?1:0))||"";
-   if(!kode){const dasar=(rapi(kata(n).join(""))||"SUP").slice(0,16);let no=1;do kode=dasar+(no++);while(pakai.has(kode))}
-   pakai.add(kode);
-  }
-  const h={kode,x,baru};hasil.set(id,h);return h;
- };
+ const kunci=n=>String(n||"").trim().toLocaleLowerCase("id-ID"),rapi=k=>{k=String(k||"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").slice(0,60).replace(/^-+|-+$/g,"");return k&&!/^[A-Z]/.test(k)?"S-"+k:k};
+ const pakai=new Set(),rec=new Map(),hasil=new Map();
+ (S.suppliers||[]).forEach(x=>{const k=kunci(x.nama);if(k&&(!rec.has(k)||rec.get(k).del&&!x.del))rec.set(k,x)});
+ const isi=(id,x,dasar)=>{let kode=dasar,no=2;while(pakai.has(kode))kode=dasar+"-"+no++;pakai.add(kode);const h={kode,x};hasil.set(id,h);return h};
+ const urut=[...rec].sort((a,b)=>String(a[1].id).localeCompare(String(b[1].id)));
+ urut.forEach(([id,x])=>{if(rapi(x.kode))isi(id,x,rapi(x.kode))});
+ urut.forEach(([id,x])=>{if(!hasil.has(id))isi(id,x,rapi(x.nama)||"SUPPLIER")});
+ return n=>{const id=kunci(n);return hasil.get(id)||isi(id,null,rapi(n)||"SUPPLIER")};
 }
 /* Satu kelompok barang Snapshot menjadi satu sesi baru. */
 function soTambah(sn,g,sup,scope,md){
- if(g.baru&&g.x&&!g.x.kode){g.x.kode=g.kode;audit("kode SO otomatis","suppliers",g.x.id,{kode:""},{kode:g.kode})}
  const s={id:uid(),no:nomorSO(g.kode),snap:sn.nomor,snapAt:sn.at,sup,scope,mode:md,done:false,at:new Date().toISOString(),lines:g.ls.map(l=>({kode:l.kode,nama:l.nama,sys:l.stok,rounds:[],final:null,auto:false,itemId:l.itemId||itemForSnap(l).id||null,sku:l.sku||l.kode,supplier:snapSupplier(l),merek:brandForSnap(l),snapshotSource:true}))};
  S.sos.push(s);return s;
 }

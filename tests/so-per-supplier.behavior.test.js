@@ -17,51 +17,53 @@ function app({ nama = NAMA, lines = [], j = 'sup', sos = [], brand = '', kode = 
 }
 
 describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
-  it('mengusulkan kode pendek yang tidak kembar', () => {
+  it('memakai nama supplier lengkap dan tidak kembar', () => {
     const K = app().kodeSO(), r = NAMA.map(n => K(n).kode);
-    expect(r.slice(0, 2)).toEqual(['DYNASTI', 'ICONIC']);
-    expect(K('CV. MAS').kode).toBe('MAS');
+    expect(r.slice(0, 2)).toEqual(['PT-DYNASTI-INDOMEGAH', 'PT-ICONIC-ELECTRONIC-INDONESIA']);
+    expect(K('CV. MAS').kode).toBe('CV-MAS');
     expect(new Set(r).size).toBe(r.length);
-    r.forEach(k => expect(k).toMatch(/^[A-Z][A-Z0-9]{2,19}$/));
-    expect(K('CV JAYA ABADI MAKASSAR').kode).toBe('JAYAMAKASSAR');
+    r.forEach(k => expect(k).toMatch(/^[A-Z][A-Z0-9-]*[A-Z0-9]$/));
+    expect(K('ANEKA GROSIR (PAK BAIR)').kode).toBe('ANEKA-GROSIR-PAK-BAIR');
+    const M = app({ nama: ['PT. MAJU', 'PT MAJU', '3 RODA'] }).kodeSO();
+    expect(['PT. MAJU', 'PT MAJU', '3 RODA'].map(n => M(n).kode).sort()).toEqual(['PT-MAJU', 'PT-MAJU-2', 'S-3-RODA']);
   });
   it('tiga supplier menjadi tiga sesi setelah disetujui, tanpa barang hilang atau tercampur', () => {
     const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b'), B(NAMA[0], 'c'), B(NAMA[2], 'd')], a = app({ lines });
     a.newSO();
     expect(a.S.sos).toHaveLength(0);
-    expect(a.log.ask[0]).toContain('SO-DYNASTI-001');
+    expect(a.log.ask[0]).toContain('SO-PT-DYNASTI-INDOMEGAH-001');
     a.log.ya();
-    expect(a.S.sos.map(s => s.no)).toEqual(['SO-DYNASTI-001', 'SO-ICONIC-001', 'SO-JAYAGEMILANG-001']);
+    expect(a.S.sos.map(s => s.no)).toEqual(['SO-PT-DYNASTI-INDOMEGAH-001', 'SO-PT-ICONIC-ELECTRONIC-INDONESIA-001', 'SO-PT-JAYA-ABADI-GEMILANG-001']);
     expect(a.S.sos.map(s => Array.from(s.lines, l => l.kode).join())).toEqual(['a,c', 'b', 'd']);
     expect(Array.from(a.S.sos[0].scope.suppliers)).toEqual([NAMA[0]]);
     expect(a.S.sos[0].sup).toBe('Supplier: ' + NAMA[0]);
     expect(a.log.save).toEqual(['buat_so']);
     expect(a.ui.so).toBe(null);
-    expect(a.S.suppliers[0].kode).toBe('DYNASTI');
+    expect(a.S.suppliers[0].kode).toBe(undefined);
   });
   it('satu supplier langsung dibuat dan dibuka; nomornya lanjut sendiri', () => {
-    const a = app({ lines: [B(NAMA[0], 'a')], sos: [{ no: 'SO-006' }, { no: 'SO-DYNASTI-004' }, { no: 'SO-ICONIC-009' }] });
+    const a = app({ lines: [B(NAMA[0], 'a')], sos: [{ no: 'SO-006' }, { no: 'SO-PT-DYNASTI-INDOMEGAH-004' }, { no: 'SO-PT-ICONIC-ELECTRONIC-INDONESIA-009' }] });
     a.newSO();
-    expect(a.S.sos.at(-1).no).toBe('SO-DYNASTI-005');
+    expect(a.S.sos.at(-1).no).toBe('SO-PT-DYNASTI-INDOMEGAH-005');
     expect(a.ui.so).toBe(3);
   });
   it('memakai kode yang diisi Admin dan tidak menimpanya', () => {
     const a = app({ lines: [B(NAMA[0], 'a')], kode: { [NAMA[0]]: 'dyn-1' } });
     a.newSO();
-    expect(a.S.sos[0].no).toBe('SO-DYN1-001');
+    expect(a.S.sos[0].no).toBe('SO-DYN-1-001');
     expect(a.S.suppliers[0].kode).toBe('dyn-1');
   });
   it('merek + supplier ikut dipecah; semua barang tetap satu sesi bernomor urut', () => {
     const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b')], m = app({ lines, j: 'merekSup', brand: 'SHARP' });
     m.newSO(); m.log.ya();
     expect(m.S.sos.map(s => s.sup)).toEqual(['Merek: SHARP · Supplier: ' + NAMA[0], 'Merek: SHARP · Supplier: ' + NAMA[1]]);
-    const s = app({ lines, j: 'semua', sos: [{ no: 'SO-006' }, { no: 'SO-DYNASTI-044' }] });
+    const s = app({ lines, j: 'semua', sos: [{ no: 'SO-006' }, { no: 'SO-PT-DYNASTI-INDOMEGAH-044' }] });
     s.newSO();
     expect(s.S.sos.slice(2).map(x => x.no)).toEqual(['SO-007']);
   });
   it('supplier kosong atau belum terdaftar tetap dapat nomor yang aman', () => {
     const a = app({ lines: [B('', 'a'), B('TOKO BARU "X"', 'b')], j: 'merekSup', brand: 'Z' });
     a.newSO(); a.log.ya();
-    expect(a.S.sos.map(s => s.no)).toEqual(['SO-001', 'SO-TOKO-001']);
+    expect(a.S.sos.map(s => s.no)).toEqual(['SO-001', 'SO-TOKO-BARU-X-001']);
   });
 });

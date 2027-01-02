@@ -646,7 +646,7 @@ $("connect").onclick=async()=>{
  }catch(e){msg("accessMsg",e.message)}
 };
 /* judul-so:mulai */
-{const so=new URLSearchParams(location.search).get("so")||"";if(/^SO-[A-Z0-9-]{1,40}$/.test(so))document.title=so+" · Scanner Petugas"}
+{const so=new URLSearchParams(location.search).get("so")||"";if(/^SO-[A-Z0-9-]{1,80}$/.test(so))document.title=so+" · Scanner Petugas"}
 /* judul-so:selesai */
 const sharedScannerCode=new URLSearchParams(location.search).get("code");
 if(sharedScannerCode){

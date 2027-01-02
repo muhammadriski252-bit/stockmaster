@@ -26,11 +26,11 @@ describe('Snapshot dan SO sekaligus dari banyak file', () => {
     const a = app();
     await a.sksBaca([berkas('DYN.xlsx', [['A1', 'x', '3', DYN, 'M', ''], ['A2', 'x', '0', DYN, '', '']]), berkas('CAMPUR.xlsx', [['B1', 'x', '-2', ICO, '', ''], ['C1', 'x', '5', '', '', '']])]);
     expect(a.S().snaps).toHaveLength(0);
-    expect(a.sksHTML()).toContain('SO-DYNASTI-001');
+    expect(a.sksHTML()).toContain('SO-PT-DYNASTI-INDOMEGAH-001');
     a.sksSimpan();
     const S = a.S();
     expect(S.snaps.map(s => [s.nomor, s.file, s.lines.length])).toEqual([['SNP-001', 'DYN.xlsx', 2], ['SNP-002', 'CAMPUR.xlsx', 2]]);
-    expect(S.sos.map(s => [s.no, s.snap, Array.from(s.lines, l => l.sku + ':' + l.sys).join()])).toEqual([['SO-DYNASTI-001', 'SNP-001', 'A1:3,A2:0'], ['SO-ICONIC-001', 'SNP-002', 'B1:-2'], ['SO-001', 'SNP-002', 'C1:5']]);
+    expect(S.sos.map(s => [s.no, s.snap, Array.from(s.lines, l => l.sku + ':' + l.sys).join()])).toEqual([['SO-PT-DYNASTI-INDOMEGAH-001', 'SNP-001', 'A1:3,A2:0'], ['SO-PT-ICONIC-ELECTRONIC-001', 'SNP-002', 'B1:-2'], ['SO-001', 'SNP-002', 'C1:5']]);
     expect(S.imports).toHaveLength(2);
     expect(a.log.save).toEqual(['snapshot_dan_so']);
   });
@@ -46,7 +46,7 @@ describe('Snapshot dan SO sekaligus dari banyak file', () => {
     const jalan = { id: 'z', no: 'SO-004', done: false, lines: [{ itemId: 'iA1' }] };
     const a = app({ sos: [jalan, { ...jalan, id: 'y', no: 'SO-003', done: true, lines: [{ itemId: 'iB1' }] }] });
     await a.sksBaca([berkas('D', [['A1', 'x', '3', DYN, '', ''], ['B1', 'x', '1', ICO, '', '']])]);
-    expect(a.sksSiap().so.map(g => g.no)).toEqual(['SO-ICONIC-001']);
+    expect(a.sksSiap().so.map(g => g.no)).toEqual(['SO-PT-ICONIC-ELECTRONIC-001']);
     expect(a.sksHTML()).toContain('SO-004');
     a.sksSimpan();
     expect(a.S().sos).toHaveLength(3);
@@ -64,7 +64,7 @@ describe('Snapshot dan SO sekaligus dari banyak file', () => {
     const lihat = a.sksSiap().so.map(g => g.no);
     a.sksSimpan();
     expect(a.S().sos.map(s => s.no)).toEqual(Array.from(lihat));
-    expect(lihat.join()).toBe('SO-DYNASTI-001,SO-DYNASTI-002');
+    expect(lihat.join()).toBe('SO-PT-DYNASTI-INDOMEGAH-001,SO-PT-DYNASTI-INDOMEGAH-002');
   });
   it('gagal di tengah jalan: semua dibatalkan', async () => {
     const a = app({ gagal: true });
