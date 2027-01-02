@@ -191,7 +191,7 @@ describe('10 uji perilaku Stock Opname sekaligus', () => {
       return { alerts, asks };
     }
     const recount = await attempt({ nama: 'Barang Recount', recount: true, final: 0, rounds: [{ v: 1 }] });
-    expect(recount.alerts[0]).toContain('Perlu Recount');
+    expect(recount.alerts[0]).toContain('perlu hitung ulang');
     expect(recount.asks).toHaveLength(0);
     const unselected = await attempt({ nama: 'Barang belum final', recount: false, auto: false, final: null, rounds: [{ v: 1 }] });
     expect(unselected.alerts).toHaveLength(0);

@@ -156,7 +156,7 @@ details.extra[open] summary{margin-bottom:10px}
   <button id="finishScanner" type="button" onclick="finishScanner()">Kirim Hasil ke SO Utama</button><button class="secondary" id="disconnect">Keluar dari Scanner</button>
   <div id="legacyControls" class="hidden"><div id="supplierScope"></div><div id="categoryInfo"></div><select id="location"></select><input id="barcodeScan"><details id="manualPicker" class="hidden"><summary>Cari / hitung barang tanpa barcode</summary><p>Isi Jumlah fisik lalu tekan Simpan Hitungan Manual. Fitur lama tetap tersedia untuk kompatibilitas.</p></details><b id="selectedName"></b><div id="systemStock"></div><input id="qty" type="number" value="0"><button id="undoScan" type="button" disabled>Undo</button><input id="serviceQty" type="number" value="0"><select id="condition"><option>Normal</option><option>Kemasan rusak</option><option>Barang rusak</option><option>Tidak lengkap</option><option>Perlu pemeriksaan</option></select><input id="partial" type="checkbox"><input id="outsideWarehouse" type="checkbox"><input id="note"><button id="save" type="button" disabled>Simpan</button><button id="showAdditional" type="button">Tambah barang temuan</button><input id="additionalName"><input id="additionalCode"><button id="useAdditional" type="button">Gunakan</button><button id="cancelAdditional" type="button">Batal</button><div id="additionalForm"></div></div>
  </div>
- <div id="reviewPanel" class="card hidden"><b>Hasil Stock Opname · Pemeriksaan</b><p class="muted">Hasil ini masih sementara. SO utama belum berubah sampai hasil ditetapkan.</p><div id="reviewSummary" class="review-stats"></div><div id="reviewRows"></div><div id="reviewMsg" class="status hidden" aria-live="polite"></div><button id="finalizeReview" type="button" onclick="finalizeReview()">Tetapkan Hasil</button></div>
+ <div id="reviewPanel" class="card hidden"><b>Hasil Stock Opname · Pemeriksaan</b><p class="muted">Hasil ini masih sementara. SO utama belum berubah sampai hasil diterapkan.</p><div id="reviewSummary" class="review-stats"></div><div id="reviewRows"></div><div id="reviewMsg" class="status hidden" aria-live="polite"></div><button id="finalizeReview" type="button" onclick="finalizeReview()">Terapkan Hasil</button></div>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
@@ -347,8 +347,8 @@ function renderReview(){
  const uncountedHtml=uncounted.length?'<div class="uncounted-list"><b>Belum diperiksa ('+uncounted.length+')</b>'+uncounted.map(l=>'<div class="meta">'+reviewEsc(l.name||"Barang")+' · Sistem: '+Number(l.sys||0)+'</div>').join("")+'</div>':'';
  $("reviewRows").innerHTML=(rows||'<p class="muted">Belum ada hitungan yang tersimpan.</p>')+uncountedHtml;
  $("finalizeReview").disabled=!!reviewData.finalized||entries.length===0;
- $("finalizeReview").textContent=reviewData.finalized?"Hasil Sudah Ditetapkan":"Tetapkan Hasil";
- if(reviewData.finalized)msg("reviewMsg","Hasil sudah ditetapkan ke SO utama pada "+(reviewData.finalizedAt||"waktu sebelumnya")+".");else $("reviewMsg").classList.add("hidden");
+ $("finalizeReview").textContent=reviewData.finalized?"Hasil Sudah Diterapkan":"Terapkan Hasil";
+ if(reviewData.finalized)msg("reviewMsg","Hasil sudah diterapkan ke SO utama pada "+(reviewData.finalizedAt||"waktu sebelumnya")+".");else $("reviewMsg").classList.add("hidden");
 }
 function correctReview(index){if(!reviewData||reviewData.finalized)return;const panel=$("correction-"+index);if(panel)panel.classList.toggle("hidden")}
 async function saveReviewCorrection(index){
@@ -362,9 +362,9 @@ async function saveReviewCorrection(index){
 async function finalizeReview(){
  if(!reviewData||reviewData.finalized)return;
  const uncounted=(reviewData.lines||[]).filter(l=>!(reviewData.entries||[]).some(e=>String(e.itemId||"")===String(l.itemId))).length;
- if(!confirm("Tetapkan hasil Scanner ke SO utama? "+uncounted+" barang yang belum diperiksa akan tetap tidak berubah, bukan dianggap nol."))return;
+ if(!confirm("Terapkan hasil Scanner ke SO utama? "+uncounted+" barang yang belum diperiksa akan tetap tidak berubah, bukan dianggap nol."))return;
  $("finalizeReview").disabled=true;
- try{const result=await call({action:"finalize"});reviewData.finalized=true;reviewData.finalizedAt=result.finalizedAt||new Date().toISOString();renderReview();msg("reviewMsg","Berhasil ditetapkan ke SO utama. Barang diproses: "+(result.itemsApplied??"-")+".")}
+ try{const result=await call({action:"finalize"});reviewData.finalized=true;reviewData.finalizedAt=result.finalizedAt||new Date().toISOString();renderReview();msg("reviewMsg","Berhasil diterapkan ke SO utama. Barang diproses: "+(result.itemsApplied??"-")+".")}
  catch(e){$("finalizeReview").disabled=false;msg("reviewMsg","Gagal menetapkan hasil: "+e.message)}
 }
 

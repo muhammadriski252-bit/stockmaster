@@ -59,7 +59,7 @@ describe('STOCKMASTER PRO — kontrak integrasi fitur SO', () => {
     const body = fn('doneSO');
     expect(body).toContain('l.recount');
     expect(body).not.toContain('hasil final belum dipilih');
-    expect(body).toContain('Perlu Recount');
+    expect(body).toContain('perlu hitung ulang');
     expect(body).toContain('soTertahan(s)');
     expect(html.slice(html.indexOf('function soTertahan('))).toContain('barang belum dihitung');
   });
