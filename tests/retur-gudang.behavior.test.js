@@ -72,3 +72,15 @@ describe('barang rusak adalah hasil SO', () => {
     expect(jalan(a.S, `rusakMasukGudang(S.notes[2],false);S.notes[0].status+"|"+S.notes[0].hasil`).hasil).toBe('Menunggu Pemeriksaan|');
   });
 });
+
+describe('fisik tetap penuh, yang rusak hanya tidak bisa dijual', () => {
+  const data = () => ({ sos: [{ id: 'x', no: 'SO-1', done: true }], scans: [{ soId: 'x', entries: [{ id: 'e1', itemId: 'i1', quantity: 3, condition: 'Barang rusak', note: '3 unit · retak' }] }] });
+  it('fisik 2 dengan 1 rusak berarti 1 bisa dijual', () => {
+    const S = { sos: [], scans: [{ soId: 'x', entries: [{ itemId: 'i1', quantity: 2, condition: 'Barang rusak', note: '1 unit · mati' }, { itemId: 'i2', quantity: 2, condition: 'Kemasan rusak', note: '1 unit' }] }] };
+    expect(jalan(S, 'globalThis.phys=()=>2;globalThis.rnd=n=>n;JSON.stringify([rusakDiSO({id:"x"},{itemId:"i1"}),rusakDiSO({id:"x"},{itemId:"i2"})])').hasil).toBe('[{"rusak":1,"jual":1},null]');
+  });
+  it('unit yang dipecah tidak kembali menjadi dobel saat hasil SO disinkron lagi', () => {
+    const a = jalan(data(), 'rusakSusul();S.notes[0].jumlah=2;S.notes.push({...S.notes[0],id:"p",jumlah:1,pecahDari:S.notes[0].id});const n=syncSORusakNotes(S.sos[0]);n+"|"+S.notes.map(x=>x.jumlah)');
+    expect(a.hasil).toBe('0|2,1');
+  });
+});

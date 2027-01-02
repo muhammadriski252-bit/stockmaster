@@ -104,7 +104,7 @@ describe('Penanganan Barang saling terhubung', () => {
   it('daftar Perlu dikerjakan memisahkan pekerjaan dan melewati yang selesai', () => {
     const notes = [{ ...rusak }, { ...rusak, id: 'p', status: 'Menunggu Pemeriksaan' }, { id: 'g', jenis: G_, jumlah: 1, status: 'Baru' }, kirim('a', 1, { sourceRusakId: 'z' }), kirim('b', 1, { status: 'Selesai' }), { id: 's', jenis: 'Selisih barang', jumlah: 1, status: 'Baru' }];
     const a = jalan({ notes }, 'PERLU.map(p=>p[0]+perluIsi(p[0]).map(x=>x.id).join("")).join(" ")').hasil;
-    expect(a).toBe('tutup selisihs periksap kirimr gudangg lamaa pindah');
+    expect(a).toBe('tutup selisihs periksap kirimr perbaiki gudangg lamaa pindah');
   });
   it('kode rak yang dikenal disamakan, rak belum terdaftar tetap diterima', () => {
     const k = v => jalan({}, `lokKode(${JSON.stringify(v)})`, { live: () => [{ kode: 'R-01', nama: 'Rak 1' }] }).hasil;
