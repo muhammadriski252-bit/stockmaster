@@ -47,6 +47,15 @@ describe('catat retur dari buku', () => {
     const a = jalan({}, `${isi}const A=['i1','i2','i1'].map((x,i)=>isi({alasan:'x'+i},x));barisKhusus(A[1].id,'asal','Customer');barisKhusus(A[1].id,'pelanggan','Bu Ani');barisKhusus(A[2].id,'metode','Service');BK.tanggal='2026-12-25';bukuSimpan()`);
     expect(a.S.notes.map(n => [n.asal, n.metode, n.tanggal])).toEqual([['Toko', 'Retur', '2026-12-25'], ['Bu Ani', 'Retur', '2026-12-25'], ['Toko', 'Service', '2026-12-25']]);
   });
+  it('nama dan telepon customer boleh kosong, tidak tertukar, dan tidak menempel di barang toko', () => {
+    const a = jalan({ notes: [g('lama', 'i2', 1, { asal: 'Bu Ani', telepon: '0812-3456' })] }, `${isi}BK.pelanggan='Pak Budi';BK.telepon='0899';const A=[0,1,2,3].map(i=>isi({alasan:'x'+i},'i1'));
+      [0,1,2].forEach(i=>barisKhusus(A[i].id,'asal','Customer'));barisKhusus(A[0].id,'pelanggan','bu ani');teleponIsi(A[0].id);barisKhusus(A[1].id,'pelanggan','');barisKhusus(A[2].id,'telepon','+62 811<b>');bukuSimpan()`);
+    expect(a.S.notes.slice(1).map(n => [n.asal, n.telepon])).toEqual([['bu ani', '0812-3456'], ['Customer', undefined], ['Pak Budi', '+62 811'], ['Toko', undefined]]);
+  });
+  it('link berbagi publik tidak mengirim telepon customer', () => {
+    const f = readFileSync(new URL('../supabase/functions/public-share/index.ts', import.meta.url), 'utf8');
+    expect(f).not.toContain('telepon');
+  });
   it('draf bentuk lama tetap terbaca', () => {
     const a = jalan({}, `localStorage.setItem('sm-buku-retur',JSON.stringify({tanggal:'2027-01-01',rows:[{itemId:'i1',nama:'K',jumlah:2,alasan:'Mati',asal:'Bu Ani',metode:'Service',tanggal:'2026-12-30'}]}));bukuMuat();bukuSimpan()`);
     expect(a.S.notes.map(n => [n.jumlah, n.kerusakan, n.asal, n.metode, n.tanggal])).toEqual([[2, 'Mati', 'Bu Ani', 'Service', '2026-12-30']]);
