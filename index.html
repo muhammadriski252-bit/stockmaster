@@ -2609,38 +2609,80 @@ function saranUlang(){try{localStorage.removeItem("sm_saran_tolak")}catch(e){}re
 function saranTombol(so){if(!so.done||pendamping())return"";const n=pairSaran(so.id).length;return n?`<button class="g" onclick="saranBuka()">Saran pasangan (${n})</button>`:""}
 function saranBuka(){go("Penanganan Barang",()=>{ui.nt="pasangan";render();$("saran_psg")?.scrollIntoView({block:"start"})})}
 /* daftar-selisih:mulai */
-/* Satu daftar per SO: tiap selisih sudah dicek di rak atau belum, dan sudah dipasangkan dengan siapa. Tanda cek gugur bila jumlah fisiknya kemudian berubah. */
-const dsCekSah=l=>l.cekRak&&Number(l.cekRak.fisik)===Number(phys(l))?l.cekRak:null;
+/* Satu daftar per SO dengan satu status saja: beres atau belum. Beres = selisihnya habis dipasangkan, atau sudah diberi alasan yang bukan "tertukar". "Masih dicari" tetap belum beres. */
+const DS_TUKAR="Plus-minus: tertukar dengan barang lain";
 function dsData(s){
  const R=s.lines.map((l,j)=>({l,j,sel:srcDiff(l)})).filter(x=>x.sel!=null).map(x=>{
-  const key=soKey(s,x.j),sisa=freeOf({key,sel:x.sel}),P=PR().filter(p=>!p.del&&p.rows.some(r=>r.key===key));
-  return{...x,key,sisa,P,cek:dsCekSah(x.l),pas:sisa<=0?"penuh":P.length?"sebagian":"belum"}});
- const jml=t=>rnd(R.filter(x=>t>0?x.sel>0:x.sel<0).reduce((n,x)=>n+Math.max(0,x.sisa),0));
- return{R,plus:jml(1),minus:jml(-1),n:{semua:R.length,cek:R.filter(x=>!x.cek).length,pasang:R.filter(x=>x.pas!=="penuh").length,beres:R.filter(x=>x.cek&&x.pas==="penuh").length}};
+  const key=soKey(s,x.j),sisa=Math.max(0,freeOf({key,sel:x.sel})),P=PR().filter(p=>!p.del&&p.rows.some(r=>r.key===key)),ka=keputusanAdminTerakhir(x.l),cari=ka?.status==="Perlu Tindak Lanjut",tukar=/^Plus-minus/i.test(ka?.catatan||"");
+  return{...x,key,sisa,P,ka,cari,tukar,beres:!!ka&&!cari&&(sisa<=0||!tukar)}});
+ const jml=t=>rnd(R.filter(x=>x.sel*t>0).reduce((n,x)=>n+x.sisa,0)),beres=R.filter(x=>x.beres).length;
+ return{R,plus:jml(1),minus:jml(-1),n:{belum:R.length-beres,beres,semua:R.length}};
 }
-const dsSaring=(R,f)=>R.filter(x=>f==="cek"?!x.cek:f==="pasang"?x.pas!=="penuh":f==="beres"?x.cek&&x.pas==="penuh":true).sort((a,b)=>((a.pas==="penuh")-(b.pas==="penuh"))||(!!a.cek-!!b.cek)||a.sel-b.sel);
+const dsSaring=(R,f)=>R.filter(x=>f==="belum"?!x.beres:f==="beres"?x.beres:true).sort((a,b)=>(a.beres-b.beres)||(a.cari-b.cari)||a.sel-b.sel);
+/* Calon lawan di SO yang sama: masih bebas, tandanya berlawanan, nama paling mirip dulu. */
+function dsLawan(R,x){
+ const kata=t=>String(t||"").toUpperCase().split(/\s+/),K=new Set(kata(x.l.nama));
+ return x.sisa<=0?[]:R.filter(y=>y.sel*x.sel<0&&y.sisa>0&&(!y.beres||y.tukar)).map(y=>({y,m:kata(y.l.nama).filter(w=>K.has(w)).length})).sort((a,b)=>b.m-a.m).map(z=>z.y);
+}
+/* Jawaban yang mungkin untuk satu selisih: [kode, tulisan tombol, keterangan, status keputusan, alasan]. */
+function dsJawaban(x){
+ const sistem=["sistem","Catatan sistem yang salah",Number(x.l.sys)<0?"Cocok untuk stok sistem minus":"Fisiknya benar, angka di sistem keliru","Disetujui","Salah catat di sistem"],
+ A=x.sisa<=0?[["pas","Sudah benar, memang tertukar","Pasangannya sudah ada","Disetujui",DS_TUKAR]]:[x.sel<0?["hilang","Memang tidak ada di rak","Dicatat hilang","Disetujui","Barang dinyatakan hilang"]:["lebih","Memang ada lebih di rak","Fisiknya lebih dari sistem","Disetujui","Fisik memang lebih dari sistem"],sistem];
+ if(x.sisa>0&&Number(x.l.sys)<0)A.reverse();
+ return[...A,["cari","Belum tahu, masih dicari","Tetap di daftar belum beres","Perlu Tindak Lanjut","Masih dicari"]];
+}
 function dsSesi(){return live("sos").filter(s=>s.done&&s.lines.some(l=>srcDiff(l)!=null)).sort((a,b)=>(soIsLocked(a)-soIsLocked(b))||String(ended(b)).localeCompare(String(ended(a))))}
 /* daftar-selisih:selesai */
 function dsKartu(){
- const A=dsSesi();if(!A.length)return"";const s=A.find(x=>x.id===ui.dsSo)||A[0],i=S.sos.indexOf(s),d=dsData(s),f=ui.dsF||"semua",kunci=soIsLocked(s)||pendamping(),beda=rnd(d.plus-d.minus),
+ const A=dsSesi();if(!A.length)return"";const s=A.find(x=>x.id===ui.dsSo)||A[0],d=dsData(s),f=ui.dsF||(d.n.belum?"belum":"semua"),kunci=soIsLocked(s)||pendamping(),beda=rnd(d.plus-d.minus),L=dsSaring(d.R,f),
  tg=(k,t)=>`<span class="tg ${k}">${t}</span>`,fb=(k,t)=>`<button class="${f===k?"":"g"}" aria-pressed="${f===k}" onclick="dsSet('dsF','${k}')">${t} (${d.n[k]})</button>`;
- const baris=x=>{const ka=keputusanAdminTerakhir(x.l),tukar=x.sisa>0&&/^Plus-minus/i.test(ka?.catatan||""),als=String(ka?.catatan||ka?.status||""),kk=(t,fn,g=1)=>`<button class="ds-k${g?" g":""}" onclick="${fn}">${t}</button>`;
-  return `<div class="ds-b${x.cek&&x.pas==="penuh"?" ds-ok":""}"><label class="ds-c" title="${x.cek?"Dicek "+new Date(x.cek.at).toLocaleString("id-ID"):"Centang setelah dilihat di rak"}"><input type="checkbox" aria-label="Sudah dicek di rak: ${esc(x.l.nama)}"${x.cek?" checked":""}${kunci?" disabled":""} onchange="dsCek('${esc(s.id)}',${x.j})"></label><span class="tg ${x.sel<0?"er":"wa"}">${sg(x.sel)}</span>
-  <div class="ds-n"><b>${esc(x.l.nama)}</b><div class="mu">${esc(x.l.sku||x.l.kode||"")} · sistem ${esc(x.l.sys)}, fisik ${esc(phys(x.l))}${x.sisa>0?" "+tg(tukar?"wa":"mu","belum ada lawan: "+x.sisa):""}${als&&!/^Plus-minus/i.test(als)?" · "+esc(als):""}</div>${x.P.map(p=>`<button type="button" class="ds-p" onclick="pairView('${esc(p.id)}')">✓ ${esc(p.no)} dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))}</button>`).join("")}</div>
-  ${kunci?"":`<div class="ds-a">${x.sisa>0?kk("Pasangkan",`pairFrom(${i},${x.j})`,0):""}${kk(ka?"Alasan":"Putuskan",`keputusanAdminBox(${i},${x.j})`)}</div>`}</div>`};
- const L=dsSaring(d.R,f);
- return `<div class="card" id="daftar_selisih"><b>Daftar selisih</b><p class="mu" style="margin:0 0 8px">Centang kalau barangnya sudah dilihat di rak. Hijau: dicek dan dipasangkan. Kuning: alasannya "tertukar", tapi lawannya belum ada.</p>
- <div class="row ds-f"><select aria-label="Sesi SO" onchange="dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select>${fb("semua","Semua")}${fb("cek","Belum dicek")}${fb("pasang","Belum dipasangkan")}${fb("beres","Dicek & dipasangkan")}</div>
- <p style="margin:0 0 8px;font-size:13px">Belum berpasangan: plus <b>${d.plus}</b>, minus <b>${d.minus}</b>.${beda?` Minimal <b>${Math.abs(beda)} unit ${beda<0?"minus":"plus"}</b> memang tidak punya lawan di SO ini.`:""}</p>
+ const baris=x=>{const als=x.tukar?"":String(x.ka?.catatan||"");
+  return `<div class="ds-b${x.beres?" ds-ok":""}"><span class="tg ${x.sel<0?"er":"wa"}">${sg(x.sel)}</span>
+  <div class="ds-n"><b>${esc(x.l.nama)}</b><div class="mu">${esc(x.l.sku||x.l.kode||"")} · sistem ${esc(x.l.sys)}, fisik ${esc(phys(x.l))} ${x.beres?"":tg(x.cari?"wa":"er",x.cari?"masih dicari":x.P.length&&x.sisa>0?"sisa "+x.sisa+" belum dijawab":"belum dijawab")}</div>${x.P.map(p=>`<button type="button" class="ds-p" onclick="pairView('${esc(p.id)}')">✓ Tertukar dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))} (${esc(p.no)})</button>`).join("")}${als&&!x.cari?`<div class="ds-t">✓ ${esc(als)}</div>`:""}</div>
+  ${kunci?"<span></span>":`<button class="ds-k${x.beres?" g":""}" onclick="dsTanya('${esc(s.id)}',${x.j})">${x.beres?"Ubah":"Jawab"}</button>`}</div>`};
+ return `<div class="card" id="daftar_selisih"><div class="row" style="justify-content:space-between;margin:0 0 4px"><b>Daftar selisih</b>${!kunci&&d.n.belum?`<button onclick="dsMulai('${esc(s.id)}')">Kerjakan ${d.n.belum} yang belum beres</button>`:""}</div>
+ <p class="mu" style="margin:0 0 6px;font-size:13px">${d.n.belum?"Lihat barangnya di rak, lalu jawab satu pertanyaan per barang.":"Semua selisih sudah beres."+(kunci?"":" SO ini siap diperiksa dan disahkan.")}</p>
+ <div class="row ds-f"><select aria-label="Sesi SO" onchange="ui.dsF='';dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select>${fb("belum","Belum beres")}${fb("beres","Beres")}${fb("semua","Semua")}</div>
+ ${d.n.belum&&beda?`<p class="mu" style="margin:0;font-size:12.5px">Minimal <b>${Math.abs(beda)} unit ${beda<0?"minus":"plus"}</b> tidak punya lawan di SO ini, jadi tidak semuanya bisa dijawab "tertukar".</p>`:""}
  ${L.length?`<div class="ds-g${[-1,1].every(t=>L.some(x=>x.sel*t>0))?" ds-2":""}">${[[-1,"Minus (kurang)"],[1,"Plus (lebih)"]].map(([t,n])=>{const K=L.filter(x=>x.sel*t>0);return K.length?`<div class="ds-s"><h4>${n} · ${K.length} barang</h4>${K.map(baris).join("")}</div>`:""}).join("")}</div>`:'<p class="mu">Tidak ada barang di pilihan ini.</p>'}</div>`;
 }
 function dsSet(k,v){ui[k]=v;const e=$("daftar_selisih");if(e)e.outerHTML=dsKartu()}
-function dsCek(id,j){
- const s=S.sos.find(x=>x.id===id),l=s&&s.lines[j];if(!l||soIsLocked(s)||pendamping())return;const lama=dsCekSah(l);
- if(lama)delete l.cekRak;else l.cekRak={at:new Date().toISOString(),who:AU?.email||"",fisik:phys(l)};
- audit(lama?"batal tanda cek rak":"tandai sudah dicek di rak","sos",soKey(s,j),{},{nama:l.nama,fisik:phys(l)});save("cek_rak");dsSet("dsSo",id);
+/* Tanya jawab satu per satu. */
+const DT={id:"",j:-1,urut:false,lewat:new Set()};
+function dsAmbil(id,j){const s=S.sos.find(x=>x.id===id&&!x.del);if(!s||!s.done||!AU||AU.role!=="admin"||pendamping())return null;if(soIsLocked(s)){alert("Hasil SO sudah disahkan final dan terkunci.");return null}const d=dsData(s);return{s,d,i:S.sos.indexOf(s),x:d.R.find(y=>y.j===j)}}
+function dsMulai(id){DT.lewat=new Set();DT.urut=true;dsLanjut(id)}
+function dsLanjut(id){
+ const a=dsAmbil(id);if(!a)return;const sisa=dsSaring(a.d.R,"belum").filter(x=>!DT.lewat.has(x.j));
+ if(DT.urut&&sisa.length)return dsGambar(a.s,a.d,sisa[0],sisa.length);
+ const urut=DT.urut;DT.urut=false;pal(0);render();if(urut)toast(a.d.n.belum?a.d.n.belum+" barang masih belum beres.":"Semua selisih sudah beres. SO siap disahkan.");
 }
-function dsBuka(id){go("Penanganan Barang",()=>{ui.nt="pasangan";ui.dsSo=id;ui.dsF="semua";render();$("daftar_selisih")?.scrollIntoView({block:"start"})})}
+function dsTanya(id,j){const a=dsAmbil(id,j);if(!a||!a.x)return;DT.urut=false;dsGambar(a.s,a.d,a.x,0)}
+function dsGambar(s,d,x,n){
+ DT.id=s.id;DT.j=x.j;const W=dsLawan(d.R,x),p=$("pal"),b=(t,k,fn,g=1)=>`<button type="button" class="ds-j${g?" g":""}" onclick="${fn}"><b>${t}</b><small>${k}</small></button>`,lawan=y=>b("Tertukar dengan "+esc(y.l.nama),esc(y.l.sku||y.l.kode||"")+" · "+(y.sel>0?"lebih ":"kurang ")+y.sisa,`dsPilih('tukar',${y.j})`);
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb ds-d" style="max-width:520px;width:95vw;max-height:90vh;overflow:auto">${n?`<div class="mu" style="font-size:12px">Tinggal ${n} barang</div>`:""}<b style="font-size:17px">${esc(x.l.nama)}</b><p style="margin:4px 0 10px">${esc(x.l.sku||x.l.kode||"")} · sistem <b>${esc(x.l.sys)}</b>, fisik <b>${esc(phys(x.l))}</b> · <span class="tg ${x.sel<0?"er":"wa"}">${x.sel<0?"kurang":"lebih"} ${Math.abs(x.sel)}</span>${x.P.length?`<br><span class="mu" style="font-size:12.5px">${x.P.map(q=>"Sudah tertukar dengan "+esc(q.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))+" ("+esc(q.no)+")").join("<br>")}${x.sisa>0?"<br>Yang ditanyakan: sisa "+x.sisa+" unit":""}</span>`:""}</p>
+ <p style="margin:0 0 6px"><b>Di rak ternyata bagaimana?</b></p>
+ ${dsJawaban(x).map(([k,t,ket])=>b(t,ket,`dsPilih('${k}')`)).join("")}
+ ${b("Jumlahnya salah, saya betulkan","Isi jumlah fisik yang benar",`DT.urut=false;revBox(${S.sos.indexOf(s)},${x.j})`)}
+ ${W.slice(0,3).map(lawan).join("")}${W.length>3?`<details style="margin-top:6px"><summary style="cursor:pointer;padding:6px 0">Tertukar dengan barang lain (${W.length-3} lagi)</summary>${W.slice(3).map(lawan).join("")}</details>`:""}
+ <div class="row" style="justify-content:flex-end;margin:10px 0 0">${n?`<button class="g" onclick="DT.lewat.add(${x.j});dsLanjut('${esc(s.id)}')">Lewati</button>`:""}<button class="g" onclick="DT.urut=false;pal(0);render()">Tutup</button></div></div>`;
+}
+function dsPilih(k,j2){
+ const a=dsAmbil(DT.id,DT.j);if(!a||!a.x||$("pal").hidden)return;const{s,x}=a,cek=l=>{l.cekRak={at:new Date().toISOString(),who:AU?.email||"",fisik:phys(l)}};
+ if(k==="tukar"){
+  const y=dsLawan(a.d.R,x).find(z=>z.j===j2);if(!y)return toast("Barang itu sudah tidak bebas. Pilih yang lain.");
+  const n=Math.min(x.sisa,y.sisa),ada=PR().length;
+  pairBox();if(!PD)return;pairAdd(x.key);pairAdd(y.key);if(PD.rows.length!==2){PD=null;pal(0);return render()}
+  PD.rows.forEach(r=>r.jumlah=n);$("pr_al").value="Tertukar, dijawab Admin setelah cek rak";savePair();if(PR().length!==ada+1)return;
+  for(const z of dsData(s).R)if((z.j===x.j||z.j===y.j)){cek(z.l);if(z.sisa<=0&&!(z.tukar&&!z.cari))kaTulis(s,z.j,"Disetujui",DS_TUKAR)}
+ }else{
+  const q=dsJawaban(x).find(z=>z[0]===k);if(!q)return;
+  kaTulis(s,x.j,q[3],(x.P.length&&x.sisa>0?"Sisa "+x.sisa+" unit: ":"")+q[4]);if(k==="cari")DT.lewat.add(x.j);else cek(x.l);
+ }
+ save("jawab_selisih");
+ if(k==="tukar"&&!DT.urut){const z=dsData(s).R.find(w=>w.j===x.j);if(z&&!z.beres){render();return dsTanya(s.id,x.j)}}
+ if(DT.urut)dsLanjut(s.id);else{pal(0);render()}
+}
+function dsBuka(id){go("Penanganan Barang",()=>{ui.nt="pasangan";ui.dsSo=id;ui.dsF="";render();$("daftar_selisih")?.scrollIntoView({block:"start"})})}
 function dsTombol(s){if(!s.done||pendamping())return"";const n=s.lines.filter(l=>srcDiff(l)!=null).length;return n?`<button class="g" style="padding:7px 14px" onclick="dsBuka('${esc(s.id)}')">Daftar selisih (${n})</button>`:""}
 function pairFrom(i,j){const s=S.sos[i];if(!s||!s.done)return;go("Penanganan Barang",()=>{ui.nt="pasangan";render();pairBox();pairAdd(soKey(s,j))})}
 window.addEventListener("online",render);window.addEventListener("offline",render);
@@ -3070,7 +3112,7 @@ const pendamping=()=>!!AU&&AU.role!=="admin";
 const addPhoto0=addPhoto;addPhoto=function(id,inp){if(pendamping()&&!id.startsWith("so:"))return toast("Hanya Admin yang bisa melakukan ini.");return addPhoto0(id,inp)};
 
 /* Pendamping: tindakan Admin dibatasi di antarmuka. Penolakan di server wajib diverifikasi lewat RLS/RPC. */
-["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","saranPakai","saranLewati","dsCek","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
+["addItem","addSimple","addLoc","editRec","delRec","restoreRec","wizStart","newSO","fin","finSemua","finSemuaSimpan","autoZero","doneSO","cancelOut","restore","undoRestore","impPhotos","saveRev","undoRev","verifHilang","noteBox","saveNote","noteDel","noteRestoreDamaged","pairBox","savePair","pairDel","pairFrom","saranPakai","saranLewati","dsMulai","dsTanya","dsPilih","delPhoto","askPhoto","fotoBox","snSimpan","snMulai"].forEach(n=>{const f=window[n];if(typeof f==="function")window[n]=function(...a){if(pendamping())return toast("Hanya Admin yang bisa melakukan ini.");return f.apply(this,a)}});
 
 /* Dua orang menghitung sesi yang sama: gabungkan putaran, tidak ada yang dibuang */
 const rkey=r=>r?[r.at,r.v,!!r.nf].join("|"):"";
