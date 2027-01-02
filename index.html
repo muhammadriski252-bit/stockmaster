@@ -2623,19 +2623,16 @@ function dsSesi(){return live("sos").filter(s=>s.done&&s.lines.some(l=>srcDiff(l
 /* daftar-selisih:selesai */
 function dsKartu(){
  const A=dsSesi();if(!A.length)return"";const s=A.find(x=>x.id===ui.dsSo)||A[0],i=S.sos.indexOf(s),d=dsData(s),f=ui.dsF||"semua",kunci=soIsLocked(s)||pendamping(),beda=rnd(d.plus-d.minus),
- tg=(k,t)=>`<span class="tg ${k}">${t}</span>`,fb=(k,t)=>`<button class="${f===k?"":"g"}" aria-pressed="${f===k}" style="padding:5px 12px" onclick="dsSet('dsF','${k}')">${t} (${d.n[k]})</button>`,b=(t,fn,g=1)=>`<button class="${g?"g":""}" style="padding:5px 12px" onclick="${fn}">${t}</button>`;
- const baris=x=>{const ka=keputusanAdminTerakhir(x.l),tukar=x.sisa>0&&/^Plus-minus/i.test(ka?.catatan||"");
-  return `<div style="border-top:1px solid #e3e7f0;padding:10px 0"><div>${tg(x.sel<0?"er":"wa",sg(x.sel))} <b>${esc(x.l.nama)}</b></div><div class="mu" style="font-size:12px;margin:2px 0 6px">${esc(x.l.sku||x.l.kode||"")} · Sistem ${esc(x.l.sys)} · Fisik ${esc(phys(x.l))}</div>
-  <div style="font-size:13px;margin:0 0 6px">${x.cek?tg("ok","✓ Sudah dicek")+` <span class="mu">${new Date(x.cek.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>`:tg("mu","Belum dicek")} ${x.pas==="penuh"?tg("ok","✓ Sudah dipasangkan"):x.pas==="sebagian"?tg("wa","Sebagian, sisa "+x.sisa):tg("er","Belum dipasangkan")}</div>
-  ${x.P.map(p=>`<div class="mu" style="font-size:13px;margin:0 0 4px">${esc(p.no)}: dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama+" ("+sg(r.sel<0?-r.jumlah:r.jumlah)+")").join(", "))}</div>`).join("")}
-  ${ka?`<div class="mu" style="font-size:13px;margin:0 0 6px">Alasan: ${esc(ka.catatan||ka.status)}${tukar?" "+tg("wa","Ditulis tertukar, tapi masih sisa "+x.sisa):""}</div>`:""}
-  <div class="row" style="margin:0">${kunci?"":b(x.cek?"Batalkan tanda cek":"Tandai sudah dicek",`dsCek('${esc(s.id)}',${x.j})`)+(x.sisa>0?b("Pasangkan",`pairFrom(${i},${x.j})`,0):"")+b(ka?"Ubah alasan":"Putuskan",`keputusanAdminBox(${i},${x.j})`)}${x.P.map(p=>b("Lihat "+esc(p.no),`pairView('${esc(p.id)}')`)).join("")}</div></div>`};
+ tg=(k,t)=>`<span class="tg ${k}">${t}</span>`,fb=(k,t)=>`<button class="${f===k?"":"g"}" aria-pressed="${f===k}" onclick="dsSet('dsF','${k}')">${t} (${d.n[k]})</button>`;
+ const baris=x=>{const ka=keputusanAdminTerakhir(x.l),tukar=x.sisa>0&&/^Plus-minus/i.test(ka?.catatan||""),als=String(ka?.catatan||ka?.status||""),kk=(t,fn,g=1)=>`<button class="ds-k${g?" g":""}" onclick="${fn}">${t}</button>`;
+  return `<div class="ds-b${x.cek&&x.pas==="penuh"?" ds-ok":""}"><label class="ds-c" title="${x.cek?"Dicek "+new Date(x.cek.at).toLocaleString("id-ID"):"Centang setelah dilihat di rak"}"><input type="checkbox" aria-label="Sudah dicek di rak: ${esc(x.l.nama)}"${x.cek?" checked":""}${kunci?" disabled":""} onchange="dsCek('${esc(s.id)}',${x.j})"></label><span class="tg ${x.sel<0?"er":"wa"}">${sg(x.sel)}</span>
+  <div class="ds-n"><b>${esc(x.l.nama)}</b><div class="mu">${esc(x.l.sku||x.l.kode||"")} · sistem ${esc(x.l.sys)}, fisik ${esc(phys(x.l))}${x.sisa>0?" "+tg(tukar?"wa":"mu","belum ada lawan: "+x.sisa):""}${als&&!/^Plus-minus/i.test(als)?" · "+esc(als):""}</div>${x.P.map(p=>`<button type="button" class="ds-p" onclick="pairView('${esc(p.id)}')">✓ ${esc(p.no)} dengan ${esc(p.rows.filter(r=>r.key!==x.key).map(r=>r.nama).join(", "))}</button>`).join("")}</div>
+  ${kunci?"":`<div class="ds-a">${x.sisa>0?kk("Pasangkan",`pairFrom(${i},${x.j})`,0):""}${kk(ka?"Alasan":"Putuskan",`keputusanAdminBox(${i},${x.j})`)}</div>`}</div>`};
  const L=dsSaring(d.R,f);
- return `<div class="card" id="daftar_selisih"><b>Daftar selisih</b><p class="mu" style="margin:0 0 8px">Mana yang sudah dicek di rak, dan mana yang sudah dipasangkan. Yang belum ada di atas.</p>
- <label>Sesi SO<br><select onchange="dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select></label>
- <div class="row" style="margin:10px 0">${fb("semua","Semua")}${fb("cek","Belum dicek")}${fb("pasang","Belum dipasangkan")}${fb("beres","Dicek & dipasangkan")}</div>
+ return `<div class="card" id="daftar_selisih"><b>Daftar selisih</b><p class="mu" style="margin:0 0 8px">Centang kalau barangnya sudah dilihat di rak. Hijau: dicek dan dipasangkan. Kuning: alasannya "tertukar", tapi lawannya belum ada.</p>
+ <div class="row ds-f"><select aria-label="Sesi SO" onchange="dsSet('dsSo',this.value)">${A.map(x=>`<option value="${esc(x.id)}"${x===s?" selected":""}>${esc(x.no)}${soIsLocked(x)?" (disahkan)":""}</option>`).join("")}</select>${fb("semua","Semua")}${fb("cek","Belum dicek")}${fb("pasang","Belum dipasangkan")}${fb("beres","Dicek & dipasangkan")}</div>
  <p style="margin:0 0 8px;font-size:13px">Belum berpasangan: plus <b>${d.plus}</b>, minus <b>${d.minus}</b>.${beda?` Minimal <b>${Math.abs(beda)} unit ${beda<0?"minus":"plus"}</b> memang tidak punya lawan di SO ini.`:""}</p>
- ${L.map(baris).join("")||'<p class="mu">Tidak ada barang di pilihan ini.</p>'}</div>`;
+ ${L.length?`<div class="ds-g${[-1,1].every(t=>L.some(x=>x.sel*t>0))?" ds-2":""}">${[[-1,"Minus (kurang)"],[1,"Plus (lebih)"]].map(([t,n])=>{const K=L.filter(x=>x.sel*t>0);return K.length?`<div class="ds-s"><h4>${n} · ${K.length} barang</h4>${K.map(baris).join("")}</div>`:""}).join("")}</div>`:'<p class="mu">Tidak ada barang di pilihan ini.</p>'}</div>`;
 }
 function dsSet(k,v){ui[k]=v;const e=$("daftar_selisih");if(e)e.outerHTML=dsKartu()}
 function dsCek(id,j){

@@ -28,3 +28,9 @@ describe('Daftar selisih: sudah dicek dan sudah dipasangkan', () => {
   it('tanda cek gugur bila jumlah fisik berubah', () => { expect(app([L('x', 3, 1, { cekRak: { fisik: 2 } })]).d.n.cek).toBe(1); });
   it('pasangan yang dihapus tidak dihitung', () => { expect(app([L('x', 1, 0)], [{ ...P('PS-1', [0, -1, 1]), del: 'x' }]).d.R[0].pas).toBe('belum'); });
 });
+describe('Tampilan daftar selisih', () => {
+  it('tidak dilipat otomatis, supaya semua selisih dan kolom plus tetap terlihat', () => {
+    expect(readFileSync('tema.js', 'utf8')).toContain('e.closest("#daftar_selisih")||');
+    expect(html).toContain('Minus (kurang)'); expect(html).toContain('Plus (lebih)');
+  });
+});

@@ -119,7 +119,7 @@
   });
   /* Daftar bukan tabel: banyak anak sejenis (kartu foto, hasil petugas, lokasi, riwayat). */
   utama.querySelectorAll("*").forEach(e=>{
-   if(e.children.length<=12||e===utama||e.matches(abaikan)||e.matches(".saring")||e.closest("table,select,nav,svg"))return;
+   if(e.children.length<=12||e===utama||e.matches(abaikan)||e.matches(".saring")||e.closest("#daftar_selisih")||e.closest("table,select,nav,svg"))return;
    const isi=[...e.children].filter(c=>!c.classList.contains("lipat-tombol"));
    const jenis=c=>c.tagName+"."+c.classList[0];
    const sama=isi.filter(c=>jenis(c)===jenis(isi[isi.length-1]));
