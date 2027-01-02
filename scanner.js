@@ -510,7 +510,7 @@ scannerPage=function(){
   const check=(key,label)=>'<label class="row" style="margin:0"><input type="checkbox" style="width:auto" '+(scannerPlus[key]?"checked":"")+' onchange="scannerPlus.'+key+'=this.checked;scannerRerender()"> '+label+'</label>';
   return '<div class="card"><div class="row">'+check("plus","Mode +1 tiap scan")+(pendamping()?"":check("diff","Lihat selisih"))+(scannerPlus.last?'<button class="g" onclick="scannerUndo()">Batalkan hitungan terakhir</button>':"")+'<span class="tg">Rak selesai '+Math.round(done/(locs.length||1)*100)+'%</span></div>'+
     '<input placeholder="Alat scanner: tembak barcode di sini lalu Enter" style="width:100%;margin-top:8px" id="sc_gun" onkeydown="if(event.key===\'Enter\'){scannerHandleCode(\'item\',this.value);document.getElementById(\'sc_gun\')?.focus()}">'+
-    info+list("Belum di-scan",todo)+list("Perlu recount",again)+'</div>'+html;
+    info+list("Belum di-scan",todo)+list("Perlu hitung ulang",again)+'</div>'+html;
 };
 
 /* Scanner lanjutan: petugas, catatan rusak, foto katalog, label QR, dus, seri/IMEI, barang mahal, arsip. */

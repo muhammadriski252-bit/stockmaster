@@ -1,0 +1,32 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
+
+const html = readFileSync('scanner-phone.html', 'utf8'), app = readFileSync('index.html', 'utf8');
+function hp(simpan = {}) {
+  const sel = { value: 'r1' }, log = [];
+  const c = createContext({ ctx: { so: { id: 's' } }, $: () => sel, localStorage: { getItem: k => simpan[k] ?? null, setItem: (k, v) => { simpan[k] = v; } }, updateActiveLocation: () => log.push('gambar'), flushPhysicalSaves: async () => log.push('simpan') });
+  runInContext(/\/\* rak-hp:mulai \*\/([\s\S]*?)\/\* rak-hp:selesai \*\//.exec(html)[1], c);
+  return { c, sel, log, simpan };
+}
+const R = n => ({ locations: [...Array(n)].map((_, i) => ({ id: 'r' + (i + 1) })) });
+
+describe('Rak di HP petugas', () => {
+  it('rak tidak pernah terpilih sendiri; kecuali hanya ada satu', () => {
+    const a = hp(); a.c.rakPulih(R(3)); expect(a.sel.value).toBe(''); a.c.rakPulih(R(1)); expect(a.sel.value).toBe('r1');
+  });
+  it('rak yang dipilih diingat per SO, dan hitungan disimpan dulu sebelum rak berganti', async () => {
+    const a = hp(); a.sel.value = 'r2'; await a.c.rakGanti(); expect(a.log).toEqual(['simpan', 'gambar']);
+    const b = hp(a.simpan); b.c.rakPulih(R(3)); expect(b.sel.value).toBe('r2'); b.c.rakPulih({ locations: [{ id: 'x' }, { id: 'y' }] }); expect(b.sel.value).toBe('');
+  });
+  it('daftar rak terlihat dan kamera tidak menyala sendiri', () => {
+    expect(html.indexOf('<select id="location"')).toBeLessThan(html.indexOf('id="legacyControls"'));
+    expect(html.match(/startCamera\("location"\)/g)).toHaveLength(1);
+  });
+});
+describe('Arsip memakai kartu langkah yang sama', () => {
+  it('semua alat arsip tetap ada', () => {
+    const r = app.slice(app.indexOf('function arcDetail(i)'), app.indexOf('function arcPage()'));
+    for (const x of ['soLangkah(s)', 'approvalPanel(i,s)', 'Filter barang arsip', 'periksaSelesaikanBox(', 'buktiBox(', 'ui.arc=null;render()']) expect(r).toContain(x);
+  });
+});

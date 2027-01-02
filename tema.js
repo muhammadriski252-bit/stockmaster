@@ -78,6 +78,8 @@
  const habis=document.createElement("p");habis.className="muted";habis.textContent="Semua barang di daftar ini sudah terisi.";habis.hidden=true;
  daftar.before(bar);daftar.after(habis);
  const saring=bar.querySelector("input"),teks=bar.querySelector("strong");
+ /* Halaman petugas sudah punya tombol "Tampilkan yang belum dihitung"; jangan dobel. */
+ if(document.getElementById("belumSaja"))saring.closest("label").remove();
  /* Baris baru disembunyikan hanya kalau hitungannya sudah aman tersimpan atau antre kirim. */
  const aman=r=>/Tersimpan|Menunggu (sinkronisasi|koneksi)/.test(r.querySelector(".item-status")?.textContent||"");
  function perbarui(){
