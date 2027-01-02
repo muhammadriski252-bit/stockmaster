@@ -13,7 +13,7 @@ function app({ nama = NAMA, lines = [], j = 'sup', sos = [], brand = '', kode = 
   const ui = {}, p = { sn: 'n', j, md: 'semua', brand, allSup: true, set: new Set(lines.map(l => l.supplier)) };
   const ctx = { S, ui, pk: () => p, soLines: () => lines, snapSupplier: l => l.supplier, brandForSnap: () => brand, brandSuppliers: () => [...p.set], itemForSnap: () => ({}),
     uid: () => 'u' + ++id, alert: a => log.ask.push(a), ask: (m, f) => { log.ask.push(m); log.ya = f; }, toast: t => log.toast.push(t), audit: (...a) => log.audit.push(a), save: a => log.save.push(a), render() {} };
-  return { S, ui, log, ...new Script(`(()=>{${blok};return{newSO,kodeSO,soInfo}})()`).runInNewContext(ctx) };
+  return { S, ui, log, p, ...new Script(`(()=>{${blok};return{newSO,kodeSO,soInfo}})()`).runInNewContext(ctx) };
 }
 
 describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
@@ -53,16 +53,19 @@ describe('Satu supplier satu sesi SO dengan kode sendiri', () => {
     expect(a.S.sos[0].no).toBe('SO-DYN-1-001');
     expect(a.S.suppliers[0].kode).toBe('dyn-1');
   });
-  it('merek + supplier ikut dipecah; semua barang tetap satu sesi bernomor urut', () => {
+  it('merek digabung jadi satu SO berkode merek; bisa dipisah per supplier; semua barang tetap satu sesi bernomor urut', () => {
     const lines = [B(NAMA[0], 'a'), B(NAMA[1], 'b')], m = app({ lines, j: 'merekSup', brand: 'SHARP' });
-    m.newSO(); m.log.ya();
+    m.newSO();
+    expect(m.S.sos.map(s => [s.no, s.sup, s.lines.length])).toEqual([['SO-SHARP-001', 'Merek: SHARP · Supplier: ' + NAMA[0] + ', ' + NAMA[1], 2]]);
+    expect(Array.from(m.S.sos[0].lines, l => l.supplier)).toEqual([NAMA[0], NAMA[1]]);
+    m.S.sos.length = 0; m.p.pisah = true; m.newSO(); m.log.ya();
     expect(m.S.sos.map(s => s.sup)).toEqual(['Merek: SHARP · Supplier: ' + NAMA[0], 'Merek: SHARP · Supplier: ' + NAMA[1]]);
     const s = app({ lines, j: 'semua', sos: [{ no: 'SO-006' }, { no: 'SO-PT-DYNASTI-INDOMEGAH-044' }] });
     s.newSO();
     expect(s.S.sos.slice(2).map(x => x.no)).toEqual(['SO-007']);
   });
   it('supplier kosong atau belum terdaftar tetap dapat nomor yang aman', () => {
-    const a = app({ lines: [B('', 'a'), B('TOKO BARU "X"', 'b')], j: 'merekSup', brand: 'Z' });
+    const a = app({ lines: [B('', 'a'), B('TOKO BARU "X"', 'b')], j: 'merekSup', brand: 'Z' }); a.p.pisah = true;
     a.newSO(); a.log.ya();
     expect(a.S.sos.map(s => s.no)).toEqual(['SO-001', 'SO-TOKO-BARU-X-001']);
   });

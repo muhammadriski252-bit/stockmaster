@@ -75,4 +75,25 @@ describe('Snapshot dan SO sekaligus dari banyak file', () => {
     expect(a.log.save).toEqual([]);
     expect(a.ui.sks.err).toContain('dibatalkan');
   });
+  it('satu merek dari tiga file dan supplier jadi satu SO; asal snapshot dan supplier tetap tercatat', async () => {
+    const a = app();
+    await a.sksBaca([berkas('D', [['A1', 'TV', '3', DYN, 'Sharp', ''], ['A2', 'TV', '1', DYN, 'LG', '']]), berkas('I', [['B1', 'TV', '4', ICO, 'SHARP', '']]), berkas('T', [['C1', 'KULKAS SHARP 2P', '5', 'TOKO X', '', ''], ['A1', 'TV', '9', 'TOKO X', 'SHARP', '']])]);
+    const k = a.ui.sks; k.cara = 'merek';
+    a.sksSimpan(); expect(a.S().sos).toHaveLength(0); expect(a.log.alert.at(-1)).toContain('Pilih merek');
+    k.brand = 'Sharp';
+    expect(a.sksSiap().so[0].ls.map(l => l.sku).join()).toBe('A1,B1');
+    expect(a.sksHTML()).toContain('Ikutkan 1 barang tanpa merek');
+    k.tebak = true; expect(a.sksHTML()).toContain('SO-SHARP-001');
+    a.sksSimpan();
+    const S = a.S(), s = S.sos[0];
+    expect(S.snaps).toHaveLength(3); expect(S.sos).toHaveLength(1);
+    expect([s.no, s.snap, Array.from(s.lines, l => l.sku + ':' + l.sys + ':' + l.supplier).join('|')]).toEqual(['SO-SHARP-001', 'SNP-001, SNP-002, SNP-003', `A1:3:${DYN}|B1:4:${ICO}|C1:5:TOKO X`]);
+  });
+  it('supplier yang tidak dicentang tidak ikut SO merek', async () => {
+    const a = app();
+    await a.sksBaca([berkas('D', [['A1', 'TV', '3', DYN, 'SHARP', '']]), berkas('I', [['B1', 'TV', '4', ICO, 'SHARP', '']])]);
+    Object.assign(a.ui.sks, { cara: 'merek', brand: 'SHARP' }); a.ui.sks.lepas.add('ms|' + ICO.toLowerCase());
+    a.sksSimpan();
+    expect([a.S().sos[0].snap, a.S().sos[0].lines.length, a.S().sos[0].scope.allSuppliers]).toEqual(['SNP-001', 1, false]);
+  });
 });
