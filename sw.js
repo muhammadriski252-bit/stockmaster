@@ -1,6 +1,6 @@
 /* STOCKMASTER PRO: cache shell lokal agar perpindahan menu tetap cepat saat offline.
    Data Supabase/API tidak pernah masuk cache. */
-const V = "stockmaster-v90";
+const V = "stockmaster-v91";
 const SHELL = [
  "./","./index.html","./katalog.html","./scanner-phone.html",
  "./tema.css","./assets/grand-toserba-logo.png","./tema.js","./scanner.js","./advanced-features.js","./lokasi-rak.js","./lokasi-rak-suite.js",
@@ -18,7 +18,8 @@ const PRE = [
 self.addEventListener("install", e => {
  e.waitUntil((async()=>{
   const c=await caches.open(V);
-  await c.addAll(SHELL);
+  /* Lewati cache browser, agar versi baru tidak terisi berkas lama. */
+  await c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})));
   await Promise.all(PRE.map(u=>c.add(u).catch(()=>null)));
   await self.skipWaiting();
  })());

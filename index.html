@@ -3318,7 +3318,22 @@ const renderX=render;render=function(){renderX();const m=$("main");
 addEventListener("online",()=>sync());setInterval(sync,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 let syTunda;const save0=save;save=function(type){save0(type);if(type){clearTimeout(syTunda);syTunda=setTimeout(sync,3000)}};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* versi-baru:mulai */
+/* Aplikasi dibuka dari cache, jadi versi baru baru terpakai setelah dimuat ulang. Admin yang menekan, agar isian yang belum disimpan tidak hilang. */
+function versiBaru(){
+ if($("versi_baru"))return;const d=document.createElement("div");d.id="versi_baru";d.setAttribute("role","status");
+ d.style.cssText="position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:98;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:#fff;color:#1e2a44;border:1px solid #3b74db;box-shadow:0 8px 24px rgba(20,40,90,.22);font-size:14px";
+ d.innerHTML='<span><b>Versi baru siap.</b> Selesaikan isian dulu, lalu muat ulang.</span><button type="button" style="flex:none" onclick="location.reload()">Muat ulang</button>';document.body.appendChild(d);
+}
+if("serviceWorker" in navigator){
+ const sw=navigator.serviceWorker;let lama=!!sw.controller;
+ sw.addEventListener("controllerchange",()=>{if(lama)versiBaru();lama=true});
+ sw.register("sw.js",{updateViaCache:"none"}).then(r=>{
+  let akhir=Date.now();const cek=()=>{if(document.hidden||!navigator.onLine||Date.now()-akhir<6e5)return;akhir=Date.now();r.update().catch(()=>{})};
+  document.addEventListener("visibilitychange",cek);addEventListener("focus",cek);setInterval(cek,9e5);
+ }).catch(()=>{});
+}
+/* versi-baru:selesai */
 /* ===== Grafik Dashboard dan Analitik: HTML/SVG sendiri, tanpa pustaka, jalan offline ===== */
 document.head.insertAdjacentHTML("beforeend",`<style>
 .gb{display:grid;grid-template-columns:minmax(0,38%) 1fr auto;gap:10px;align-items:center;margin-top:10px;font-size:13px}
