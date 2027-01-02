@@ -699,7 +699,23 @@ async function scannerAdminLoadSOReview(soId){
     }));
   }catch(e){target.innerHTML='<p class="mu">'+esc(e.message||"Hasil Scanner gagal dimuat.")+'</p>';}
 }
-async function scannerAdminApplySOReview(soId){
+/* terapkan-proses:mulai */
+/* Sekali klik: tombol terkunci dan menulis langkahnya sampai selesai, jadi tidak terlihat macet dan tidak terkirim dua kali. */
+let terapJalan=false;
+function terapKabar(teks){
+  document.querySelectorAll("[data-terapkan]").forEach(b=>{b.disabled=!!teks;b.textContent=teks||"Terapkan ke SO Utama";b.setAttribute("aria-busy",String(!!teks));});
+}
+async function scannerAdminTerapkan(soId){
+  if(terapJalan)return false;
+  terapJalan=true;terapKabar("Memeriksa kiriman…");
+  try{
+    const hasil=await scannerAdminApplySOReview(soId,terapKabar);
+    if(hasil){terapKabar("Memuat hasil ke aplikasi…");if(typeof sync==="function")await sync();if(typeof kerjaHP==="function")kerjaHP(true);}
+    return hasil;
+  }finally{terapJalan=false;terapKabar("");}
+}
+/* terapkan-proses:selesai */
+async function scannerAdminApplySOReview(soId,kabar=()=>{}){
   try{
     const status=await scannerAdminAccessCall({action:"sync_status",soId});
     const sessions=status.sessions||[];
@@ -714,6 +730,7 @@ async function scannerAdminApplySOReview(soId){
     if(!confirm("Terapkan hasil dari "+ready.length+" perangkat yang sudah selesai sinkronisasi? Perangkat yang masih mengirim data akan menyusul setelah selesai. Stok toko belum berubah sampai SO ditetapkan."))return;
     let applied=0,items=0,failed=[];
     for(const access of ready){
+      kabar("Menerapkan perangkat "+(applied+failed.length+1)+" dari "+ready.length+"…");
       try{
         const result=await scannerAdminAccessCall({action:"admin_finalize",soId,accessId:access.id});
         applied++;items=Math.max(items,Number(result.itemsApplied)||0);
@@ -722,11 +739,12 @@ async function scannerAdminApplySOReview(soId){
     await scannerAdminLoadSOReview(soId);
     if(failed.length)alert("Berhasil menerapkan "+applied+" perangkat. "+failed.length+" perangkat gagal dan bisa dicoba lagi.\n"+failed.join("\n"));
     else toast("Hasil "+applied+" perangkat diterapkan ke SO Utama. "+items+" barang terproses. Perangkat lain dapat menyusul setelah sinkron.");
+    return applied?{applied,items,gagal:failed.length}:false;
   }catch(e){alert(e.message||"Hasil Scanner gagal diterapkan.");}
 }
 function scannerAdminSOCard(so){
   if(!so||so.done||so.del||pendamping())return "";
-  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Scanner HP · Pemeriksaan SO Utama</b><div class="mu" style="font-size:12px">Petugas mengirim hasil. Admin memeriksa dan mengoreksi di sini.</div></div><span class="tg ok">SO AKTIF</span></div><div class="row"><button type="button" data-so-id="'+esc(so.id)+'" onclick="scannerAdminCreateCodeFromSO(this)">Buat & Bagikan Link Scanner</button><button type="button" class="g" onclick="scannerAdminLoadSOReview(\''+esc(so.id)+'\')">Muat hasil petugas</button><button type="button" onclick="scannerAdminApplySOReview(\''+esc(so.id)+'\')">Terapkan ke SO Utama</button></div><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><div id="scanner-so-review-results" aria-live="polite"><p class="mu">Tekan Muat hasil petugas untuk memeriksa kiriman Scanner HP.</p></div><p class="mu" style="font-size:11px;margin-bottom:0">Hasil baru memengaruhi daftar pemeriksaan SO setelah diterapkan Admin. Stok toko baru berubah saat SO ditetapkan.</p></section>';
+  return '<section class="card" id="scanner-so-share-card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Scanner HP · Pemeriksaan SO Utama</b><div class="mu" style="font-size:12px">Petugas mengirim hasil. Admin memeriksa dan mengoreksi di sini.</div></div><span class="tg ok">SO AKTIF</span></div><div class="row"><button type="button" data-so-id="'+esc(so.id)+'" onclick="scannerAdminCreateCodeFromSO(this)">Buat & Bagikan Link Scanner</button><button type="button" class="g" onclick="scannerAdminLoadSOReview(\''+esc(so.id)+'\')">Muat hasil petugas</button><button type="button" data-terapkan onclick="scannerAdminTerapkan(\''+esc(so.id)+'\')">Terapkan ke SO Utama</button></div><div id="scanner-so-share-result" hidden style="margin-top:12px"></div><div id="scanner-so-review-results" aria-live="polite"><p class="mu">Tekan Muat hasil petugas untuk memeriksa kiriman Scanner HP.</p></div><p class="mu" style="font-size:11px;margin-bottom:0">Hasil baru memengaruhi daftar pemeriksaan SO setelah diterapkan Admin. Stok toko baru berubah saat SO ditetapkan.</p></section>';
 }
 
 async function scannerAdminListCodes(){
@@ -854,13 +872,17 @@ async function cekHasil(soId){
   if(cekHasilUI.soId!==soId)Object.assign(cekHasilUI,{soId,selisih:false,q:"",buka:""});
   cekHasilTutup();
   const o=document.createElement("div");o.id="cek-hasil";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Cek hasil Scanner");
-  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama, kode, rak, petugas" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
+  o.innerHTML='<header><div class="ch-atas"><b>Cek Hasil Scanner</b><span><button type="button" class="g" data-muat>Muat ulang</button> <button type="button" data-tutup>Tutup</button></span></div><div class="ch-saring"><input type="search" placeholder="Cari nama, kode, rak, petugas" aria-label="Cari barang" value="'+esc(cekHasilUI.q)+'"><label><input type="checkbox"'+(cekHasilUI.selisih?" checked":"")+'> Selisih saja</label></div><div class="ch-jumlah" aria-live="polite"></div></header><div class="ch-isi"><p>Memuat hasil petugas…</p></div><footer hidden><span class="ch-berhasil" role="status"></span><button type="button" data-terapkan>Terapkan ke SO Utama</button></footer>';
   document.body.appendChild(o);document.body.style.overflow="hidden";
   o.querySelector("[data-tutup]").onclick=cekHasilTutup;
   o.querySelector("[data-muat]").onclick=()=>cekHasil(soId);
   o.querySelector('input[type="search"]').oninput=e=>{cekHasilUI.q=e.target.value;cekHasilGambar();};
   o.querySelector('input[type="checkbox"]').onchange=e=>{cekHasilUI.selisih=e.target.checked;cekHasilGambar();};
-  o.querySelector("[data-terapkan]").onclick=async()=>{await scannerAdminApplySOReview(soId);if(typeof sync==="function")await sync();if(typeof kerjaHP==="function")kerjaHP(true);if(document.getElementById("cek-hasil"))cekHasil(soId);};
+  o.querySelector("[data-terapkan]").onclick=async()=>{
+    const h=await scannerAdminTerapkan(soId);if(!h||!document.getElementById("cek-hasil"))return;
+    await cekHasil(soId);
+    const t=document.querySelector("#cek-hasil .ch-berhasil");if(t)t.textContent="✓ Berhasil. "+h.items+" barang masuk ke SO Utama."+(h.gagal?" "+h.gagal+" perangkat gagal, coba lagi.":"")+" ";
+  };
   o.querySelector(".ch-isi").onclick=e=>{
     const baris=e.target.closest("[data-baris]"),simpan=e.target.closest("[data-simpan]");
     if(simpan)return cekHasilKoreksi(simpan);
