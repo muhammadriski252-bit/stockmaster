@@ -881,6 +881,8 @@ function cekHasilSemua(rows,lines,isi){
   const urut=r=>r.selisih?0:r.asal==="belum"?1:r.selisih==null?2:3;
   return semua.sort((a,b)=>urut(a)-urut(b)||a.nama.localeCompare(b.nama,"id",{numeric:true}));
 }
+/* HP yang sudah menekan Kirim Hasil tetapi belum diterapkan, termasuk yang tidak berisi hitungan. */
+const cekHasilSiap=d=>{const f=new Set(d.finalizedAccessIds||[]);return(d.access||[]).filter(x=>x.sync_confirmed&&!(Number(x.pending_count)>0)&&!f.has(x.id)).length};
 const CEK_ASAL={hp:"Dari HP petugas",laptop:"Diisi di laptop",belum:"Belum dihitung"};
 const cekHasilUI={soId:"",rows:[],kunci:new Set(),selisih:false,asal:"",q:"",buka:""};
 function cekHasilTutup(){document.getElementById("cek-hasil")?.remove();document.body.style.overflow="";}
@@ -898,7 +900,7 @@ async function cekHasil(soId){
   o.querySelector("[data-terapkan]").onclick=async()=>{
     const h=await scannerAdminTerapkan(soId);if(!h||!document.getElementById("cek-hasil"))return;
     await cekHasil(soId);
-    const t=document.querySelector("#cek-hasil .ch-berhasil");if(t)t.textContent="✓ Berhasil. "+h.items+" barang masuk ke SO Utama."+(h.gagal?" "+h.gagal+" perangkat gagal, coba lagi.":"")+" ";
+    const t=document.querySelector("#cek-hasil .ch-berhasil"),k=t?.parentElement;if(k?.hidden){k.hidden=false;k.querySelector("[data-terapkan]").style.display="none";}if(t)t.textContent=(h.items?"✓ Berhasil. "+h.items+" barang masuk ke SO Utama.":"✓ Selesai. Tidak ada hitungan HP, jadi isian laptop yang dipakai.")+(h.gagal?" "+h.gagal+" perangkat gagal, coba lagi.":"")+" ";
   };
   o.querySelector(".ch-isi").onclick=e=>{
     const baris=e.target.closest("[data-baris]"),simpan=e.target.closest("[data-simpan]");
@@ -911,7 +913,9 @@ async function cekHasil(soId){
     const so=live("sos").find(x=>x.id===soId);
     cekHasilUI.rows=cekHasilSemua(cekHasilKelompok(Array.isArray(d.entries)?d.entries:[],so?.lines),so?.lines,phys);
     cekHasilUI.kunci=new Set(d.finalizedAccessIds||[]);
-    o.querySelector("footer").hidden=!cekHasilUI.rows.some(r=>r.asal==="hp");
+    const adaHP=cekHasilUI.rows.some(r=>r.asal==="hp"),kosong=!adaHP&&cekHasilSiap(d)>0;
+    o.querySelector("footer").hidden=!adaHP&&!kosong;
+    if(kosong){o.querySelector(".ch-berhasil").textContent="HP petugas sudah mengirim, tetapi tidak ada barang yang dihitung di HP. ";o.querySelector("[data-terapkan]").textContent="Lanjut tanpa hasil HP";}
     cekHasilGambar();
   }catch(e){o.querySelector(".ch-isi").innerHTML='<p>'+esc(e.message||"Hasil Scanner gagal dimuat.")+'</p>';}
 }

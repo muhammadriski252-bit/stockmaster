@@ -37,4 +37,13 @@ describe('Cek Hasil Scanner', () => {
     expect(c('Ember')).toMatchObject({ asal: 'belum', fisik: null, selisih: null });
     expect(R.map(r => r.nama).slice(0, 2)).toEqual(['Dipan', 'Ember']); expect(R.at(-1).selisih).toBe(0);
   });
+  it('HP yang mengirim kosong tetap punya tombol lanjut, dan HP tidak bisa lagi mengirim kosong', () => {
+    const siap = new Function(src.match(/const cekHasilSiap=.*\n/)[0] + 'return cekHasilSiap;')();
+    const a = { id: 'a', sync_confirmed: true, pending_count: 0 };
+    expect(siap({ access: [a] })).toBe(1);
+    expect(siap({ access: [a], finalizedAccessIds: ['a'] })).toBe(0);
+    expect(siap({ access: [{ ...a, sync_confirmed: false }, { ...a, id: 'b', pending_count: 2 }] })).toBe(0);
+    const hp = readFileSync('scanner-phone.html', 'utf8'), f = hp.slice(hp.indexOf('async function finishScanner('));
+    expect(f.indexOf('!cekBaris().length')).toBeGreaterThan(0); expect(f.indexOf('!cekBaris().length')).toBeLessThan(f.indexOf('action:"finish"'));
+  });
 });
