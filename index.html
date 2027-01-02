@@ -1050,7 +1050,7 @@ function masterSupplierDetail(id){const x=S.suppliers.find(r=>r.id===id);if(!x)r
 const IF=[["alias","Nama alternatif"],["merek","Merek"],["varian","Varian"],["ukuran","Ukuran / kemasan"],["satuan","Satuan"],["catatan","Catatan pribadi"],["deskripsiPublik","Deskripsi publik (tampil di katalog)"]];
 const live=k=>(S[k]||(S[k]=[])).filter(x=>!x.del),KN={items:"barang",suppliers:"supplier",cats:"kategori",locs:"lokasi"},
 LF=[["kode","Kode lokasi"],["nama","Nama lokasi"],["jenis","Jenis"],["area","Area / ruangan"],["rak","Nomor rak"],["tingkat","Tingkat / posisi (opsional)"],["ket","Keterangan"],["kapasitas","Kapasitas maksimum (unit, opsional)"]];
-function audit(act,k,id,old,neu){(S.audit||(S.audit=[])).push({id:uid(),at:new Date().toISOString(),who:typeof AU!=="undefined"&&AU&&AU.email?AU.email+" · "+(AU.role==="pendamping"?"Pendamping":AU.role==="admin"?"Admin":"Belum terverifikasi"):"Lokal · belum masuk",role:typeof AU!=="undefined"&&AU?AU.role||"belum diverifikasi":"lokal",act,k,ref:id,old,neu})}
+function audit(act,k,id,old,neu){(S.audit||(S.audit=[])).push({id:uid(),at:new Date().toISOString(),who:typeof AU!=="undefined"&&AU&&AU.email?AU.email+" · "+(AU.role==="pendamping"?"Pendamping":AU.role==="admin"?"Admin":"Belum terverifikasi"):"Lokal · belum masuk",role:typeof AU!=="undefined"&&AU?AU.role||"belum diverifikasi":"lokal",act,k,ref:id,old:old==null?old:JSON.parse(JSON.stringify(old)),neu:neu==null?neu:JSON.parse(JSON.stringify(neu))})}
 /* Catatan lama memakai ID barang/sesi sebagai ID catatan, sehingga bentrok di server. Yang belum diterima server diberi ID baru. */
 function betulkanAudit(){(S.audit||[]).forEach(a=>{if(a.ref!==undefined)return;const r=SY.rev["audit|"+a.id];if(r&&r[1]===hsh(canon(a)))return;a.ref=a.id;a.id=uid();delete SY.conf["audit|"+a.ref]})}
 function acts(k,id){return `<button class="g" style="padding:2px 10px" onclick="editRec('${k}','${id}')">Edit</button> <button class="g" style="padding:2px 10px" onclick="delRec('${k}','${id}')">Hapus</button>`}
@@ -3067,11 +3067,18 @@ async function reconcileMaster(){
  });
  return changed;
 }
-async function push(){const todo=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key];if(!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
+/* Catatan audit di server tidak boleh diubah. Bila salinan di perangkat ikut berubah, pakai lagi isi asli dari server. */
+/* audit-asli:mulai */
+async function pulihkanAudit(L){let n=0;for(let i=0;i<L.length;i+=40){const rows=await(await api("/rest/v1/records?select=id,data,rev&kind=eq.audit&id=in.("+L.slice(i,i+40).map(t=>encodeURIComponent('"'+t.body.id+'"')).join(",")+")")).json();rows.forEach(r=>{place("audit",r.data);SY.rev["audit|"+r.id]=[r.rev,hsh(canon(r.data))];n++})}return n}
+/* audit-asli:selesai */
+let syTolak=[];
+async function push(){const todo=[],tolak=[];syTolak=[];local().forEach((o,key)=>{if(SY.conf[key]||pendamping()&&!["sos","photos","audit","scans"].includes(o.kind))return;const h=hsh(canon(o.x)),k=SY.rev[key];if(!k||k[1]!==h)todo.push({key,h,body:{kind:o.kind,id:o.id,data:o.x,base:k?k[0]:0}})});
  let bad=0;for(let i=0;i<todo.length;){const b=[];let size=0;while(i<todo.length&&b.length<300&&size<1e6){b.push(todo[i]);size+=JSON.stringify(todo[i].body).length;i++}
   const res=await(await api("/rest/v1/rpc/push_records",{method:"POST",body:JSON.stringify({p:b.map(t=>t.body)})})).json();
-  res.forEach((r,n)=>{const t=b[n];if(r.status==="ok")SY.rev[t.key]=[r.rev,t.h];else if(r.status==="conflict"&&r.data&&r.data.purged){buang(r.kind,r.id,r.data.del);SY.rev[t.key]=[r.rev,hsh(canon(r.data))]}else if(r.status==="conflict"&&t.body.data.purged)SY.rev[t.key]=[r.rev,hsh(canon(r.data))];else if(r.status==="conflict")SY.conf[t.key]={kind:r.kind,id:r.id,data:r.data,rev:r.rev};else bad++});
+  res.forEach((r,n)=>{const t=b[n];if(r.status==="ok")SY.rev[t.key]=[r.rev,t.h];else if(r.status==="conflict"&&r.data&&r.data.purged){buang(r.kind,r.id,r.data.del);SY.rev[t.key]=[r.rev,hsh(canon(r.data))]}else if(r.status==="conflict"&&t.body.data.purged)SY.rev[t.key]=[r.rev,hsh(canon(r.data))];else if(r.status==="conflict")SY.conf[t.key]={kind:r.kind,id:r.id,data:r.data,rev:r.rev};else{bad++;tolak.push(t)}});
   await put("sync",SY);syncProgress("Mengirim perubahan ke server",i.toLocaleString("id-ID")+" / "+todo.length.toLocaleString("id-ID")+" data")}
+ const au=tolak.filter(t=>t.body.kind==="audit");if(au.length){const n=await pulihkanAudit(au);bad-=n;if(n){save();await put("sync",SY)}}
+ const M=local();syTolak=tolak.filter(t=>{const o=M.get(t.key);return o&&SY.rev[t.key]?.[1]!==hsh(canon(o.x))}).map(t=>t.body.kind+" "+(t.body.data.nama||t.body.data.no||t.body.data.nomor||t.body.id));
  return bad}
 async function photoSync(){
  const list=S.photos||[],tasks=[];let done=0,bad=0;
@@ -3098,7 +3105,7 @@ async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syM
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
   if(cur==="Akun dan Pengaturan")render();syncProgress("Mengambil perubahan dari server");let ch=await pull();syncProgress("Memeriksa master barang & supplier");ch=await reconcileMaster()||ch;syncProgress("Memeriksa konflik data");ch=!!gabungKonflik()||ch;syncProgress("Menyiapkan pengiriman data");let bad=await push();if(gabungKonflik()){ch=true;syncProgress("Mengirim ulang hasil penyelesaian konflik");bad+=await push()}const pb=await photoSync(),nc=Object.keys(SY.conf).length;
   if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
-  syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
+  syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.${syTolak.length?" Ditolak server: "+syTolak.slice(0,3).join(", ")+(syTolak.length>3?" dan "+(syTolak.length-3)+" lainnya":"")+".":""}`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
   syState=bad||pb?"gagal":"ok";syAt=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   if(ch&&$("pal").hidden&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))render()}
  catch(e){syState="gagal";syMsg=e.status===401||e.status===403?"Akses ditolak. Akun ini belum diberi peran, atau perlu keluar lalu masuk lagi.":"Sinkronisasi gagal. Data aman di perangkat, dicoba lagi.";save();await put("sync",SY)}
@@ -3169,7 +3176,10 @@ function mergeSO(sid,lokal,server){
    a.locationCounts.forEach(x=>{const y=lm.get(x.locationId),xt=String(x.updatedAt||x.countedAt||""),yt=String(y?.updatedAt||y?.countedAt||"");if(!y){const z={...x};b.locationCounts.push(z);lm.set(z.locationId,z)}else if(xt>=yt)Object.assign(y,x)});
    b.temuNama=b.locationCounts.map(x=>x.locationName||x.locationCode||x.locationId).join(", ");
   }
-  if(a.batal)b.batal=a.batal});
+  if(a.batal)b.batal=a.batal;
+  /* jawaban selisih sebelum arsip: simpan dari kedua perangkat, yang terbaru berlaku */
+  if(Array.isArray(a.keputusanAdmin)&&a.keputusanAdmin.length){const kk=k=>[k.at,k.status,k.catatan].join("|"),ad=new Set((b.keputusanAdmin||[]).map(kk));
+   b.keputusanAdmin=[...(b.keputusanAdmin||[]),...a.keputusanAdmin.filter(k=>!ad.has(kk(k)))].sort((x,y)=>String(x.at).localeCompare(String(y.at)))}});
  /* Gabungkan progres posisi agar pekerjaan di perangkat lain tetap dapat dilanjutkan. */
  if(Array.isArray(lokal.positionChecks)&&lokal.positionChecks.length){
   if(!Array.isArray(out.positionChecks))out.positionChecks=[];
