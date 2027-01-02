@@ -152,7 +152,7 @@ details.extra[open] summary{margin-bottom:10px}
   <div id="saveMsg" class="status hidden" aria-live="polite"></div>
   <div class="scanner-tools"><button id="startCamera" class="secondary" type="button">Scan Barcode (Opsional)</button><button id="stopCamera" class="secondary" type="button" disabled>Matikan Kamera</button><button id="torchToggle" class="secondary" type="button" disabled>Lampu</button></div>
   <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Gunakan kamera untuk membaca barcode barang atau mengambil foto bukti kondisi.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
-  <details class="extra" id="photoDetails"><summary>Foto bukti kondisi (opsional)</summary><div id="photoBox" class="status"><p>Foto terkirim otomatis saat Anda menekan Kirim Hasil ke SO Utama. Sebelum itu foto bisa dihapus.</p><input id="photoInput" type="file" accept="image/*" capture="environment" multiple class="hidden"><button id="choosePhoto" type="button" class="secondary">Ambil / Pilih Foto</button><div id="photoDraftList"></div><button id="uploadPhoto" type="button" disabled>Kirim foto sekarang</button><div id="photoMsg" class="status hidden"></div></div></details>
+  <details class="extra" id="photoDetails"><summary>Foto bukti kondisi (opsional)</summary><div id="photoBox" class="status"><p>Foto terkirim otomatis. Sebelum hasil dikirim ke SO Utama, foto masih bisa dihapus atau diganti.</p><input id="photoInput" type="file" accept="image/*" capture="environment" multiple class="hidden"><button id="choosePhoto" type="button" class="secondary">Ambil / Pilih Foto</button><div id="photoDraftList"></div><button id="uploadPhoto" type="button" disabled>Kirim ulang foto</button><div id="photoMsg" class="status hidden"></div></div></details>
   <details class="extra"><summary>Fitur pemindaian tambahan</summary><label>Barcode dari foto</label><input id="barcodePhoto" type="file" accept="image/*" capture="environment"><div id="barcodePhotoMsg" class="status hidden"></div><label>Baca teks label (OCR)</label><input id="labelOCRPhoto" type="file" accept="image/*" capture="environment"><div id="labelOCRMsg" class="status hidden"></div></details>
   <button id="finishScanner" type="button" onclick="finishScanner()">Kirim Hasil ke SO Utama</button><button class="secondary" id="disconnect">Keluar dari Scanner</button>
   <div id="legacyControls" class="hidden"><div id="supplierScope"></div><div id="categoryInfo"></div><input id="barcodeScan"><details id="manualPicker" class="hidden"><summary>Cari / hitung barang tanpa barcode</summary><p>Isi Jumlah fisik lalu tekan Simpan Hitungan Manual. Fitur lama tetap tersedia untuk kompatibilitas.</p></details><b id="selectedName"></b><div id="systemStock"></div><input id="qty" type="number" value="0"><button id="undoScan" type="button" disabled>Undo</button><input id="serviceQty" type="number" value="0"><select id="condition"><option>Normal</option><option>Kemasan rusak</option><option>Barang rusak</option><option>Tidak lengkap</option><option>Perlu pemeriksaan</option></select><input id="partial" type="checkbox"><input id="outsideWarehouse" type="checkbox"><input id="note"><button id="save" type="button" disabled>Simpan</button><button id="showAdditional" type="button">Tambah barang temuan</button><input id="additionalName"><input id="additionalCode"><button id="useAdditional" type="button">Gunakan</button><button id="cancelAdditional" type="button">Batal</button><div id="additionalForm"></div></div>
@@ -162,8 +162,9 @@ details.extra[open] summary{margin-bottom:10px}
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 const API="https://copeqjhyjlgemsjozkft.supabase.co/functions/v1/scanner-access";
+const HAPUS_FOTO=API.replace(/scanner-access$/,"scanner-photo-delete");
 const KEY="sb_publishable_3yb3sXltFGHLjBnkWbbsYA_sAVoX_LR";
-let code="",ctx=null,selected=null,cameraControls=null,cameraStream=null,lastCameraCode="",lastCameraAt=0,cameraLocked=false,cameraMissSince=0,cameraScanMode="item",additionalMode=false,lastSavedItemKey="",lastSavedLocationId="",lastSavedItemId="",photoDrafts=[],heartbeatTimer=null,scannerFinished=false,scanSaveChain=Promise.resolve();window.photoDataUrl="";window.flushScanSaves=()=>scanSaveChain;
+let code="",ctx=null,selected=null,cameraControls=null,cameraStream=null,lastCameraCode="",lastCameraAt=0,cameraLocked=false,cameraMissSince=0,cameraScanMode="item",additionalMode=false,lastSavedItemKey="",lastSavedLocationId="",lastSavedItemId="",photoDrafts=[],photoSent=[],photoGanti="",heartbeatTimer=null,scannerFinished=false,scanSaveChain=Promise.resolve();window.photoDataUrl="";window.flushScanSaves=()=>scanSaveChain;
 const $=id=>document.getElementById(id);
 const OFFLINE_DB="stockmaster-scanner-offline-v2";
 function offlineOpen(){
@@ -194,12 +195,12 @@ async function restoreOfflineQueue(){
 }
 async function persistOfflinePhotos(){
  if(!ctx?.so?.id)return;
- await offlinePut("photos:"+ctx.so.id,{drafts:photoDrafts,target:{itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId}});
+ await offlinePut("photos:"+ctx.so.id,{drafts:photoDrafts,sent:photoSent,target:{itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId}});
 }
 async function restoreOfflinePhotos(){
  if(!ctx?.so?.id)return;
  const saved=await offlineGet("photos:"+ctx.so.id);if(!saved)return;
- photoDrafts=Array.isArray(saved.drafts)?saved.drafts:[];
+ photoDrafts=Array.isArray(saved.drafts)?saved.drafts:[];photoSent=Array.isArray(saved.sent)?saved.sent:[];
  const t=saved.target||{},item=ctx.items?.find(x=>String(x.id)===String(t.itemId));
  if(item&&t.locationId&&photoDrafts.length){selected=item;lastSavedItemId=item.id;lastSavedItemKey=t.itemKey||("item:"+item.id);lastSavedLocationId=t.locationId;$("photoDetails").open=true;$("photoBox").classList.remove("hidden");}
  renderPhotoDrafts();
@@ -211,7 +212,7 @@ function newPhotoId(){
 
 /* Sinyal yang menggantung diputus supaya antrean tidak macet selamanya; dianggap koneksi putus, jadi datanya tetap di antrean HP. */
 async function call(body){const putus=new AbortController(),batas=setTimeout(()=>putus.abort(),body.action==="photo"?90000:25000);try{return await callKirim(body,putus.signal)}catch(e){if(putus.signal.aborted)throw new TypeError("Koneksi terlalu lambat");throw e}finally{clearTimeout(batas)}}
-async function callKirim(body,signal){const res=await fetch(API,{method:"POST",signal,headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify({...body,code})});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw Error(data.message||"Permintaan gagal");return data}
+async function callKirim(body,signal){const res=await fetch(body.action==="photo_delete"?HAPUS_FOTO:API,{method:"POST",signal,headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+KEY},body:JSON.stringify({...body,code})});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw Error(data.message||"Permintaan gagal");return data}
 function msg(id,text){$(id).textContent=text;$(id).classList.remove("hidden")}
 function scannerSuccessFeedback(){try{if("vibrate" in navigator)navigator.vibrate([70,35,90])}catch(e){}try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){const audio=new AudioCtx();const play=(at,duration,frequency)=>{const osc=audio.createOscillator(),gain=audio.createGain();osc.type="sine";osc.frequency.value=frequency;gain.gain.setValueAtTime(0.0001,audio.currentTime+at);gain.gain.exponentialRampToValueAtTime(0.12,audio.currentTime+at+0.01);gain.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+at+duration);osc.connect(gain);gain.connect(audio.destination);osc.start(audio.currentTime+at);osc.stop(audio.currentTime+at+duration)};play(0,0.09,880);play(0.12,0.1,1175);setTimeout(()=>audio.close().catch(()=>{}),400)}}catch(e){}}
 function pendingKey(){return "stockmaster_scanner_pending_v1:"+String(ctx?.so?.id||"")}
@@ -236,8 +237,46 @@ async function fotoSebelumKirim(){
 }
 function fotoJumlah(itemId){const sama=x=>String(x.itemId)===String(itemId)&&!x.deletedAt;return photoDrafts.filter(sama).length+(ctx?.stagedEntries||[]).filter(sama).reduce((n,x)=>n+(Array.isArray(x.photos)?x.photos.length:0),0)}
 function fotoTanda(){document.querySelectorAll("#items [data-foto]").forEach(e=>{const n=fotoJumlah(e.dataset.foto);e.textContent=n?n+" foto":"";e.hidden=!n})}
+function fotoBaris(p){return(ctx?.stagedEntries||[]).find(x=>String(x.itemKey)===String(p.itemKey)&&String(x.locationId)===String(p.locationId)&&!x.deletedAt)}
+/* Foto yang sudah di server dihapus di sana dulu; kalau gagal, foto tetap ada di layar. */
+async function fotoHapus(id){
+ if(scannerFinished)return false;
+ const d=photoDrafts.findIndex(p=>p.id===id);
+ if(d>=0){photoDrafts.splice(d,1);await persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg","Foto dihapus.");return true}
+ const p=photoSent.find(x=>x.id===id);if(!p)return false;
+ if(!navigator.onLine){msg("photoMsg","Foto ini sudah di server. Sambungkan internet untuk menghapusnya.");return false}
+ msg("photoMsg","Menghapus foto…");
+ try{await call({action:"photo_delete",photoId:id,locationId:p.locationId,itemKey:p.itemKey})}catch(e){msg("photoMsg","Foto belum terhapus. "+e.message);return false}
+ photoSent=photoSent.filter(x=>x.id!==id);const b=fotoBaris(p);if(b&&Array.isArray(b.photos))b.photos=b.photos.filter(x=>x.id!==id);
+ await persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg","Foto dihapus.");return true;
+}
+/* Foto lama baru dihapus setelah foto pengganti siap. */
+async function fotoGantiDengan(id,dataUrl){
+ const p=photoSent.concat(photoDrafts).find(x=>x.id===id);if(!p||scannerFinished)return false;
+ if(!await fotoHapus(id))return false;
+ photoDrafts.push({id:newPhotoId(),dataUrl,itemId:p.itemId,itemKey:p.itemKey,locationId:p.locationId,name:p.name});await persistOfflinePhotos();renderPhotoDrafts();return true;
+}
+/* Satu pengiriman pada satu waktu; yang dihapus selagi terkirim ikut dihapus di server. */
+let fotoJalan=null;
+function syncPendingPhotos(){return fotoJalan||(fotoJalan=fotoKirim().finally(()=>{fotoJalan=null}))}
+async function fotoKirim(){
+ if(!ctx||!navigator.onLine||!photoDrafts.length)return 0;
+ let sent=0;
+ while(photoDrafts.length){
+  const p=photoDrafts[0];
+  try{
+   const result=await call({action:"photo",clientPhotoId:p.id,locationId:p.locationId||lastSavedLocationId,itemKey:p.itemKey||lastSavedItemKey,mime:"image/jpeg",imageBase64:p.dataUrl,kind:"Bukti kondisi",name:p.name||selected?.nama||""});
+   const i=photoDrafts.findIndex(x=>x.id===p.id),row=fotoBaris(p);
+   if(i>=0)photoDrafts.splice(i,1);photoSent.push(p);sent++;
+   if(result?.photo&&row){row.photos=Array.isArray(row.photos)?row.photos:[];if(!row.photos.some(x=>x.id===result.photo.id))row.photos.push(result.photo)}
+   if(i<0)await fotoHapus(p.id);
+   await persistOfflinePhotos();renderPhotoDrafts();
+  }catch(err){await persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto belum terkirim, aman di HP dan dicoba lagi otomatis. "+err.message);return sent}
+ }
+ msg("photoMsg",sent+" foto berhasil disimpan di server. Masih bisa dihapus atau diganti sebelum hasil dikirim.");return sent;
+}
 /* foto-otomatis:selesai */
-async function finishScanner(lewati){if(!ctx)return;if(scannerFinished)return msg("saveMsg","Hasil sudah dikirim ke SO Utama. Hubungi Admin jika perlu pemeriksaan ulang.");if($("finishScanner").disabled)return;if(!navigator.onLine)return msg("saveMsg","HP sedang offline. Hitungan aman di HP. Sambungkan internet, lalu tekan Kirim lagi.");const namaTombol=$("finishScanner").textContent;$("finishScanner").disabled=true;$("finishScanner").textContent="Mengirim…";msg("saveMsg","Mengirim hasil… Jangan tutup halaman ini.");try{await flushPhysicalSaves();await scanSaveChain;await syncPending();const remaining=pendingRows().length;if(remaining){$("finishScanner").disabled=false;return msg("saveMsg","Masih ada "+remaining+" hitungan yang belum terkirim"+(kirimGagal?" ("+kirimGagal+")":"")+". Data aman di HP. Coba tekan Kirim lagi.")}if(lewati!==true&&await cekPerlu()){$("finishScanner").disabled=false;return}$("cekKirim").classList.add("hidden");if(!await fotoSebelumKirim()){$("finishScanner").disabled=false;return}$("belumSaja").classList.add("hidden");await call({action:"finish",pendingCount:0});scannerFinished=true;if(heartbeatTimer)clearInterval(heartbeatTimer);await stopCamera();$("save").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("finishScanner").disabled=true;$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;$("location").disabled=true;msg("saveMsg","Pengiriman selesai dan sinkronisasi sudah dikonfirmasi. Hasil pemeriksaan tersedia untuk Admin di aplikasi utama. Petugas tidak dapat mengoreksi hasil.");}catch(e){$("finishScanner").disabled=false;msg("saveMsg",(e.message||"Konfirmasi sinkronisasi gagal")+". Coba tekan Kirim lagi.")}finally{if(!scannerFinished)$("finishScanner").textContent=namaTombol}}
+async function finishScanner(lewati){if(!ctx)return;if(scannerFinished)return msg("saveMsg","Hasil sudah dikirim ke SO Utama. Hubungi Admin jika perlu pemeriksaan ulang.");if($("finishScanner").disabled)return;if(!navigator.onLine)return msg("saveMsg","HP sedang offline. Hitungan aman di HP. Sambungkan internet, lalu tekan Kirim lagi.");const namaTombol=$("finishScanner").textContent;$("finishScanner").disabled=true;$("finishScanner").textContent="Mengirim…";msg("saveMsg","Mengirim hasil… Jangan tutup halaman ini.");try{await flushPhysicalSaves();await scanSaveChain;await syncPending();const remaining=pendingRows().length;if(remaining){$("finishScanner").disabled=false;return msg("saveMsg","Masih ada "+remaining+" hitungan yang belum terkirim"+(kirimGagal?" ("+kirimGagal+")":"")+". Data aman di HP. Coba tekan Kirim lagi.")}if(lewati!==true&&await cekPerlu()){$("finishScanner").disabled=false;return}$("cekKirim").classList.add("hidden");if(!await fotoSebelumKirim()){$("finishScanner").disabled=false;return}$("belumSaja").classList.add("hidden");await call({action:"finish",pendingCount:0});scannerFinished=true;photoSent=[];persistOfflinePhotos();renderPhotoDrafts();if(heartbeatTimer)clearInterval(heartbeatTimer);await stopCamera();$("save").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("finishScanner").disabled=true;$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;$("location").disabled=true;msg("saveMsg","Pengiriman selesai dan sinkronisasi sudah dikonfirmasi. Hasil pemeriksaan tersedia untuk Admin di aplikasi utama. Petugas tidak dapat mengoreksi hasil.");}catch(e){$("finishScanner").disabled=false;msg("saveMsg",(e.message||"Konfirmasi sinkronisasi gagal")+". Coba tekan Kirim lagi.")}finally{if(!scannerFinished)$("finishScanner").textContent=namaTombol}}
 /* cek-kirim:mulai */
 /* Sebelum hasil dikirim: ingatkan barang yang belum dihitung, dan minta satu kali hitung ulang untuk yang berbeda dari sistem. */
 let hanyaBelum=false;
@@ -474,37 +513,29 @@ async function preparePhoto(file){
 function photoTargetReady(){return !!(selected&&lastSavedItemKey&&lastSavedLocationId&&lastSavedItemId===selected.id&&lastSavedLocationId===$("location").value)}
 function renderPhotoDrafts(){
  const box=$("photoDraftList");if(!box)return;
- box.innerHTML=photoDrafts.map((p,i)=>'<div class="review-row"><img src="'+p.dataUrl+'" alt="Pratinjau foto '+(i+1)+'" style="width:100%;max-height:190px;object-fit:contain;border-radius:9px"><div class="meta"><b>'+esc(p.name||"Barang")+'</b><br>Terkirim otomatis saat hasil dikirim</div><button type="button" class="secondary" data-photo-remove="'+i+'">Hapus foto</button></div>').join("");
- box.querySelectorAll("[data-photo-remove]").forEach(btn=>btn.addEventListener("click",()=>{photoDrafts.splice(Number(btn.dataset.photoRemove),1);persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg","Foto dihapus. "+(photoDrafts.length?photoDrafts.length+" foto masih tersimpan di HP.":"Tidak ada foto tersisa."))}));
+ const L=photoSent.map(p=>[p,"Terkirim"]).concat(photoDrafts.map(p=>[p,"Menunggu terkirim"]));
+ box.innerHTML=L.map(([p,t])=>'<div class="review-row foto-kartu"><img src="'+p.dataUrl+'" alt="Foto '+esc(p.name||"barang")+'"><div class="foto-isi"><b>'+esc(p.name||"Barang")+'</b><span class="item-status" data-ok="'+(t==="Terkirim"?1:"")+'">'+t+'</span>'+(scannerFinished?"":'<div class="foto-aksi"><button type="button" class="secondary" data-photo-ganti="'+esc(p.id)+'">Ganti</button><button type="button" class="secondary" data-photo-remove="'+esc(p.id)+'">Hapus</button></div>')+'</div></div>').join("");
+ box.querySelectorAll("[data-photo-remove]").forEach(btn=>btn.addEventListener("click",()=>{btn.disabled=true;fotoHapus(btn.dataset.photoRemove).then(ya=>{if(!ya)btn.disabled=false})}));
+ box.querySelectorAll("[data-photo-ganti]").forEach(btn=>btn.addEventListener("click",()=>{photoGanti=btn.dataset.photoGanti;$("photoInput").click()}));
+ $("uploadPhoto").classList.toggle("hidden",!photoDrafts.length);
  $("uploadPhoto").disabled=!photoDrafts.length;fotoTanda();
 }
-$("choosePhoto").onclick=()=>{if(!photoTargetReady())return msg("photoMsg","Pilih barang dan lokasi, lalu simpan hitungan terlebih dahulu.");$("photoInput").click()};
+$("choosePhoto").onclick=()=>{photoGanti="";if(!photoTargetReady())return msg("photoMsg","Pilih barang dan lokasi, lalu simpan hitungan terlebih dahulu.");$("photoInput").click()};
 $("photoInput").onchange=async e=>{
  const files=Array.from(e.target.files||[]);if(!files.length)return;
+ const ganti=photoGanti;photoGanti="";
+ if(ganti){try{if(await fotoGantiDengan(ganti,await preparePhoto(files[0])))await syncPendingPhotos()}catch(err){msg("photoMsg",err.message)}finally{e.target.value=""}return}
  if(!photoTargetReady()){msg("photoMsg","Target foto berubah. Simpan hitungan barang pada lokasi aktif terlebih dahulu.");e.target.value="";return}
  $("choosePhoto").disabled=true;
- try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:newPhotoId(),dataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""})}await persistOfflinePhotos();renderPhotoDrafts();msg("photoMsg",photoDrafts.length+" foto tersimpan di HP. Terkirim otomatis saat hasil dikirim. Salah foto? Tekan Hapus foto.")}
+ try{for(const file of files){const dataUrl=await preparePhoto(file);photoDrafts.push({id:newPhotoId(),dataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""})}await persistOfflinePhotos();renderPhotoDrafts();if(navigator.onLine){msg("photoMsg","Mengirim foto…");await scanSaveChain;await syncPendingPhotos()}else msg("photoMsg","Foto aman di HP. Terkirim otomatis saat internet kembali.")}
  catch(err){msg("photoMsg",err.message)}
  finally{$("choosePhoto").disabled=false;e.target.value=""}
 };
-async function syncPendingPhotos(){
- if(!ctx||!navigator.onLine||!photoDrafts.length)return 0;
- let sent=0;
- while(photoDrafts.length){
-  const p=photoDrafts[0];
-  try{
-   const result=await call({action:"photo",clientPhotoId:p.id,locationId:p.locationId||lastSavedLocationId,itemKey:p.itemKey||lastSavedItemKey,mime:"image/jpeg",imageBase64:p.dataUrl,kind:"Bukti kondisi",name:p.name||selected?.nama||""});
-   photoDrafts.shift();sent++;await persistOfflinePhotos();renderPhotoDrafts();
-   if(result?.photo&&ctx?.stagedEntries){const row=ctx.stagedEntries.find(x=>String(x.itemKey)===String(p.itemKey)&&String(x.locationId)===String(p.locationId)&&!x.deletedAt);if(row){row.photos=Array.isArray(row.photos)?row.photos:[];if(!row.photos.some(x=>x.id===result.photo.id))row.photos.push(result.photo)}}fotoTanda();
-  }catch(err){await persistOfflinePhotos();msg("photoMsg",sent+" foto terkonfirmasi tersimpan; "+photoDrafts.length+" masih antre. "+err.message);return sent}
- }
- await persistOfflinePhotos();msg("photoMsg",sent+" foto berhasil disimpan dan dikonfirmasi server.");return sent;
-}
 $("uploadPhoto").onclick=async()=>{
  if(!photoDrafts.length&&window.photoDataUrl&&photoTargetReady())photoDrafts.push({id:newPhotoId(),dataUrl:window.photoDataUrl,itemId:lastSavedItemId,itemKey:lastSavedItemKey,locationId:lastSavedLocationId,name:selected?.nama||""});
  if(!photoDrafts.length)return msg("photoMsg","Ambil foto terlebih dahulu.");
  await persistOfflinePhotos();
- if(!navigator.onLine){renderPhotoDrafts();return msg("photoMsg","Foto memerlukan koneksi internet untuk dikirim. "+photoDrafts.length+" foto aman di HP dan terkirim otomatis saat hasil dikirim.");}
+ if(!navigator.onLine){renderPhotoDrafts();return msg("photoMsg","Foto memerlukan koneksi internet untuk dikirim. "+photoDrafts.length+" foto aman di HP dan terkirim otomatis saat internet kembali.");}
  $("uploadPhoto").disabled=true;$("choosePhoto").disabled=true;
  try{await syncPendingPhotos()}finally{$("uploadPhoto").disabled=!photoDrafts.length;$("choosePhoto").disabled=false}
 };
@@ -713,7 +744,7 @@ $("connect").onclick=async()=>{
   $("access").classList.add("hidden");$("work").classList.remove("hidden");$("locationScanQuick").textContent="Scan QR rak";renderItems();
   await restoreOfflineQueue();await restoreOfflinePhotos();
   if(offline){msg("saveMsg","MODE OFFLINE AKTIF · Data sesi tersimpan di perangkat. Hitungan dan foto akan masuk antrean lokal sampai koneksi kembali. SO utama tetap belum berubah.");cameraScanMode="item";return}
-  await syncPending();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
+  await syncPending();await syncPendingPhotos();await scannerHeartbeat();if(heartbeatTimer)clearInterval(heartbeatTimer);if(!scannerFinished)heartbeatTimer=setInterval(scannerHeartbeat,30000);
   if(scannerFinished){$("belumSaja").classList.add("hidden");$("finishScanner").disabled=true;$("finishScanner").textContent="Terkirim ke SO Utama";$("items").classList.add("hidden");$("search").classList.add("hidden");$("category").classList.add("hidden");$("startCamera").disabled=true;$("locationScanQuick").disabled=true;$("location").disabled=true;msg("saveMsg","Hasil pemeriksaan sudah dikirim. Admin akan memeriksa dan melakukan koreksi melalui aplikasi utama.")}else cameraScanMode="item"
  }catch(e){msg("accessMsg",e.message)}
 };
@@ -728,7 +759,7 @@ if(sharedScannerCode){
   $("connect").click();
 }
 
-$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("location").onchange=rakGanti;$("tanpaRak").onclick=rakTanpa;$("items").addEventListener("click",e=>{if(e.target.closest("[data-foto]")){$("photoDetails").open=true;$("photoBox").classList.remove("hidden");return $("photoDetails").scrollIntoView({block:"start"})}if(e.target.closest(".item-row"))rakMinta()});let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
+$("petugas").addEventListener("input",e=>{try{localStorage.setItem("stockmaster_scanner_petugas",e.target.value.slice(0,60))}catch{}});$("startCamera").onclick=()=>startCamera("item");$("stopCamera").onclick=stopCamera;$("torchToggle").onclick=toggleTorch;$("locationScanQuick").onclick=()=>setLocationScanMode(true);$("barcodePhoto").addEventListener("change",async e=>{try{await readBarcodePhoto(e.target.files?.[0])}finally{e.target.value=""}});$("labelOCRPhoto").addEventListener("change",async e=>{try{await readLabelOCR(e.target.files?.[0])}finally{e.target.value=""}});window.addEventListener("online",async()=>{await scanSaveChain;await syncPending();await syncPendingPhotos();await scannerHeartbeat()});window.addEventListener("pagehide",()=>{if(heartbeatTimer)clearInterval(heartbeatTimer);stopCamera()});$("category").onchange=renderItems;$("location").onchange=rakGanti;$("tanpaRak").onclick=rakTanpa;$("items").addEventListener("click",e=>{if(e.target.closest("[data-foto]")){$("photoDetails").open=true;$("photoBox").classList.remove("hidden");return $("photoDetails").scrollIntoView({block:"start"})}if(e.target.closest(".item-row"))rakMinta()});let itemSearchTimer=0;$("search").oninput=()=>{clearTimeout(itemSearchTimer);itemSearchTimer=setTimeout(renderItems,160)};
 $("belumSaja").onclick=()=>cekHanyaBelum(!hanyaBelum);$("cekKirim").addEventListener("click",e=>{const b=e.target.closest("[data-cek]");if(b)cekKlik(b.dataset.cek)});
 $("items").addEventListener("input",e=>{const input=e.target.closest("[data-qty-for]");if(input)schedulePhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
 $("items").addEventListener("change",e=>{const input=e.target.closest("[data-qty-for]");if(input)commitPhysicalSave(input.dataset.qtyFor,input.value,input.dataset.locationFor)});
