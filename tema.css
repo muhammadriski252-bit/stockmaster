@@ -367,3 +367,6 @@ html:not(#_):not(#__):not(#___):not(#____) .dash-mini>button.sb-angka:hover{bord
 html:not(#_):not(#__):not(#___):not(#____) .sb-sku{display:inline!important;width:auto!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important;color:#1d4fa8!important;font:inherit!important}
 .bk-beda{margin-top:4px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .bk-nama{font-size:inherit}
+/* Daftar pilihan: latar dan huruf selalu ditentukan berpasangan supaya terbaca di semua menu. */
+html:not(#_):not(#__):not(#___) select :is(option,optgroup){background-color:#fff!important;color:#1f2a44!important}
+html:not(#_):not(#__):not(#___) select option:disabled{color:#6b7690!important}
