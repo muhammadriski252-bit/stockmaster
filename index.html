@@ -3213,7 +3213,7 @@ async function sync(){if(syBusy||!AU||!db||lock)return;if(!navigator.onLine){syM
   const nextScope="u:"+AU.uid+":"+verifiedRole;if(nextScope!==storageScope){AU.role=verifiedRole;storageScope=nextScope;await put("auth",AU);if(verifiedRole==="admin")await migrateLegacyForAdmin(AU.uid);SY=freshSync();await load();SY=await getK("sync")||freshSync();render()}else{AU.role=verifiedRole;await put("auth",AU)}
   betulkanAudit();const antre=new Set(S.queue.map(q=>q.id));
   /* Perbarui panel agar peran hasil verifikasi server langsung terlihat, bukan peran cache sebelum sinkronisasi. */
-  if(cur==="Akun dan Pengaturan")render();syncProgress("Mengambil perubahan dari server");let ch=await pull();if(verifiedRole==="admin")ch=tanpaRakBuat()||ch;syncProgress("Memeriksa master barang & supplier");ch=await reconcileMaster()||ch;syncProgress("Memeriksa konflik data");ch=!!gabungKonflik()||ch;syncProgress("Menyiapkan pengiriman data");let bad=await push();if(gabungKonflik()){ch=true;syncProgress("Mengirim ulang hasil penyelesaian konflik");bad+=await push()}const pb=await photoSync(),nc=Object.keys(SY.conf).length;
+  if(cur==="Akun dan Pengaturan")render();syncProgress("Mengambil perubahan dari server");let ch=await pull();if(verifiedRole==="admin"){ch=tanpaRakBuat()||ch;ch=!!soSisaBersih()||ch}syncProgress("Memeriksa master barang & supplier");ch=await reconcileMaster()||ch;syncProgress("Memeriksa konflik data");ch=!!gabungKonflik()||ch;syncProgress("Menyiapkan pengiriman data");let bad=await push();if(gabungKonflik()){ch=true;syncProgress("Mengirim ulang hasil penyelesaian konflik");bad+=await push()}const pb=await photoSync(),nc=Object.keys(SY.conf).length;
   if(!bad&&!pb&&!nc)S.queue.forEach(q=>{if(antre.has(q.id))q.status="Tersinkronisasi"});save();await put("sync",SY);
   syMsg=nc?`${nc} konflik perlu diselesaikan`:bad||pb?`Sinkronisasi gagal untuk ${bad} data, ${pb} foto. Dicoba lagi.${syTolak.length?" Ditolak server: "+syTolak.slice(0,3).join(", ")+(syTolak.length>3?" dan "+(syTolak.length-3)+" lainnya":"")+".":""}`:"Tersinkronisasi "+new Date().toLocaleTimeString("id-ID");
   syState=bad||pb?"gagal":"ok";syAt=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -3540,6 +3540,11 @@ function soBuang(id){
  o.foto.forEach(f=>{put("ph:"+f.id,null);put("th:"+f.id,null)});
  [["notes",o.catatan],["scans",o.scan],["pairs",o.pasangan],["photos",o.foto]].forEach(([k,L])=>L.forEach(x=>buang(k,rid(x))));
  buang("sos",id);return o;
+}
+/* Sisa milik SO yang sudah dihapus permanen, misalnya dihapus dari perangkat yang masih memakai versi lama. Hanya SO yang punya nisan. */
+function soSisaBersih(){
+ let n=0;(S.purged||[]).filter(t=>t.kind==="sos"&&!(S.sos||[]).some(s=>s.id===t.id)).forEach(t=>{const o=soIkutan(t.id),j=o.catatan.length+o.scan.length+o.pasangan.length+o.foto.length;if(j){soBuang(t.id);n+=j}});
+ return n;
 }
 /* hapus-so:selesai */
 function ketHapusPermanen(k,id){
