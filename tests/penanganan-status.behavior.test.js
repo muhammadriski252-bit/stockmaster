@@ -7,7 +7,7 @@ const blok = html.slice(html.indexOf('/* penanganan-status:mulai */'), html.inde
 const S_ = 'Retur/Service ke supplier', G_ = 'Retur/Service ke gudang';
 const jalan = (S, kode, beda = {}) => {
   const total = p => ({ sisa: p.rows.reduce((n, r) => n + (r.sel > 0 ? r.jumlah : -r.jumlah), 0) });
-  const ctx = { S: { notes: [], pairs: [], ...S }, audit: () => {}, save: () => {}, render: () => {}, toast: () => {}, selUsul: () => {}, pendamping: () => false,
+  const ctx = { S: { notes: [], pairs: [], ...S }, audit: () => {}, save: () => {}, render: () => {}, toast: () => {}, selUsul: () => {}, ui: {}, $: () => null, pendamping: () => false,
     ask: (t, ya) => { ctx.tanya = t; ya(); }, isSel: n => n.jenis === 'Selisih barang', sg: x => (x > 0 ? '+' : '') + x, pairTotal: total, pairStale: () => [],
     PR: () => ctx.S.pairs, srcOne: k => (k in (beda.sel || {}) ? { key: k, sel: beda.sel[k] } : null),
     freeOf: s => Math.abs(s.sel) - ctx.S.pairs.filter(p => !p.del).flatMap(p => p.rows).filter(r => r.key === s.key).reduce((n, r) => n + r.jumlah, 0) };
@@ -56,5 +56,26 @@ describe('status Penanganan Barang', () => {
   });
   it('jumlah selisih dari SO tidak bisa diubah dari formulir', () => {
     expect(html).toContain('x.sourceSOId&&pm?x.jumlah:');
+  });
+});
+
+describe('daftar Penanganan Barang yang ringkas', () => {
+  const notes = () => [{ id: 'a', jenis: 'Selisih barang', nama: 'A', jumlah: 2, status: 'Baru' }, { id: 'b', jenis: 'Selisih barang', nama: 'B', jumlah: -3, status: 'Diproses' }, { id: 'c', jenis: 'Barang rusak', nama: 'C', jumlah: 9, status: 'Selesai' }];
+  it('menutup hanya catatan yang dicentang dan masih terbuka', () => {
+    const a = jalan({ notes: notes() }, "ui.ntCek=new Set(['a','c']);noteTutupBanyak()");
+    expect(a.S.notes.map(n => n.status)).toEqual(['Selesai', 'Diproses', 'Selesai']);
+    expect(a.S.notes[2].tutupManual).toBeUndefined();
+    expect(a.tanya).toContain('1 catatan');
+  });
+  it('angka plus dan minus tidak tercampur dengan unit rusak', () => {
+    expect({ ...jalan({ notes: notes() }, 'noteRingkas(S.notes)').hasil }).toEqual({ plus: 2, minus: 3 });
+  });
+  it('memisahkan yang belum selesai, selesai, dan semua', () => {
+    const n = k => jalan({ notes: notes() }, `ui.nfb='${k}';S.notes.filter(noteBagian).length`).hasil;
+    expect([n('belum'), n('selesai'), n('')]).toEqual([2, 1, 3]);
+  });
+  it('tetap menyediakan semua aksi baris', () => {
+    const f = html.slice(html.indexOf('function noteRows()'), html.indexOf('function noteOpen('));
+    ['riwayat(', 'arcBuka(', 'notePhotos(', 'noteDel(', 'noteRestoreDamaged(', 'noteBox(', 'noteReturn(', 'selUsul('].forEach(k => expect(f).toContain(k));
   });
 });

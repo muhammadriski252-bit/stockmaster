@@ -445,3 +445,15 @@ html:not(#_):not(#__):not(#___) body:has(#belumSaja) #work.tanpa-rak .item-row :
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .location-row,html:not(#_):not(#__):not(#___) body:has(#belumSaja) .saring-hp{grid-template-columns:minmax(0,1fr)!important}
 html:not(#_):not(#__):not(#___) body:has(#belumSaja) .item-row{grid-template-columns:minmax(0,1fr) 64px 40px!important}
 }
+
+/* Penanganan Barang: lipatan, pilihan bagian, dan aksi ringkas */
+html:not(#_):not(#__) #main .pn-menu>.tile:first-child{grid-column:1/-1!important}
+.pn-lipat{margin:0 0 10px}.pn-lipat>*{box-sizing:border-box}
+.pn-lipat>summary,.pn-aksi summary{cursor:pointer;font-weight:600;font-size:13px;min-height:36px;display:inline-flex;align-items:center;gap:6px;color:#2f5fc4}
+.pn-lipat>summary::after,.pn-aksi summary::after{content:"▾"}.pn-lipat[open]>summary::after,.pn-aksi details[open] summary::after{content:"▴"}
+.pn-chip{gap:8px;margin:0 0 10px}.pn-banyak{justify-content:space-between;margin:0 0 8px}
+.pn-banyak label,.pn-cek{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+html:not(#_):not(#__) :is(.pn-banyak,.pn-cek,#nt_items) input[type=checkbox]{width:20px!important;height:20px;flex:none;margin:0}
+.pn-aksi details>div{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+html:not(#_):not(#__):not(#___) #main button.pn-sup{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:4px;text-align:left;border-radius:18px!important;white-space:normal;height:auto!important;padding:14px 16px!important}
+html:not(#_):not(#__):not(#___) #main button.pn-sup :is(small,span,.mu){color:var(--mu)!important}
