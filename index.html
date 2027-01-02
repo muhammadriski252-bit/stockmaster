@@ -2610,11 +2610,11 @@ function bukuBox(){
  if(pendamping())return;const b=bukuMuat(),p=$("pal"),pil=(k,v)=>`<button type="button" class="${b[k]===v?"":"g"}" aria-pressed="${b[k]===v}" onclick="bukuAtur('${k}','${v}')">${v}</button>`;
  const mau=typeof innerWidth==="number"&&innerWidth>700?5:1;while(b.baris.length<mau||barisTerisi(b.baris.at(-1)))b.baris.push(barisBaru());
  const riw=[...new Set((S.notes||[]).filter(n=>!n.del&&n.jenis===GUD).map(n=>n.kerusakan).filter(Boolean))].slice(-30);
- p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb pn-buku bt"><div class="bt-atas"><b>Catat retur dari buku</b><span class="mu">Isi ke bawah seperti di buku. Simpan sekali di akhir.</span></div>
+ p.hidden=false;p.onclick=null;p.innerHTML=`<div class="pb pn-buku bt"><div class="bt-atas"><b>Catat retur dari buku</b><span class="mu">Pilihan di bawah ini untuk semua baris. Ada yang beda? Tekan tombol di barisnya.</span></div>
 <div class="bt-umum"><label>Tanggal<input id="bk_tgl" type="date" max="${day(Date.now())}" value="${esc(b.tanggal)}" onchange="BK.tanggal=this.value;bukuSimpanDraf();bukuInfoSemua()"></label><div class="row pn-pil"><span class="mu">Asal</span>${pil("asal","Toko")}${pil("asal","Customer")}</div><div class="row pn-pil"><span class="mu">Tindakan</span>${pil("metode","Retur")}${pil("metode","Service")}</div>${b.asal==="Customer"?`<input id="bk_plg" aria-label="Nama customer" placeholder="Nama customer (boleh kosong)" value="${esc(b.pelanggan)}" oninput="BK.pelanggan=this.value;bukuSimpanDraf()" onchange="bukuInfoSemua()">`:""}</div>
 <div class="bt-kepala" aria-hidden="true"><span>No</span><span>Supplier</span><span>Nama barang</span><span>Qty</span><span>Kerusakan</span><span></span></div><div id="bk_baris">${b.baris.map(barisHtml).join("")}</div>
 <div class="row" style="margin:10px 0 0"><button type="button" class="g" onclick="barisTambah()">${ico("plus")} Tambah baris</button>${scanBtn("buku")}</div>
-<datalist id="bk_alasan_l">${riw.map(v=>`<option value="${esc(v)}"></option>`).join("")}</datalist><div class="bt-bawah"><button class="g" onclick="pal(0);render()">Tutup</button><button id="bk_simpan" onclick="bukuSimpan()">Simpan</button></div></div>`;
+<datalist id="bk_alasan_l">${riw.map(v=>`<option value="${esc(v)}"></option>`).join("")}</datalist><div class="bt-bawah"><span id="bk_ringkas" class="mu" aria-live="polite"></span><button class="g" onclick="pal(0);render()">Tutup</button><button id="bk_simpan" onclick="bukuSimpan()">Simpan</button></div></div>`;
  b.baris.forEach(r=>barisSegar(r.id));bukuHitung();
 }
 function bukuAtur(k,v){BK[k]=v;bukuSimpanDraf();bukuBox()}
@@ -2623,7 +2623,7 @@ function barisHtml(r,i){
  return `<div class="bt-baris" id="br_${r.id}"><span class="bt-no">${i+1}</span>${s("qs","Supplier",`placeholder="Supplier" value="${esc(supNama(r.supplierId)||r.qs||"")}"`)}${s("q","Nama barang",`placeholder="Nama, SKU, atau barcode" value="${esc(r.q)}"`)}${s("jumlah","Qty",`type="number" inputmode="numeric" min="1" step="1" value="${esc(r.jumlah)}"`)}${s("alasan","Kerusakan",`list="bk_alasan_l" placeholder="Contoh: mati" value="${esc(r.alasan)}"`)}<button type="button" class="g bt-x" aria-label="Hapus baris ${i+1}" onclick="barisBuang('${r.id}')">×</button><div class="bt-saran"></div><div class="bt-unit"></div><div class="bt-info"></div></div>`;
 }
 /* Tanggal, asal, dan tindakan di atas berlaku untuk semua baris, kecuali baris yang diatur sendiri. */
-const barisUmum=r=>r.khusus||{tanggal:BK.tanggal,asal:BK.asal,pelanggan:BK.pelanggan,metode:BK.metode};
+const barisUmum=r=>({tanggal:BK.tanggal,asal:BK.asal,pelanggan:BK.pelanggan,metode:BK.metode,...r.khusus});
 const barisBanyak=r=>{const n=Number(r.jumlah);return Number.isInteger(n)&&n>1&&n<=UNIT_MAKS?n:1};
 const barisSebab=r=>[r.alasan,...Array.from({length:barisBanyak(r)-1},(_,i)=>r.lain?.[i]||"")];
 function barisIsi(id,k,v){
@@ -2674,14 +2674,16 @@ function barisLain(id,i,v){const r=barisCari(id);if(!r)return;r.lain[i]=v;barisE
 function barisSamakan(id){const r=barisCari(id);if(!r)return;if(!String(r.alasan).trim())return alert("Isi kerusakan unit 1 dulu.");r.lain=Array(barisBanyak(r)-1).fill(r.alasan);barisUnit(id);bukuSimpanDraf();if(barisEl(id))barisMaju(id)}
 function barisInfo(id){
  const r=barisCari(id),e=barisEl(id)?.querySelector(".bt-info");if(!e)return;if(!barisTerisi(r)){e.innerHTML="";return}
+ const pil=(k,v)=>`<button type="button" data-pil="${v}" class="${u[k]===v?"on":""}" aria-pressed="${u[k]===v}" onclick="barisKhusus('${id}','${k}','${v}')">${v}</button>`;
  const it=S.items.find(x=>x.id===r.itemId),u=barisUmum(r),ada=it?gudangAda(it.id):0;
- e.innerHTML=`<span class="mu">${esc([it?it.sku||it.kode:"",it&&!r.supplierId?"Barang ini belum punya supplier, pilih dulu":"",ada?"sudah ada "+ada+" di gudang":""].filter(Boolean).join(" · "))}</span><button type="button" class="g" onclick="barisAtur('${id}')">${esc([u.asal==="Customer"?u.pelanggan||"Customer":"Toko",u.metode,String(u.tanggal).split("-").reverse().join("/")].join(" · "))} ✎</button>${r.buka?`<div class="bt-khusus"><input type="date" aria-label="Tanggal baris ini" max="${day(Date.now())}" value="${esc(u.tanggal)}" onchange="barisKhusus('${id}','tanggal',this.value)"><select aria-label="Asal baris ini" onchange="barisKhusus('${id}','asal',this.value)">${["Toko","Customer"].map(v=>`<option${u.asal===v?" selected":""}>${v}</option>`).join("")}</select>${u.asal==="Customer"?`<input aria-label="Nama customer baris ini" placeholder="Nama customer" value="${esc(u.pelanggan)}" onchange="barisKhusus('${id}','pelanggan',this.value)">`:""}<select aria-label="Tindakan baris ini" onchange="barisKhusus('${id}','metode',this.value)">${["Retur","Service"].map(v=>`<option${u.metode===v?" selected":""}>${v}</option>`).join("")}</select></div>`:""}`;
+ e.innerHTML=`<span class="mu">${esc([it?it.sku||it.kode:"",it&&!r.supplierId?"Barang ini belum punya supplier, pilih dulu":"",ada?"sudah ada "+ada+" di gudang":""].filter(Boolean).join(" · "))}</span><span class="bt-pil" role="group" aria-label="Asal">${pil("asal","Toko")}${pil("asal","Customer")}</span><span class="bt-pil" role="group" aria-label="Tindakan">${pil("metode","Retur")}${pil("metode","Service")}</span>${u.asal==="Customer"?`<input class="bt-plg" aria-label="Nama customer baris ini" placeholder="Nama customer (boleh kosong)" value="${esc(u.pelanggan)}" oninput="barisKhusus('${id}','pelanggan',this.value,true)">`:""}${r.buka?`<input class="bt-tgl" type="date" aria-label="Tanggal baris ini" max="${day(Date.now())}" value="${esc(u.tanggal)}" onchange="barisKhusus('${id}','tanggal',this.value,true)" onblur="barisAtur('${id}',false)">`:`<button type="button" class="g bt-tglb" aria-label="Ubah tanggal baris ini" onclick="barisAtur('${id}')">${esc(String(u.tanggal).split("-").reverse().join("/"))} ✎</button>`}`;
 }
-function barisAtur(id){const r=barisCari(id);if(!r)return;r.buka=!r.buka;barisInfo(id)}
-function barisKhusus(id,k,v){const r=barisCari(id);if(!r)return;r.khusus={...barisUmum(r),[k]:v};bukuSimpanDraf();barisInfo(id)}
+function barisAtur(id,buka=true){const r=barisCari(id);if(!r||!!r.buka===buka)return;r.buka=buka;if(buka){barisInfo(id);barisEl(id)?.querySelector(".bt-tgl")?.focus()}else setTimeout(()=>barisInfo(id),200)}
+/* Hanya yang diubah di baris ini yang disimpan sendiri; sisanya tetap ikut pilihan di atas. */
+function barisKhusus(id,k,v,diam){const r=barisCari(id);if(!r)return;r.khusus={...r.khusus,[k]:v};bukuSimpanDraf();if(!diam){barisInfo(id);barisEl(id)?.querySelector(`[data-pil="${v}"]`)?.focus()}bukuHitung()}
 function bukuInfoSemua(){BK.baris.forEach(r=>barisInfo(r.id))}
 function barisSegar(id){barisUnit(id);barisInfo(id)}
-function bukuHitung(){const n=BK.baris.filter(barisTerisi).length,t=$("bk_simpan");if(t){t.disabled=!n;t.textContent=n?"Simpan semua ("+n+" barang)":"Simpan semua"}}
+function bukuHitung(){const n=BK.baris.filter(barisTerisi).length,t=$("bk_simpan");if(t){t.disabled=!n;t.textContent=n?"Simpan semua ("+n+" barang)":"Simpan semua"}const e=$("bk_ringkas");if(e){const U=BK.baris.filter(barisTerisi).map(barisUmum),h=(k,v)=>U.filter(u=>u[k]===v).length;e.textContent=n?["Toko "+h("asal","Toko"),"Customer "+h("asal","Customer"),"Retur "+h("metode","Retur"),"Service "+h("metode","Service")].join(" · "):""}}
 function bukuKode(code){
  bukuMuat();if($("pal").hidden||!$("bk_baris"))bukuBox();const a=barisCari(BK.aktif),r=a&&!barisTerisi(a)?a:BK.baris.find(x=>!barisTerisi(x))||barisTambah(true),A=live("items").filter(x=>bukuSama(x,skey(code)));
  if(A.length===1)return barisPilih(r.id,"q",A[0].id,true);r.q=code;const x=barisEl(r.id)?.querySelector('[data-k="q"]');if(x)x.value=code;barisKe(r.id,"q");barisSaran(r.id,"q");bukuHitung();

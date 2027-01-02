@@ -43,6 +43,10 @@ describe('catat retur dari buku', () => {
     expect(a.pesan).toHaveLength(1);
     expect(a.hasil).toBe('PT B');
   });
+  it('satu tabel boleh campur toko, customer, retur, dan service', () => {
+    const a = jalan({}, `${isi}const A=['i1','i2','i1'].map((x,i)=>isi({alasan:'x'+i},x));barisKhusus(A[1].id,'asal','Customer');barisKhusus(A[1].id,'pelanggan','Bu Ani');barisKhusus(A[2].id,'metode','Service');BK.tanggal='2026-12-25';bukuSimpan()`);
+    expect(a.S.notes.map(n => [n.asal, n.metode, n.tanggal])).toEqual([['Toko', 'Retur', '2026-12-25'], ['Bu Ani', 'Retur', '2026-12-25'], ['Toko', 'Service', '2026-12-25']]);
+  });
   it('draf bentuk lama tetap terbaca', () => {
     const a = jalan({}, `localStorage.setItem('sm-buku-retur',JSON.stringify({tanggal:'2027-01-01',rows:[{itemId:'i1',nama:'K',jumlah:2,alasan:'Mati',asal:'Bu Ani',metode:'Service',tanggal:'2026-12-30'}]}));bukuMuat();bukuSimpan()`);
     expect(a.S.notes.map(n => [n.jumlah, n.kerusakan, n.asal, n.metode, n.tanggal])).toEqual([[2, 'Mati', 'Bu Ani', 'Service', '2026-12-30']]);
