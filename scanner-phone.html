@@ -134,6 +134,10 @@ details.extra[open] summary{margin-bottom:10px}
 }
 @media(max-width:360px){.item-row{grid-template-columns:minmax(0,1fr) 56px 36px!important;gap:5px!important;padding:8px!important}.item-row .photo-mini{width:36px;height:38px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.masalah-n{display:inline-block;margin:4px 6px 0 0;padding:2px 7px;border:1px solid #e0a63a;border-radius:7px;background:#fff6e0;color:#7a4b00;font-size:11px;font-weight:700;line-height:1.4}
+#temuanBox{margin-top:10px}#temuanForm{border:1px solid #c5d0df;border-radius:12px;padding:12px;margin-top:8px}#temuanMirip button{text-align:left;margin-top:6px}
+.temuan-baris{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border:1px solid #d5deea;border-radius:12px;padding:9px 10px;margin-top:6px}.temuan-baris button{width:auto;margin:0;padding:8px 10px;font-size:12px}
 </style></head><body><main class="wrap">
 <header><div class="pill">MODE PETUGAS · KHUSUS HP</div><h1>Scanner Stock Opname</h1><p>Pilih rak, lalu isi jumlah fisik. Hitungan tersimpan otomatis, termasuk saat offline.</p></header>
 <section class="card" id="access"><b>Masuk dengan Kode Scanner</b><label>Kode dari Admin</label><input id="code" inputmode="text" autocomplete="one-time-code" placeholder="Masukkan kode akses"><button id="connect">Hubungkan Scanner</button><div id="accessMsg" class="status hidden"></div></section>
@@ -148,10 +152,13 @@ details.extra[open] summary{margin-bottom:10px}
   <input id="search" placeholder="Cari nama atau kode barang..." autocomplete="off" aria-label="Cari barang">
   <button id="belumSaja" class="secondary" type="button" aria-pressed="false">Tampilkan yang belum dihitung</button></div>
   <div id="items" class="item-list"></div>
+  <div id="temuanBox"><button id="temuanBuka" class="secondary" type="button">Barang tidak ada di daftar? Catat temuan</button>
+   <div id="temuanForm" class="hidden"><b id="temuanJudul">Barang temuan</b><label for="temuanNama">Nama barang</label><input id="temuanNama" maxlength="160" autocomplete="off" placeholder="Tulis nama di label barang"><label for="temuanKode">Kode barang (kalau ada)</label><input id="temuanKode" maxlength="100" autocomplete="off" placeholder="Contoh: GT12345"><div id="temuanMirip"></div><label for="temuanQty">Jumlah fisik</label><input id="temuanQty" type="number" min="0" step="1" inputmode="numeric" placeholder="Fisik"><div id="temuanMsg" class="status hidden" aria-live="polite"></div><button id="temuanSimpan" type="button">Simpan temuan</button><button id="temuanBatal" class="secondary" type="button">Batal</button></div>
+   <div id="temuanList"></div></div>
   <div id="cekKirim" class="hidden" style="border:2px solid #3f74d8;border-radius:12px;padding:12px;margin-top:10px"></div>
   <div id="saveMsg" class="status hidden" aria-live="polite"></div>
   <div class="scanner-tools"><button id="startCamera" class="secondary" type="button">Scan Barcode (Opsional)</button><button id="stopCamera" class="secondary" type="button" disabled>Matikan Kamera</button><button id="torchToggle" class="secondary" type="button" disabled>Lampu</button></div>
-  <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Gunakan kamera untuk membaca barcode barang atau mengambil foto bukti kondisi.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
+  <video id="cameraView" class="hidden" muted playsinline></video><div id="itemCameraMode" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraModeTitle"><div class="camera-mode-card"><b id="itemCameraModeTitle">Pilih fungsi kamera</b><p>Scan barcode, ambil foto bukti, atau catat barang rusak, tidak lengkap, dan servis.</p><button id="cameraModeScan" type="button">🔎 Scan Barcode Barang</button><button id="cameraModePhoto" class="secondary" type="button">📷 Foto Bukti Barang</button><button id="masalahBuka" class="secondary" type="button">⚠️ Ada Masalah</button><button id="cameraModeCancel" class="secondary" type="button">Batal</button></div></div><div id="masalahBox" class="camera-mode-panel hidden" role="dialog" aria-modal="true" aria-labelledby="masalahJudul"><div class="camera-mode-card"><b id="masalahJudul">Ada masalah</b><p id="masalahBarang"></p><label for="masalahJenis">Masalahnya</label><select id="masalahJenis"></select><label for="masalahUnit">Berapa unit</label><input id="masalahUnit" type="number" min="1" step="1" inputmode="numeric"><label for="masalahCatatan">Catatan (opsional)</label><input id="masalahCatatan" maxlength="200" placeholder="Contoh: kaca pecah"><div id="masalahMsg" class="status hidden" aria-live="polite"></div><button id="masalahSimpan" type="button">Simpan</button><button id="masalahHapus" class="secondary hidden" type="button">Hapus tanda masalah</button><button id="masalahBatal" class="secondary" type="button">Batal</button></div></div><div id="cameraMsg" class="status hidden" aria-live="polite"></div><div id="scanResult" class="status hidden" aria-live="polite"></div>
   <details class="extra" id="photoDetails"><summary>Foto bukti kondisi (opsional)</summary><div id="photoBox" class="status"><p>Foto terkirim otomatis. Sebelum hasil dikirim ke SO Utama, foto masih bisa dihapus atau diganti.</p><input id="photoInput" type="file" accept="image/*" capture="environment" multiple class="hidden"><button id="choosePhoto" type="button" class="secondary">Ambil / Pilih Foto</button><div id="photoDraftList"></div><button id="uploadPhoto" type="button" disabled>Kirim ulang foto</button><div id="photoMsg" class="status hidden"></div></div></details>
   <details class="extra"><summary>Fitur pemindaian tambahan</summary><label>Barcode dari foto</label><input id="barcodePhoto" type="file" accept="image/*" capture="environment"><div id="barcodePhotoMsg" class="status hidden"></div><label>Baca teks label (OCR)</label><input id="labelOCRPhoto" type="file" accept="image/*" capture="environment"><div id="labelOCRMsg" class="status hidden"></div></details>
   <button id="finishScanner" type="button" onclick="finishScanner()">Kirim Hasil ke SO Utama</button><button class="secondary" id="disconnect">Keluar dari Scanner</button>
@@ -220,9 +227,9 @@ function pendingRows(){try{const rows=JSON.parse(localStorage.getItem(pendingKey
 function mergeLocalDraft(payload,saved){
  if(!ctx)return;
  const rows=Array.isArray(ctx.stagedEntries)?ctx.stagedEntries:[];
- const ix=rows.findIndex(x=>String(x.itemId||"")===String(payload.itemId||"")&&String(x.locationId||"")===String(payload.locationId||""));
+ const temuan=payload.additional===true,id=temuan?temuanId(saved?.itemKey):payload.itemId,ix=rows.findIndex(x=>String(x.itemId||"")===String(id||"")&&String(x.locationId||"")===String(payload.locationId||""));
  const item=ctx.items?.find(x=>String(x.id)===String(payload.itemId))||{};
- const next={...(ix>=0?rows[ix]:{}),id:saved?.entryId||(ix>=0?rows[ix].id:""),itemId:payload.itemId,itemKey:saved?.itemKey||(ix>=0?rows[ix].itemKey:"item:"+payload.itemId),name:item.nama||"",sku:item.sku||item.kode||"",quantity:Number(payload.quantity),locationId:payload.locationId,locationCode:ctx.locations?.find(x=>x.id===payload.locationId)?.kode||"",locationName:ctx.locations?.find(x=>x.id===payload.locationId)?.nama||"",note:payload.note||"",updatedAt:saved?.updatedAt||new Date().toISOString(),photos:ix>=0?(rows[ix].photos||[]):[]};
+ const next={...(ix>=0?rows[ix]:{}),id:saved?.entryId||(ix>=0?rows[ix].id:""),itemId:id,additional:temuan,code:temuan?payload.itemCode||"":item.barcode||"",condition:payload.condition||"Normal",serviceQty:Number(payload.serviceQty)||0,partial:!!payload.partial,outsideWarehouse:!!payload.outsideWarehouse,itemKey:saved?.itemKey||(ix>=0?rows[ix].itemKey:"item:"+payload.itemId),name:item.nama||payload.name||"",sku:item.sku||item.kode||payload.itemCode||"",quantity:Number(payload.quantity),locationId:payload.locationId,locationCode:ctx.locations?.find(x=>x.id===payload.locationId)?.kode||"",locationName:ctx.locations?.find(x=>x.id===payload.locationId)?.nama||"",note:payload.note||"",updatedAt:saved?.updatedAt||new Date().toISOString(),photos:ix>=0?(rows[ix].photos||[]):[]};
  if(ix>=0)rows[ix]=next;else rows.push(next);ctx.stagedEntries=rows;
 }
 async function scannerHeartbeat(){if(!ctx||!code||!navigator.onLine||scannerFinished)return false;try{await call({action:"heartbeat",pendingCount:pendingRows().length});return true}catch{return false}}
@@ -236,7 +243,7 @@ async function fotoSebelumKirim(){
  msg("saveMsg",photoDrafts.length+" foto belum terkirim, jadi hasil belum dikirim. Tekan Kirim lagi, atau hapus fotonya di bagian Foto bukti.");return false;
 }
 function fotoJumlah(itemId){const sama=x=>String(x.itemId)===String(itemId)&&!x.deletedAt;return photoDrafts.filter(sama).length+(ctx?.stagedEntries||[]).filter(sama).reduce((n,x)=>n+(Array.isArray(x.photos)?x.photos.length:0),0)}
-function fotoTanda(){document.querySelectorAll("#items [data-foto]").forEach(e=>{const n=fotoJumlah(e.dataset.foto);e.textContent=n?n+" foto":"";e.hidden=!n})}
+function fotoTanda(){if($("temuanList"))temuanGambar();document.querySelectorAll("#items [data-foto]").forEach(e=>{const n=fotoJumlah(e.dataset.foto);e.textContent=n?n+" foto":"";e.hidden=!n})}
 function fotoBaris(p){return(ctx?.stagedEntries||[]).find(x=>String(x.itemKey)===String(p.itemKey)&&String(x.locationId)===String(p.locationId)&&!x.deletedAt)}
 /* Foto yang sudah di server dihapus di sana dulu; kalau gagal, foto tetap ada di layar. */
 async function fotoHapus(id){
@@ -451,9 +458,10 @@ function savePhysicalCount(itemId,quantity,locationId){
  const existing=stagedFor(itemId,locationId);if(existing&&Number(existing.quantity)===quantity&&!pendingFor(itemId,locationId)){setItemStatus(itemId,"Tersimpan");return Promise.resolve(true)}
  const petugas=$("petugas").value.trim();if(!petugas){msg("saveMsg","Isi nama petugas terlebih dahulu.");setItemStatus(itemId,"Nama petugas belum diisi");return Promise.resolve(false)}
  const payload={action:"save",itemId:item.id,locationId,quantity,serviceQty:0,condition:"Normal",partial:false,outsideWarehouse:false,supplierId:item.supplierId||"",categoryId:item.categoryId||"",note:"",device:"HP Petugas · "+petugas};
- const kunciSimpan=item.id+"|"+locationId;if(sedangSimpan.get(kunciSimpan)===quantity)return scanSaveChain;sedangSimpan.set(kunciSimpan,quantity);
+ lastScan=null;$("undoScan").disabled=true;const kunciSimpan=item.id+"|"+locationId;if(sedangSimpan.get(kunciSimpan)===quantity)return scanSaveChain;sedangSimpan.set(kunciSimpan,quantity);
  scanSaveChain=scanSaveChain.then(async()=>{
   try{
+   Object.assign(payload,masalahBawa(pendingFor(itemId,locationId)||stagedFor(itemId,locationId),quantity));
    if(!navigator.onLine||antreDulu(payload)){const n=queuePending(payload);setItemStatus(itemId,navigator.onLine?"Menunggu dikirim":"Menunggu koneksi ("+n+")");return false}
    const saved=await call(payload);mergeLocalDraft(payload,saved);setItemStatus(itemId,"Tersimpan");const photoBtn=document.querySelector('[data-photo-for="'+CSS.escape(String(itemId))+'"]');if(photoBtn)photoBtn.disabled=false;return true;
   }catch(err){
@@ -479,15 +487,126 @@ function renderItems(){
  $("items").innerHTML=rows.map(x=>{
   const pending=locationId?pendingFor(x.id,locationId):null,saved=locationId?stagedFor(x.id,locationId):null,record=pending||saved;
   const value=record?String(Number(record.quantity)||0):"",status=pending?"Menunggu sinkronisasi":saved?"Tersimpan":locationId?"Belum dihitung":"",ket=lain.get(String(x.id));
-  return '<div class="item item-row"'+(ket?' data-ada="1"':'')+'><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,satu?"":x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'" data-ok="'+(saved&&!pending?1:"")+'">'+status+'</span>'+'<button type="button" class="foto-n" data-foto="'+esc(x.id)+'" hidden></button>'+(ket?'<span class="rak-lain">Sudah '+esc(ket.join(", "))+'</span>':"")+'</div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>';
+  return '<div class="item item-row"'+(ket?' data-ada="1"':'')+'><div class="item-info"><b>'+esc(x.nama)+'</b><div class="muted">'+esc([x.sku||x.kode,satu?"":x.supplierName,x.categoryName].filter(Boolean).join(" · "))+'</div><div class="system-stock">Sistem <strong>'+esc(Number(x.systemStock)||0)+'</strong></div><span class="item-status" data-status-for="'+esc(x.id)+'" data-ok="'+(saved&&!pending?1:"")+'">'+status+'</span>'+'<button type="button" class="foto-n" data-foto="'+esc(x.id)+'" hidden></button>'+(masalahBaca(record)?'<span class="masalah-n">'+esc(masalahTeks(record))+'</span>':"")+(ket?'<span class="rak-lain">Sudah '+esc(ket.join(", "))+'</span>':"")+'</div><input class="physical-input" type="number" min="0" step="1" inputmode="numeric" placeholder="'+(locationId?"Fisik":"—")+'" aria-label="Jumlah fisik '+esc(x.nama)+'" data-qty-for="'+esc(x.id)+'" data-location-for="'+esc(locationId)+'" value="'+value+'" '+(!locationId||scannerFinished?'disabled':'')+'><button type="button" class="secondary photo-mini" title="Pilih scan barcode atau foto bukti" aria-label="Scan barcode atau foto bukti '+esc(x.nama)+'" data-photo-for="'+esc(x.id)+'" '+(!locationId||scannerFinished?'disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>';
  }).join("")||'<p class="muted">Tidak ada barang pada kategori atau pencarian ini.</p>';
  fotoTanda();
 }
+/* masalah-temuan:mulai */
+/* Kondisi barang dan barang di luar daftar. Keduanya pilihan; barang normal tetap cukup diisi jumlahnya. */
+const SERVIS="Servis / retur",MASALAH=["Barang rusak","Kemasan rusak","Tidak lengkap","Perlu pemeriksaan",SERVIS];
+const temuanId=k=>/^temp:/.test(k||"")?"scanner-extra-"+String(k).slice(5,37):"";
+function masalahBaca(e){
+ if(!e)return null;
+ const q=Number(e.quantity)||0,sv=Number(e.serviceQty)||0,jenis=e.condition&&e.condition!=="Normal"?e.condition:sv?SERVIS:"";if(!jenis||!q)return null;
+ const m=/^(\d+) unit(?: · )?([\s\S]*)$/.exec(e.note||"");
+ return{jenis,unit:Math.min(q,jenis===SERVIS?sv:m?Number(m[1]):q),catatan:m?m[2]:e.note||""};
+}
+const masalahTeks=e=>{const m=masalahBaca(e);return m?m.jenis+" · "+m.unit+" unit":""};
+function masalahIsi(jenis,unit,catatan){return{serviceQty:jenis===SERVIS?unit:0,condition:jenis===SERVIS?"Normal":jenis,note:[unit+" unit",catatan].filter(Boolean).join(" · ")}}
+function masalahBawa(e,quantity){
+ const m=quantity>0?masalahBaca(e):null;
+ return m?masalahIsi(m.jenis,Math.max(1,Math.min(m.unit,quantity)),m.catatan):{serviceQty:0,condition:"Normal",note:""};
+}
+function hitunganKini(itemId,locationId){
+ const v=document.querySelector('[data-qty-for="'+CSS.escape(String(itemId))+'"]')?.value?.trim()||"";
+ return /^[0-9]+$/.test(v)?Number(v):Number((pendingFor(itemId,locationId)||stagedFor(itemId,locationId))?.quantity)||0;
+}
+function catatanKirim(payload){
+ const jalan=scanSaveChain.then(async()=>{
+  if(!navigator.onLine||antreDulu(payload)){queuePending(payload);return"Tersimpan di HP, dikirim saat ada internet."}
+  try{mergeLocalDraft(payload,await call(payload));return"Tersimpan."}
+  catch(e){if(!(e instanceof TypeError))throw e;queuePending(payload);return"Koneksi putus. Tersimpan di HP dan dikirim otomatis."}
+ });
+ scanSaveChain=jalan.catch(()=>false);return jalan;
+}
+let masalahItem="";
+async function masalahForm(id){
+ await flushPhysicalSaves();
+ const it=ctx?.items.find(x=>String(x.id)===String(id)),lok=$("location").value,e=it&&(pendingFor(id,lok)||stagedFor(id,lok));if(!e)return;
+ if(!(Number(e.quantity)>0))return msg("saveMsg","Jumlah fisiknya 0, jadi tidak ada unit yang bisa ditandai bermasalah.");
+ const m=masalahBaca(e);masalahItem=String(id);
+ $("masalahBarang").textContent=it.nama+" · fisik "+e.quantity;
+ $("masalahJenis").innerHTML=MASALAH.map(x=>'<option'+(m?.jenis===x?" selected":"")+'>'+x+'</option>').join("");
+ $("masalahUnit").value=String(m?.unit||1);$("masalahUnit").max=String(e.quantity);$("masalahCatatan").value=m?.catatan||"";
+ $("masalahHapus").classList.toggle("hidden",!m);$("masalahMsg").classList.add("hidden");$("masalahBox").classList.remove("hidden");
+}
+async function masalahSimpan(hapus){
+ const it=ctx?.items.find(x=>String(x.id)===masalahItem),lok=$("location").value,e=it&&(pendingFor(it.id,lok)||stagedFor(it.id,lok)),petugas=$("petugas").value.trim(),unit=Number($("masalahUnit").value);
+ if(!e||scannerFinished)return;if(!petugas)return msg("masalahMsg","Isi nama petugas dulu.");
+ const q=Number(e.quantity)||0;if(!hapus&&(!Number.isSafeInteger(unit)||unit<1||unit>q))return msg("masalahMsg","Jumlahnya harus 1 sampai "+q+".");
+ const isi=hapus?{serviceQty:0,condition:"Normal",note:""}:masalahIsi($("masalahJenis").value,unit,$("masalahCatatan").value.trim());
+ $("masalahSimpan").disabled=$("masalahHapus").disabled=true;
+ try{const t=await catatanKirim({action:"save",itemId:it.id,locationId:lok,quantity:q,partial:!!e.partial,outsideWarehouse:!!e.outsideWarehouse,supplierId:it.supplierId||"",categoryId:it.categoryId||"",...isi,device:"HP Petugas · "+petugas});
+  $("masalahBox").classList.add("hidden");renderItems();msg("saveMsg",(hapus?"Tanda masalah dihapus. ":"Masalah dicatat: "+it.nama+". ")+t)}
+ catch(x){msg("masalahMsg","Belum tersimpan: "+(x.message||"coba lagi"))}
+ finally{$("masalahSimpan").disabled=$("masalahHapus").disabled=false}
+}
+const kataNama=s=>String(s||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1);
+/* Barang di daftar yang kode atau namanya mirip, supaya petugas tidak mencatat barang yang sama dua kali. */
+function temuanMirip(nama,kode){
+ const T=[...new Set(kataNama(nama))],k=String(kode||"").trim().toLowerCase(),n=String(nama||"").trim().toLowerCase();
+ return(ctx?.items||[]).map(item=>{
+  const sama=!!k&&[item.sku,item.kode,item.barcode,...(item.barcodes||[])].some(v=>String(v||"").toLowerCase()===k)||!!n&&String(item.nama||"").trim().toLowerCase()===n;
+  const W=new Set(kataNama(item.nama)),cocok=T.filter(t=>W.has(t)||t.length>3&&[...W].some(w=>w.startsWith(t))).length;
+  return{item,sama,nilai:sama?9:T.length?cocok/T.length:0};
+ }).filter(x=>x.sama||x.nilai>=.6).sort((a,b)=>b.nilai-a.nilai).slice(0,3);
+}
+function temuanDaftar(){
+ const P=pendingRows().filter(x=>x.additional),k=x=>String(x.itemCode||x.code||x.name||"").trim().toLowerCase()+"|"+x.locationId,ada=new Set(P.map(k));
+ return(ctx?.stagedEntries||[]).filter(x=>x.additional&&!x.deletedAt&&!ada.has(k(x))).concat(P.map(x=>({...x,code:x.itemCode||"",antre:true})));
+}
+let temuanUbah=null;
+function temuanGambar(){
+ $("temuanBox").classList.toggle("hidden",!!scannerFinished);
+ const L=new Map((ctx?.locations||[]).map(x=>[String(x.id),x])),rows=temuanDaftar();
+ $("temuanList").innerHTML=(rows.length?'<p class="muted" style="margin:10px 0 0"><b>'+rows.length+' barang temuan</b></p>':"")+rows.map((x,i)=>'<div class="temuan-baris"><div><b>'+esc(x.name)+'</b><div class="muted">'+esc([x.code,L.get(String(x.locationId))?.kode,Number(x.quantity)?x.quantity+" unit":"Dibatalkan",x.antre?"Menunggu koneksi":"Tersimpan",fotoJumlah(x.itemId)?fotoJumlah(x.itemId)+" foto":""].filter(Boolean).join(" · "))+'</div></div><button type="button" class="secondary" data-temuan-foto="'+i+'"'+(x.antre||!Number(x.quantity)?" disabled":"")+'>Foto</button><button type="button" class="secondary" data-temuan-ubah="'+i+'">Ubah</button></div>').join("");
+}
+function temuanForm(x){
+ if(!$("location").value&&!x){msg("saveMsg","Pilih rak dulu, baru catat barang temuan.");return $("location").focus()}
+ temuanUbah=x||null;$("temuanJudul").textContent=x?"Ubah jumlah temuan":"Barang temuan";
+ $("temuanNama").value=x?.name||"";$("temuanKode").value=x?.code||"";$("temuanQty").value=x?String(x.quantity):"";
+ $("temuanNama").disabled=$("temuanKode").disabled=!!x;$("temuanMirip").innerHTML=x?'<p class="muted">Salah catat? Isi 0.</p>':"";$("temuanMsg").classList.add("hidden");
+ $("temuanForm").classList.remove("hidden");$("temuanBuka").classList.add("hidden");$(x?"temuanQty":"temuanNama").focus();
+}
+function temuanTutup(){temuanUbah=null;$("temuanForm").classList.add("hidden");$("temuanBuka").classList.remove("hidden")}
+function temuanCek(){
+ if(temuanUbah)return;const M=temuanMirip($("temuanNama").value,$("temuanKode").value);
+ $("temuanMirip").innerHTML=M.length?'<p class="muted" style="margin:8px 0 0"><b>Mungkin ini barangnya? Tekan kalau benar.</b></p>'+M.map(x=>'<button type="button" class="secondary" data-mirip="'+esc(x.item.id)+'">'+esc(x.item.nama)+" · "+esc(x.item.sku||x.item.kode||"")+'</button>').join(""):"";
+}
+function temuanPilih(id){
+ const it=ctx?.items.find(x=>String(x.id)===String(id));if(!it)return;
+ temuanTutup();$("category").value="";$("search").value=it.sku||it.nama;if(hanyaBelum)cekHanyaBelum(false);else renderItems();
+ const e=document.querySelector('[data-qty-for="'+CSS.escape(String(id))+'"]');e?.scrollIntoView({block:"center"});e?.focus();
+}
+async function temuanSimpan(){
+ if(scannerFinished||$("temuanSimpan").disabled)return;
+ const u=temuanUbah,rapi=v=>v.trim().replace(/\s+/g," "),name=u?u.name:rapi($("temuanNama").value),itemCode=u?u.code||"":rapi($("temuanKode").value),v=$("temuanQty").value.trim(),petugas=$("petugas").value.trim(),locationId=u?u.locationId:$("location").value;
+ if(!name)return msg("temuanMsg","Isi nama barangnya.");
+ if(!petugas)return msg("temuanMsg","Isi nama petugas di bagian atas dulu.");
+ if(!/^[0-9]+$/.test(v)||!u&&!Number(v))return msg("temuanMsg",u?"Isi angka bulat 0 atau lebih.":"Isi jumlah fisik minimal 1.");
+ if(!u){
+  if(temuanMirip(name,itemCode).some(x=>x.sama)){temuanCek();return msg("temuanMsg","Barang ini sudah ada di daftar. Tekan namanya di atas, lalu isi jumlahnya di sana.")}
+  const k=(itemCode||name).toLowerCase(),d=temuanDaftar().find(x=>x.locationId===locationId&&(x.code||x.name).toLowerCase()===k&&Number(x.quantity));if(d)return msg("temuanMsg","Temuan ini sudah dicatat di rak ini. Tekan Ubah di daftar temuan.");
+ }
+ $("temuanSimpan").disabled=true;
+ try{const t=await catatanKirim({action:"save",itemId:null,additional:true,name,itemCode,locationId,quantity:Number(v),serviceQty:0,condition:"Normal",partial:false,outsideWarehouse:false,supplierId:u?.supplierId||"",categoryId:u?.categoryId||"",note:"",device:"HP Petugas · "+petugas});
+  temuanTutup();temuanGambar();msg("saveMsg","Temuan: "+name+". "+t)}
+ catch(e){msg("temuanMsg","Belum tersimpan: "+(e.message||"coba lagi"))}
+ finally{$("temuanSimpan").disabled=false}
+}
+function temuanFoto(x){
+ if(!x||x.antre||!x.itemKey)return;
+ if($("location").value!==String(x.locationId)){$("location").value=x.locationId;$("location").dispatchEvent(new Event("change",{bubbles:true}))}
+ selected={id:x.itemId,nama:x.name};lastSavedItemKey=x.itemKey;lastSavedLocationId=x.locationId;lastSavedItemId=x.itemId;
+ $("photoDetails").open=true;$("photoBox").classList.remove("hidden");$("choosePhoto").click();
+}
+/* masalah-temuan:selesai */
 
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 window.pick=id=>{const next=ctx?.items.find(x=>x.id===id);if(!next)return;additionalMode=false;lastSavedItemKey="";lastSavedLocationId="";lastSavedItemId="";renderPhotoDrafts();window.photoDataUrl="";$("photoBox").classList.toggle("hidden",!photoDrafts.length);$("additionalForm").classList.add("hidden");if(selected?.id!==next.id||selected?._additional){$("qty").value="0";$("serviceQty").value="0";$("condition").value="Normal";$("partial").checked=false;$("outsideWarehouse").checked=false;$("note").value="";$("saveMsg").classList.add("hidden");lastScan=null;$("undoScan").disabled=true}selected=next;$("selectedName").textContent=selected.nama||"Pilih barang";const sysStock=Number.isFinite(Number(selected.systemStock))?Number(selected.systemStock):null;$("systemStock").innerHTML="Stok sistem: <strong>"+(sysStock===null?"—":sysStock)+"</strong> unit";$("save").disabled=false;const result=$("scanResult");if(result){result.textContent="Barang dipilih manual: "+(selected.nama||"Barang")+". Silakan isi hitungan jika diperlukan.";result.classList.remove("hidden")}};
-function persistScanSnapshot(it,quantity,noteOverride){const petugas=$("petugas").value.trim(),locationId=$("location").value;if(!petugas){msg("saveMsg","Scan belum dilakukan. Isi nama petugas terlebih dahulu.");return Promise.resolve(false)}if(!locationId){msg("saveMsg","Scan belum dilakukan. Pilih lokasi/rak/sekat terlebih dahulu.");return Promise.resolve(false)}const serviceQty=Number($("serviceQty").value);if(!Number.isSafeInteger(serviceQty)||serviceQty<0||serviceQty>quantity){msg("saveMsg","Hitungan belum tersimpan: jumlah Service/Retur harus 0 sampai jumlah fisik.");return Promise.resolve(false)}const payload={action:"save",itemId:it._additional?null:it.id,additional:!!it._additional,name:it._additional?it.nama:undefined,itemCode:it._additional?it.code:undefined,itemKey:it._additional?it.itemKey:undefined,locationId,quantity,serviceQty,condition:$("condition").value,partial:$("partial").checked,outsideWarehouse:$("outsideWarehouse").checked,supplierId:it.supplierId||"",categoryId:it.categoryId||"",note:noteOverride!==undefined?noteOverride:$("note").value.trim(),device:"HP Petugas · "+petugas};scanSaveChain=scanSaveChain.then(async()=>{if(!navigator.onLine||antreDulu(payload)){const n=queuePending(payload);msg("saveMsg","Scan +1 tersimpan di antrean HP ("+n+" menunggu sinkronisasi).");return false}try{const saved=await call(payload);mergeLocalDraft(payload,saved);lastSavedItemKey=saved.itemKey||lastSavedItemKey;renderItems();lastSavedLocationId=locationId;lastSavedItemId=it.id;$("photoBox").classList.remove("hidden");msg("saveMsg","Scan +1 tersimpan otomatis: "+it.nama+" · "+quantity+" unit. Foto dapat ditambahkan untuk lokasi ini.");return true}catch(e){if(e instanceof TypeError){const n=queuePending(payload);msg("saveMsg","Koneksi terputus. Scan tersimpan di antrean offline HP ("+n+" menunggu sinkronisasi).")}else msg("saveMsg","Scan terbaca, tetapi gagal tersimpan: "+(e.message||"coba lagi"));return false}});return scanSaveChain}
-function scanUnit(raw){const value=String(raw||"").trim().toLowerCase();if(!value)return;const it=ctx?.items.find(x=>(x.barcodes||[]).some(v=>String(v).toLowerCase()===value)||[x.barcode,x.sku,x.kode].some(v=>String(v||"").toLowerCase()===value));if(!it){msg("saveMsg","Barcode tidak ditemukan. Cari barang secara manual melalui daftar di bawah kamera.");const picker=$("manualPicker");if(picker)picker.open=true;$("search").value="";renderItems();$("search").focus();const result=$("scanResult");if(result){result.textContent="Barcode tidak dikenali: "+raw+". Cari nama atau kode barang secara manual.";result.classList.remove("hidden")}return}if(!$("petugas").value.trim()){msg("saveMsg","Isi nama petugas sebelum mulai scan. Jumlah belum ditambah.");$("petugas").focus();return}if(!$("location").value){msg("saveMsg","Pilih lokasi/rak/sekat sebelum mulai scan. Jumlah belum ditambah.");$("location").focus();return}pick(it.id);const before=Number($("qty").value)||0;const after=before+1;if(Number($("serviceQty").value)>after){msg("saveMsg","Jumlah scan tidak dapat disimpan karena jumlah Service/Retur melebihi hitungan fisik.");return}$("qty").value=String(after);const physicalInput=document.querySelector(`[data-qty-for="${CSS.escape(String(it.id))}"]`);if(physicalInput)physicalInput.value=String(after);lastScan={itemId:it.id,before,after,barcode:value};$("undoScan").disabled=false;$("barcodeScan").value="";const result=$("scanResult");if(result){result.textContent="✓ "+it.nama+" · Hitungan sekarang: "+after+" unit. Tersimpan otomatis.";result.classList.remove("hidden")}scannerSuccessFeedback();persistScanSnapshot(it,after);}
+function persistScanSnapshot(it,quantity,noteOverride){const petugas=$("petugas").value.trim(),locationId=$("location").value;if(!petugas){msg("saveMsg","Scan belum dilakukan. Isi nama petugas terlebih dahulu.");return Promise.resolve(false)}if(!locationId){msg("saveMsg","Scan belum dilakukan. Pilih lokasi/rak/sekat terlebih dahulu.");return Promise.resolve(false)}const serviceQty=Number($("serviceQty").value);if(!Number.isSafeInteger(serviceQty)||serviceQty<0||serviceQty>quantity){msg("saveMsg","Hitungan belum tersimpan: jumlah Service/Retur harus 0 sampai jumlah fisik.");return Promise.resolve(false)}const payload={action:"save",itemId:it._additional?null:it.id,additional:!!it._additional,name:it._additional?it.nama:undefined,itemCode:it._additional?it.code:undefined,itemKey:it._additional?it.itemKey:undefined,locationId,quantity,serviceQty,condition:$("condition").value,partial:$("partial").checked,outsideWarehouse:$("outsideWarehouse").checked,supplierId:it.supplierId||"",categoryId:it.categoryId||"",note:noteOverride!==undefined?noteOverride:$("note").value.trim(),device:"HP Petugas · "+petugas};scanSaveChain=scanSaveChain.then(async()=>{if(!it._additional){const M=masalahBawa(pendingFor(it.id,locationId)||stagedFor(it.id,locationId),quantity);if(M.condition!=="Normal"||M.serviceQty)Object.assign(payload,M)}if(!navigator.onLine||antreDulu(payload)){const n=queuePending(payload);msg("saveMsg","Scan +1 tersimpan di antrean HP ("+n+" menunggu sinkronisasi).");return false}try{const saved=await call(payload);mergeLocalDraft(payload,saved);lastSavedItemKey=saved.itemKey||lastSavedItemKey;renderItems();lastSavedLocationId=locationId;lastSavedItemId=it.id;$("photoBox").classList.remove("hidden");msg("saveMsg","Scan +1 tersimpan otomatis: "+it.nama+" · "+quantity+" unit. Foto dapat ditambahkan untuk lokasi ini.");return true}catch(e){if(e instanceof TypeError){const n=queuePending(payload);msg("saveMsg","Koneksi terputus. Scan tersimpan di antrean offline HP ("+n+" menunggu sinkronisasi).")}else msg("saveMsg","Scan terbaca, tetapi gagal tersimpan: "+(e.message||"coba lagi"));return false}});return scanSaveChain}
+let lastScan=null;
+function scanUnit(raw){const value=String(raw||"").trim().toLowerCase();if(!value)return;const it=ctx?.items.find(x=>(x.barcodes||[]).some(v=>String(v).toLowerCase()===value)||[x.barcode,x.sku,x.kode].some(v=>String(v||"").toLowerCase()===value));if(!it){msg("saveMsg","Barcode tidak ditemukan. Cari barang secara manual melalui daftar di bawah kamera.");const picker=$("manualPicker");if(picker)picker.open=true;$("search").value="";renderItems();$("search").focus();const result=$("scanResult");if(result){result.textContent="Barcode tidak dikenali: "+raw+". Cari nama atau kode barang secara manual.";result.classList.remove("hidden")}return}if(!$("petugas").value.trim()){msg("saveMsg","Isi nama petugas sebelum mulai scan. Jumlah belum ditambah.");$("petugas").focus();return}if(!$("location").value){msg("saveMsg","Pilih lokasi/rak/sekat sebelum mulai scan. Jumlah belum ditambah.");$("location").focus();return}const lanjut=lastScan&&lastScan.itemId===it.id&&lastScan.locationId===$("location").value;pick(it.id);if(!lanjut)$("qty").value=String(hitunganKini(it.id,$("location").value));const before=Number($("qty").value)||0;const after=before+1;if(Number($("serviceQty").value)>after){msg("saveMsg","Jumlah scan tidak dapat disimpan karena jumlah Service/Retur melebihi hitungan fisik.");return}$("qty").value=String(after);const physicalInput=document.querySelector(`[data-qty-for="${CSS.escape(String(it.id))}"]`);if(physicalInput)physicalInput.value=String(after);lastScan={itemId:it.id,locationId:$("location").value,before,after,barcode:value};$("undoScan").disabled=false;$("barcodeScan").value="";const result=$("scanResult");if(result){result.textContent="✓ "+it.nama+" · Hitungan sekarang: "+after+" unit. Tersimpan otomatis.";result.classList.remove("hidden")}scannerSuccessFeedback();persistScanSnapshot(it,after);}
 function undoLastScan(){if(!lastScan||!selected||selected.id!==lastScan.itemId||Number($("qty").value)!==lastScan.after){lastScan=null;$("undoScan").disabled=true;return msg("saveMsg","Scan terakhir tidak dapat dibatalkan karena jumlah sudah berubah.")}const before=lastScan.before;if(Number($("serviceQty").value)>before)return msg("saveMsg","Kurangi jumlah Service/Retur terlebih dahulu sebelum membatalkan scan.") ;$("qty").value=String(before);const it=selected;lastScan=null;$("undoScan").disabled=true;persistScanSnapshot(it,before,before===0?"Scan dibatalkan":$("note").value.trim());}
 $("undoScan").onclick=undoLastScan;$("showAdditional").onclick=()=>{$("additionalForm").classList.remove("hidden");$("additionalName").value="";$("additionalCode").value="";additionalMode=true;selected=null;$("selectedName").textContent="Barang temuan tambahan belum dipilih";$("save").disabled=true;};
 $("cancelAdditional").onclick=()=>{$("additionalForm").classList.add("hidden");additionalMode=false;};
@@ -619,10 +738,15 @@ function openItemCameraMode(itemId){
  photoButton.disabled=!counted||scannerFinished;
  photoButton.textContent=counted?"📷 Foto Bukti Barang":"📷 Foto Bukti (aktif setelah jumlah dicatat)";
  $("cameraModeScan").disabled=!locationId||scannerFinished;
+ $("masalahBuka").disabled=!counted||scannerFinished;$("masalahBuka").textContent=counted?"⚠️ Ada Masalah":"⚠️ Ada Masalah (aktif setelah jumlah dicatat)";
  $("itemCameraMode").classList.remove("hidden");
 }
 function closeItemCameraMode(){$("itemCameraMode").classList.add("hidden")}
 $("cameraModeCancel").onclick=closeItemCameraMode;
+$("masalahBuka").onclick=()=>{closeItemCameraMode();masalahForm(cameraTargetItemId)};$("masalahSimpan").onclick=()=>masalahSimpan(false);$("masalahHapus").onclick=()=>masalahSimpan(true);$("masalahBatal").onclick=()=>$("masalahBox").classList.add("hidden");
+$("temuanBuka").onclick=()=>temuanForm();$("temuanBatal").onclick=temuanTutup;$("temuanSimpan").onclick=temuanSimpan;$("temuanNama").oninput=$("temuanKode").oninput=temuanCek;
+$("temuanMirip").onclick=e=>{const b=e.target.closest("[data-mirip]");if(b)temuanPilih(b.dataset.mirip)};
+$("temuanList").onclick=e=>{const f=e.target.closest("[data-temuan-foto]"),u=e.target.closest("[data-temuan-ubah]");if(f)temuanFoto(temuanDaftar()[f.dataset.temuanFoto]);else if(u)temuanForm(temuanDaftar()[u.dataset.temuanUbah])};
 $("cameraModeScan").onclick=()=>{
  const id=cameraTargetItemId;closeItemCameraMode();
  if(id){const input=document.querySelector(`[data-qty-for="${CSS.escape(id)}"]`);if(input&&input.value.trim()==="")input.value="0";}
