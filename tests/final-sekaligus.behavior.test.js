@@ -18,7 +18,7 @@ function app(lines, extra = {}) {
     $: k => el[k], pal: () => { el.pal.hidden = true; }, render() {},
     audit: (...a) => log.audit.push(a), save: a => log.save.push(a), alert: a => log.alert.push(a), toast: a => log.toast.push(a)
   };
-  const api = new Script(`(()=>{${baris('const phys=')}\n${baris('const eff=')}\n${blok};return{finPilah,finBasi,finSemua,finSemuaSimpan}})()`).runInNewContext(ctx);
+  const api = new Script(`(()=>{${baris('const phys=')}\n${baris('const nihil=')}\n${baris('const eff=')}\n${blok};return{finPilah,finBasi,finSemua,finSemuaSimpan}})()`).runInNewContext(ctx);
   return { ...api, so: ctx.S.sos[0], ctx, log, el };
 }
 

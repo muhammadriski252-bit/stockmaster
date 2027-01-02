@@ -45,7 +45,7 @@ describe('STOCKMASTER PRO - pemeriksaan dasar', () => {
 
   it('manualResult tersedia global untuk kartu lanjutkan SO dan Dashboard', () => {
     const html = read('index.html');
-    expect(html).toContain('function manualResult(l){return !l.recount&&!l.auto&&!!eff(l)&&!eff(l).nf}');
+    expect(html).toContain('function manualResult(l){return !l.recount&&!l.auto&&!!eff(l)&&!takAda(l)}');
     expect(html).toContain('L.filter(l=>!manualResult(l))');
   });
 

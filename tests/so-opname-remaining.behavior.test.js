@@ -153,7 +153,7 @@ describe('Stock Opname — 52 kriteria yang sebelumnya hanya diuji statis', () =
     expect(line.auto).toBe(true);
     const report = run(inline, 'lpData', { LP: { j: 'so', from: '', to: '', sup: '', brand: '' },
       S: { sos: [so], items: [], notes: [] }, doneList: () => [so], day: () => '2026-12-01',
-      ended: () => '2026-12-01', supOf: () => 'A', lpIn: () => true, phys: () => 0, eff: () => null,
+      ended: () => '2026-12-01', supOf: () => 'A', lpIn: () => true, phys: () => 0, eff: () => null, takAda: () => false,
       stat: () => ['Sesuai', 'ok'], lpBrand: () => 'Brand A', soApprovalStage: () => 'Disahkan Final', keputusanAdminTerakhir: () => null, rekonsiliasiStatus: () => '-' });
     expect(report.result.r[0][10]).toContain('nol otomatis');
   });

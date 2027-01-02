@@ -323,7 +323,7 @@ describe('Stock Opname — sisa uji perilaku kriteria audit', () => {
     const { result } = run(inline, 'lpData', { LP: { j: 'final', from: '', to: '', sup: '', brand: '' },
       S: { sos: [locked, open], items: [{ id: 'i1' }, { id: 'i2' }], notes: [] }, doneList: () => [locked, open],
       soIsLocked: s => s.id === 'l', soApprovalStage: () => 'Disahkan Final', day: () => '2026-12-01', ended: () => '2026-12-01',
-      supOf: () => 'Supplier A', lpIn: () => true, phys: l => l.rounds[l.final].v, eff: l => l.rounds[l.final],
+      supOf: () => 'Supplier A', lpIn: () => true, phys: l => l.rounds[l.final].v, eff: l => l.rounds[l.final], takAda: l => !!l.rounds[l.final]?.nf && !(l.sys <= 0),
       stat: () => ['Selisih'], keputusanAdminTerakhir: () => ({ status: 'Disetujui', catatan: 'Selesai' }),
       rekonsiliasiStatus: () => 'Terverifikasi', lpBrand: () => 'Brand A' });
     expect(result.r).toHaveLength(1);

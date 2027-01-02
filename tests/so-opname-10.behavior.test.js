@@ -60,7 +60,7 @@ function baseSandbox(so, extras = {}) {
     supOf: (s, l) => l.supplier || s.sup || 'Tanpa supplier',
     phys: l => l.final == null || !l.rounds?.[l.final] || l.rounds[l.final].void || l.rounds[l.final].nf ? null : l.rounds[l.final].v,
     rnd: Math.round, stat: l => [l.nf ? 'Tidak ditemukan' : 'Diperiksa'],
-    eff: l => ({ nf: !!l.nf }), shouldLoc: () => 'Rak Uji',
+    eff: l => ({ nf: !!l.nf }), takAda: l => !!l.nf && !(l.sys <= 0), shouldLoc: () => 'Rak Uji',
     itemBarcodes: () => [], photos: () => [], soKey: () => 'SO:LINE',
     table: (headers, rows) => '<table><thead>' + headers.join('|') + '</thead><tbody>' + rows + '</tbody></table>',
     esc: v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),

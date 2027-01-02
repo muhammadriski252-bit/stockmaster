@@ -2,7 +2,7 @@
 
 function soOverviewPanel(){
  const sessions=(S.sos||[]).filter(s=>!s.done&&!s.del),lines=sessions.flatMap(s=>aktif(s).map(l=>({s,l})));
- const done=lines.filter(x=>phys(x.l)!=null).length,missing=lines.filter(x=>!!eff(x.l)?.nf).length;
+ const done=lines.filter(x=>phys(x.l)!=null).length,missing=lines.filter(x=>takAda(x.l)).length;
  const diff=lines.filter(x=>phys(x.l)!=null&&x.l.sys!=null&&rnd(phys(x.l)-x.l.sys)!==0).length;
  const recount=lines.filter(x=>x.l.recount).length,unread=lines.filter(x=>phys(x.l)==null&&!x.l.recount&&!x.l.auto).length;
  const suppliers=[...new Set(lines.map(x=>supOf(x.s,x.l)||"Tanpa supplier"))].sort((a,b)=>a.localeCompare(b,"id"));
@@ -22,7 +22,7 @@ function soInsightPanel(i,so){
  const fs=ui.soiSup||"",fc=ui.soiCat||"";
  const rows=active.map(l=>({l,cat:cat(l),sup:supOf(so,l)||"Tanpa supplier",physical:phys(l),diff:l.sys==null||phys(l)==null?null:rnd(phys(l)-l.sys),status:stat(l)[0]})).filter(x=>(!fs||x.sup===fs)&&(!fc||x.cat===fc));
  const counted=rows.filter(x=>x.physical!=null).length,notCounted=rows.filter(x=>x.physical==null&&!x.l.recount).length;
- const missing=rows.filter(x=>!!eff(x.l)?.nf).length,minus=rows.filter(x=>Number(x.l.sys)<0).length;
+ const missing=rows.filter(x=>takAda(x.l)).length,minus=rows.filter(x=>Number(x.l.sys)<0).length;
  const diff=rows.filter(x=>x.diff!==null&&x.diff!==0),short=diff.filter(x=>x.diff<0).length,over=diff.filter(x=>x.diff>0).length;
  const recount=rows.filter(x=>x.l.recount||(x.diff!==null&&Math.abs(x.diff)>=Math.max(5,Math.abs(Number(x.l.sys||0))*.25))||Number(x.l.sys)<0||((x.l.rounds||[]).filter(r=>!r.void&&!r.nf).length>1&&new Set(x.l.rounds.filter(r=>!r.void&&!r.nf).map(r=>String(r.v))).size>1));
  const supplierProgress=suppliers.map(sup=>{const L=active.filter(l=>(supOf(so,l)||"Tanpa supplier")===sup),n=L.length,d=L.filter(l=>phys(l)!=null).length;return{sup,n,d,pct:n?Math.round(d/n*100):0}}).filter(x=>!fs||x.sup===fs);

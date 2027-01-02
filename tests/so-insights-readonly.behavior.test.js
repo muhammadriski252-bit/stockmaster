@@ -17,7 +17,7 @@ function renderInsight() {
     S, ui: {}, SY: { conf: { one: true } }, syMsg: 'Antrean lokal',
     aktif: s => s.lines, itemForSnap: () => ({ kategoriId: 'C-1' }),
     supOf: () => 'Supplier Uji', phys: l => l.rounds[l.final]?.v ?? null,
-    rnd: n => Math.round(n), stat: () => ['Selisih'], eff: () => ({ nf: false }),
+    rnd: n => Math.round(n), stat: () => ['Selisih'], eff: () => ({ nf: false }), takAda: () => false,
     esc: v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     table: (h, rows) => '<table>' + h.join('|') + rows + '</table>',
     save: (...a) => calls.save.push(a), audit: (...a) => calls.audit.push(a)
